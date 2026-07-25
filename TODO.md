@@ -4,6 +4,19 @@ This is a prioritized working backlog. The project remains Global-first, and
 every item that affects simulator behavior must preserve the accuracy contract
 in `.agents/AGENTS.md`.
 
+## Urgent: reproduce and validate CM16 sprint results
+
+- [ ] Investigate the **CM16 Ice Cup / Nakayama 1200m Turf (Outer)** field
+  regression before changing more mechanics. Preserve the exact setup (seed
+  `5a5c17c2`, firm, sunny, summer, 100 runs) and imported builds as a
+  regression fixture. Compare it against the earlier believable result and
+  identify the exact code/data/setup difference; do not assume the current
+  skill-model diagnosis is complete.
+- [ ] Validate activation chance, velocity duration, and concurrent-skill
+  stacking against controlled in-game observations for that fixture. Keep
+  unverified mechanics visibly approximate and do not present win rates as
+  trustworthy until the discrepancy is explained.
+
 ## Next: race and track presets
 
 - [ ] Add a `RacePreset` model separate from raw course geometry. A preset

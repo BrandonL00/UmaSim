@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-06-16T02:15:17.255Z",
+  "generatedAt": "2026-07-25T06:31:57.528Z",
   "source": "https://umapyoi.net/api/v1/character/info",
-  "count": 141,
+  "count": 142,
   "characters": [
     {
       "id": 10395,
@@ -721,12 +721,12 @@
       },
       "profile": "カレンブーケドールです。好きなことは、\\nお花を綺麗に飾ること。あと、そうですね…\\n争いごとは――少し、苦手かもしれません",
       "slogan": "願いと優しさを束ねて駆ける\\n可憐なる華",
-      "strengths": null,
-      "weaknesses": null,
+      "strengths": "バームづくり、しっぽや髪の編みこみ",
+      "weaknesses": "ぱりぱりのポテトチップス、ハウリング",
       "source": {
         "provider": "umapyoi.net",
         "endpoint": "/api/v1/character/info",
-        "modifiedGmt": "Mon, 15 Jun 2026 09:01:16 GMT"
+        "modifiedGmt": "Fri, 26 Jun 2026 12:44:26 GMT"
       }
     },
     {
@@ -920,7 +920,7 @@
       "profile": "Follow my lead!　期待していてね。\\n私には必ずティアラの輝きが降りそそぐ。\\n未来のクイーン・デアリングハートにね！",
       "slogan": "洗練された自信\\n煌めくはクイーンハート！",
       "strengths": "アコギで即興作曲、尻尾ブラッシング",
-      "weaknesses": null,
+      "weaknesses": "新聞のインクの匂い",
       "source": {
         "provider": "umapyoi.net",
         "endpoint": "/api/v1/character/info",
@@ -1379,7 +1379,7 @@
         "waist": 61,
         "hip": 86
       },
-      "profile": null,
+      "profile": "フサイチパンドラちゃんで～す♡\\nあたしまーじ天才だし、手かかんないよ♡\\nだ～か～ら～、根性系とかナシ方向でよろ♡",
       "slogan": "飛び出せ！\\n無限の希望とマシュマロハート♡",
       "strengths": "だいたいぜ～んぶ♡（早着替え、口笛）",
       "weaknesses": "キツすぎちゃうのはイヤ",
@@ -2112,7 +2112,7 @@
       "source": {
         "provider": "umapyoi.net",
         "endpoint": "/api/v1/character/info",
-        "modifiedGmt": "Sun, 22 Feb 2026 13:33:55 GMT"
+        "modifiedGmt": "Mon, 29 Jun 2026 09:37:06 GMT"
       }
     },
     {
@@ -3098,11 +3098,11 @@
       "profile": "私の名はレッドディザイア。\\nこの先、行く道は試練に満ちておりますが、\\n全て乗り越え、真の聖女となりましょう！",
       "slogan": "不撓の聖女、\\n試練の果てで救い主とならん",
       "strengths": "応急手当て、クッキー作り、お洗濯",
-      "weaknesses": null,
+      "weaknesses": "ゴワゴワのティッシュペーパー",
       "source": {
         "provider": "umapyoi.net",
         "endpoint": "/api/v1/character/info",
-        "modifiedGmt": "Wed, 27 May 2026 12:49:30 GMT"
+        "modifiedGmt": "Tue, 21 Jul 2026 02:59:30 GMT"
       }
     },
     {
@@ -3267,7 +3267,7 @@
       "source": {
         "provider": "umapyoi.net",
         "endpoint": "/api/v1/character/info",
-        "modifiedGmt": "Thu, 02 Apr 2026 10:17:31 GMT"
+        "modifiedGmt": "Tue, 21 Jul 2026 09:03:34 GMT"
       }
     },
     {
@@ -4129,9 +4129,42 @@
       }
     },
     {
+      "id": 10411,
+      "gameId": null,
+      "rowNumber": 126,
+      "nameEn": "Titleholder",
+      "nameJp": "タイトルホルダー",
+      "nameInternal": "titleholder",
+      "preferredUrl": "titleholder",
+      "category": "Umamusume",
+      "colorMain": "#4ea547",
+      "colorSub": "#ebe367",
+      "thumbImg": "https://images.microcms-assets.io/assets/973fc097984b400db8729642ddff5938/136a29af837e451e963bbe91880dbfb1/titleholder_list.png",
+      "snsIcon": "https://images.microcms-assets.io/assets/973fc097984b400db8729642ddff5938/b54da4c99deb4fd6987a3244a57cb36f/titleholder_icon.png",
+      "snsHeader": "https://images.microcms-assets.io/assets/973fc097984b400db8729642ddff5938/621fca830572480fbd462cdd945e5cf0/titleholder_header.png",
+      "officialLink": "https://umamusume.jp/character/titleholder",
+      "birthMonth": 2,
+      "birthDay": 10,
+      "height": 155,
+      "sizes": {
+        "bust": 79,
+        "waist": 54,
+        "hip": 83
+      },
+      "profile": null,
+      "slogan": null,
+      "strengths": null,
+      "weaknesses": null,
+      "source": {
+        "provider": "umapyoi.net",
+        "endpoint": "/api/v1/character/info",
+        "modifiedGmt": "Sun, 21 Jun 2026 11:15:33 GMT"
+      }
+    },
+    {
       "id": 4550,
       "gameId": 1003,
-      "rowNumber": 126,
+      "rowNumber": 127,
       "nameEn": "Tokai Teio",
       "nameJp": "トウカイテイオー",
       "nameInternal": "tokaiteio",
@@ -4164,7 +4197,7 @@
     {
       "id": 5360,
       "gameId": 1048,
-      "rowNumber": 127,
+      "rowNumber": 128,
       "nameEn": "Tosen Jordan",
       "nameJp": "トーセンジョーダン",
       "nameInternal": "tosenjordan",
@@ -4197,7 +4230,7 @@
     {
       "id": 10269,
       "gameId": 1080,
-      "rowNumber": 128,
+      "rowNumber": 129,
       "nameEn": "Transcend",
       "nameJp": "トランセンド",
       "nameInternal": "transcend",
@@ -4230,7 +4263,7 @@
     {
       "id": 7553,
       "gameId": 1073,
-      "rowNumber": 129,
+      "rowNumber": 130,
       "nameEn": "Tsurumaru Tsuyoshi",
       "nameJp": "ツルマルツヨシ",
       "nameInternal": "tsurumarutsuyoshi",
@@ -4263,7 +4296,7 @@
     {
       "id": 5584,
       "gameId": 1066,
-      "rowNumber": 130,
+      "rowNumber": 131,
       "nameEn": "Twin Turbo",
       "nameJp": "ツインターボ",
       "nameInternal": "twinturbo",
@@ -4296,7 +4329,7 @@
     {
       "id": 10002,
       "gameId": 1090,
-      "rowNumber": 131,
+      "rowNumber": 132,
       "nameEn": "Verxina",
       "nameJp": "ヴィルシーナ",
       "nameInternal": "verxina",
@@ -4329,7 +4362,7 @@
     {
       "id": 10408,
       "gameId": 1143,
-      "rowNumber": 132,
+      "rowNumber": 133,
       "nameEn": "Victoire Pisa",
       "nameJp": "ヴィクトワールピサ",
       "nameInternal": "victoirepisa",
@@ -4362,7 +4395,7 @@
     {
       "id": 10013,
       "gameId": 1091,
-      "rowNumber": 133,
+      "rowNumber": 134,
       "nameEn": "Vivlos",
       "nameJp": "ヴィブロス",
       "nameInternal": "vivlos",
@@ -4395,7 +4428,7 @@
     {
       "id": 4903,
       "gameId": 1008,
-      "rowNumber": 134,
+      "rowNumber": 135,
       "nameEn": "Vodka",
       "nameJp": "ウオッカ",
       "nameInternal": "vodka",
@@ -4428,7 +4461,7 @@
     {
       "id": 10348,
       "gameId": 1117,
-      "rowNumber": 135,
+      "rowNumber": 136,
       "nameEn": "Win Variation",
       "nameJp": "ウインバリアシオン",
       "nameInternal": "winvariation",
@@ -4461,7 +4494,7 @@
     {
       "id": 5213,
       "gameId": 1035,
-      "rowNumber": 136,
+      "rowNumber": 137,
       "nameEn": "Winning Ticket",
       "nameJp": "ウイニングチケット",
       "nameInternal": "winningticket",
@@ -4494,7 +4527,7 @@
     {
       "id": 7879,
       "gameId": 1100,
-      "rowNumber": 137,
+      "rowNumber": 138,
       "nameEn": "Wonder Acute",
       "nameJp": "ワンダーアキュート",
       "nameInternal": "wonderacute",
@@ -4527,7 +4560,7 @@
     {
       "id": 5535,
       "gameId": 1072,
-      "rowNumber": 138,
+      "rowNumber": 139,
       "nameEn": "Yaeno Muteki",
       "nameJp": "ヤエノムテキ",
       "nameInternal": "yaenomuteki",
@@ -4560,7 +4593,7 @@
     {
       "id": 7517,
       "gameId": 1078,
-      "rowNumber": 139,
+      "rowNumber": 140,
       "nameEn": "Yamanin Zephyr",
       "nameJp": "ヤマニンゼファー",
       "nameInternal": "yamaninzephyr",
@@ -4593,7 +4626,7 @@
     {
       "id": 5145,
       "gameId": 1029,
-      "rowNumber": 140,
+      "rowNumber": 141,
       "nameEn": "Yukino Bijin",
       "nameJp": "ユキノビジン",
       "nameInternal": "yukinobijin",
@@ -4626,7 +4659,7 @@
     {
       "id": 5348,
       "gameId": 1047,
-      "rowNumber": 141,
+      "rowNumber": 142,
       "nameEn": "Zenno Rob Roy",
       "nameJp": "ゼンノロブロイ",
       "nameInternal": "zennorobroy",

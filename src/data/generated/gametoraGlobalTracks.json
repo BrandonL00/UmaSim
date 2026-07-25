@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-16T05:29:00.379Z",
+  "generatedAt": "2026-07-25T06:31:45.822Z",
   "importerVersion": "3",
   "server": "global",
   "ruleset": "history/pre_2nd_anni/racetracks",
@@ -7,17 +7,17 @@
     "provider": "gametora.com",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
     "tracksUrl": "https://gametora.com/data/umamusume/history/pre_2nd_anni/racetracks.b0425e67.json",
-    "racesUrl": "https://gametora.com/data/umamusume/races.4bdca779.json",
+    "racesUrl": "https://gametora.com/data/umamusume/races.55dde7c9.json",
     "trackHash": "b0425e67",
-    "raceHash": "4bdca779",
+    "raceHash": "55dde7c9",
     "championsMeetings": {
       "global": {
         "url": "https://gametora.com/data/umamusume/en/events/champions-meeting.fb155c3e.json",
         "hash": "fb155c3e"
       },
       "japan": {
-        "url": "https://gametora.com/data/umamusume/events/champions-meeting.f51ee718.json",
-        "hash": "f51ee718"
+        "url": "https://gametora.com/data/umamusume/events/champions-meeting.7af42cb7.json",
+        "hash": "7af42cb7"
       }
     }
   },
@@ -10708,6 +10708,25 @@
     }
   ],
   "championsMeetingPresets": [
+    {
+      "id": "gt-cm-jp-47",
+      "sourceEventId": 47,
+      "name": "LONG",
+      "server": "jp",
+      "resourceId": 16,
+      "start": 1784862000,
+      "end": 1785380399,
+      "trackId": "gt-10507",
+      "trackCandidateIds": [
+        "gt-10507"
+      ],
+      "distanceMeters": 3600,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "summer",
+      "weather": "sunny",
+      "groundCondition": "firm"
+    },
     {
       "id": "gt-cm-global-16",
       "sourceEventId": 16,

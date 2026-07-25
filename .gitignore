@@ -12,3 +12,4 @@ tsconfig.tsbuildinfo
 race-logs/*.json
 !race-logs/.gitkeep
 !race-logs/README.md
+TODO.md

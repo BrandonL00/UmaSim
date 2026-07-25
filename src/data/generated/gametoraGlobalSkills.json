@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-07-13T05:59:54.199Z",
+  "generatedAt": "2026-07-25T06:31:38.119Z",
   "importerVersion": "1",
   "server": "global",
   "source": {
     "provider": "gametora.com",
     "skillsPage": "https://gametora.com/umamusume/skills",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
-    "skillsUrl": "https://gametora.com/data/umamusume/skills.3464dd3b.json",
-    "manifestHash": "3464dd3b"
+    "skillsUrl": "https://gametora.com/data/umamusume/skills.4b28fcc8.json",
+    "manifestHash": "4b28fcc8"
   },
-  "count": 684,
+  "count": 706,
   "skills": [
     {
       "id": "10071",
@@ -5845,6 +5845,83 @@
       }
     },
     {
+      "id": "100981",
+      "name": "Luck Runs My Way",
+      "oldEnglishName": "Luck Comes to the Prepared",
+      "japaneseName": "理運開かりて翔る",
+      "description": "Moderately increase velocity sometime upon approaching late-race, then increase velocity and acceleration based on how many passive skills the skill user has in effect.",
+      "oldEnglishDescription": "In the second half of the Middle Leg, your speed and acceleration will increase depending on the amount of green skills you've activated",
+      "japaneseDescription": "終盤が迫ったときどこかで速度を少し上げ、さらに能力を引き出すスキルの発動数に応じて速度と加速力を上げる",
+      "rarity": "unique",
+      "rarityValue": 5,
+      "iconId": 20013,
+      "cost": null,
+      "activation": 0,
+      "tags": [
+        "l_1",
+        "nac"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "phase_laterhalf_random==1",
+          "precondition": null,
+          "baseTimeMs": 50000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 2500
+            },
+            {
+              "type": 27,
+              "value": 500
+            },
+            {
+              "type": 31,
+              "value": 500
+            }
+          ]
+        }
+      ],
+      "geneVersion": {
+        "id": "900981",
+        "name": "Luck Runs My Way",
+        "description": "Very slightly increase velocity sometime upon approaching late-race.",
+        "cost": 200,
+        "rarity": "normal",
+        "iconId": 20011,
+        "conditionGroups": [
+          {
+            "condition": "phase_laterhalf_random==1",
+            "precondition": null,
+            "baseTimeMs": 30000,
+            "cooldownMs": null,
+            "effects": [
+              {
+                "type": 27,
+                "value": 500
+              }
+            ]
+          }
+        ]
+      },
+      "sourceIds": {
+        "characterIds": [
+          109801
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
       "id": "110011",
       "name": "Dazzl'n ♪ Diver",
       "oldEnglishName": "Wayakawa ♪ Marine Dive",
@@ -7656,6 +7733,107 @@
       "availability": {
         "globalReleased": true,
         "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "110461",
+      "name": "α-star*",
+      "oldEnglishName": "α-star*",
+      "japaneseName": "α-star*",
+      "description": "Moderately increase velocity steadily when positioned toward the lead around halfway through the race. Also moderately recover endurance if it's a dirt race.",
+      "oldEnglishDescription": "Halfway through the race, if you're near the front, your speed will increase; if this is a dirt race, you will also recover stamina",
+      "japaneseDescription": "レース中間付近で先頭付近だと速度を少し上げ続けるさらにダートレースでは持久力が少し回復する",
+      "rarity": "unique",
+      "rarityValue": 5,
+      "iconId": 20013,
+      "cost": null,
+      "activation": 0,
+      "tags": [
+        "dir",
+        "nac"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "distance_rate>=40&distance_rate<=50&distance_diff_rate<=10&ground_type==2",
+          "precondition": null,
+          "baseTimeMs": 60000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 2500
+            },
+            {
+              "type": 9,
+              "value": 350
+            }
+          ]
+        },
+        {
+          "condition": "distance_rate>=40&distance_rate<=50&distance_diff_rate<=10",
+          "precondition": null,
+          "baseTimeMs": 60000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 2500
+            }
+          ]
+        }
+      ],
+      "geneVersion": {
+        "id": "910461",
+        "name": "α-star*",
+        "description": "Very slightly increase velocity steadily when positioned toward the lead around halfway through the race. Also very slightly recover endurance if it's a dirt race.",
+        "cost": 200,
+        "rarity": "normal",
+        "iconId": 20011,
+        "conditionGroups": [
+          {
+            "condition": "distance_rate>=40&distance_rate<=50&distance_diff_rate<=10&ground_type==2",
+            "precondition": null,
+            "baseTimeMs": 36000,
+            "cooldownMs": null,
+            "effects": [
+              {
+                "type": 27,
+                "value": 500
+              },
+              {
+                "type": 9,
+                "value": 50
+              }
+            ]
+          },
+          {
+            "condition": "distance_rate>=40&distance_rate<=50&distance_diff_rate<=10",
+            "precondition": null,
+            "baseTimeMs": 36000,
+            "cooldownMs": null,
+            "effects": [
+              {
+                "type": 27,
+                "value": 500
+              }
+            ]
+          }
+        ]
+      },
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
         "hasGlobalSourceOverride": true
       }
     },
@@ -10458,7 +10636,8 @@
           106102
         ],
         "characterEvoIds": [
-          106801
+          106801,
+          103601
         ],
         "scenarioIds": []
       },
@@ -13586,7 +13765,8 @@
         ],
         "characterEvoIds": [
           101302,
-          106801
+          106801,
+          104602
         ],
         "scenarioIds": [
           4,
@@ -14876,7 +15056,9 @@
           103201
         ],
         "characterEvoIds": [],
-        "scenarioIds": []
+        "scenarioIds": [
+          6
+        ]
       },
       "availability": {
         "globalReleased": true,
@@ -14940,7 +15122,9 @@
           100502,
           102202
         ],
-        "scenarioIds": []
+        "scenarioIds": [
+          6
+        ]
       },
       "availability": {
         "globalReleased": true,
@@ -20108,6 +20292,7 @@
           105801,
           102201,
           106901,
+          109801,
           103201
         ],
         "characterEvoIds": [
@@ -21780,7 +21965,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          102601
+          102601,
+          104602
         ],
         "characterEvoIds": [
           100902,
@@ -22069,7 +22255,8 @@
           102401
         ],
         "characterEvoIds": [
-          104601
+          104601,
+          104602
         ],
         "scenarioIds": []
       },
@@ -25013,7 +25200,8 @@
           102302,
           106901,
           103802,
-          101303
+          101303,
+          109801
         ],
         "characterEvoIds": [
           106901,
@@ -26215,7 +26403,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          104601
+          104601,
+          104602
         ],
         "characterEvoIds": [],
         "scenarioIds": []
@@ -26265,11 +26454,14 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          104601
+          104601,
+          104602
         ],
         "characterEvoIds": [
           101901,
-          104601
+          104601,
+          109801,
+          104602
         ],
         "scenarioIds": []
       },
@@ -26383,7 +26575,8 @@
           101901
         ],
         "characterEvoIds": [
-          103401
+          103401,
+          109801
         ],
         "scenarioIds": []
       },
@@ -28169,7 +28362,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          103101
+          103101,
+          104602
         ],
         "characterEvoIds": [
           110401,
@@ -28778,7 +28972,8 @@
           109901
         ],
         "characterEvoIds": [
-          104601
+          104601,
+          104602
         ],
         "scenarioIds": []
       },
@@ -28983,6 +29178,299 @@
       }
     },
     {
+      "id": "202241",
+      "name": "Sharp Turns ◎",
+      "oldEnglishName": "Tight Turns ◎",
+      "japaneseName": "小回り◎",
+      "description": "Increase performance on tracks with sharp turns.",
+      "oldEnglishDescription": "Your Wisdom stat is increased by 60 at racetracks with tight corners",
+      "japaneseDescription": "小回りのコースが得意になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10051,
+      "cost": 90,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202242",
+        "202243"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "track_id==10001@track_id==10002@track_id==10004@track_id==10010@track_id==10103@track_id==10104",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 5,
+              "value": 600000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202242",
+      "name": "Sharp Turns ○",
+      "oldEnglishName": "Tight Turns ○",
+      "japaneseName": "小回り○",
+      "description": "Moderately increase performance on tracks with sharp turns.",
+      "oldEnglishDescription": "Your Wisdom stat is increased by 40 at racetracks with tight corners",
+      "japaneseDescription": "小回りのコースが少し得意になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10051,
+      "cost": 70,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202241",
+        "202243"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "track_id==10001@track_id==10002@track_id==10004@track_id==10010@track_id==10103@track_id==10104",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 5,
+              "value": 400000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202243",
+      "name": "Sharp Turns ×",
+      "oldEnglishName": "Tight Turns ×",
+      "japaneseName": "小回り×",
+      "description": "Moderately decrease performance on tracks with sharp turns.",
+      "oldEnglishDescription": "Your Wisdom stat is decreased by 40 at racetracks with tight corners",
+      "japaneseDescription": "小回りのコースが少し苦手になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10054,
+      "cost": 40,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202241",
+        "202242"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "track_id==10001@track_id==10002@track_id==10004@track_id==10010@track_id==10103@track_id==10104",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 5,
+              "value": -400000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202251",
+      "name": "Collaborative Graded Races ◎",
+      "oldEnglishName": "Exchange Races ◎",
+      "japaneseName": "交流重賞◎",
+      "description": "Increase performance in collaborative graded races.",
+      "oldEnglishDescription": "Your Speed stat is increased by 60 in exchange races (Kawasaki, Funabashi, Morioka, and Ooi racetracks)",
+      "japaneseDescription": "交流重賞のレースが得意になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10011,
+      "cost": 90,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202252",
+        "202253",
+        "202254"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "is_dirtgrade==1",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 600000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": false
+      }
+    },
+    {
+      "id": "202252",
+      "name": "Collaborative Graded Races ○",
+      "oldEnglishName": "Exchange Races ○",
+      "japaneseName": "交流重賞○",
+      "description": "Moderately increase performance in collaborative graded races.",
+      "oldEnglishDescription": "Your Speed stat is increased by 40 in exchange races (Kawasaki, Funabashi, Morioka, and Ooi racetracks)",
+      "japaneseDescription": "交流重賞のレースが少し得意になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10011,
+      "cost": 70,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202251",
+        "202253",
+        "202254"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "is_dirtgrade==1",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 400000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          109801
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202253",
+      "name": "Collaborative Graded Races ×",
+      "oldEnglishName": "Exchange Races ×",
+      "japaneseName": "交流重賞×",
+      "description": "Moderately decrease performance in collaborative graded races.",
+      "oldEnglishDescription": "Your Speed stat is decreased by 40 in exchange races (Kawasaki, Funabashi, Morioka, and Ooi racetracks)",
+      "japaneseDescription": "交流重賞のレースが少し苦手になる",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10014,
+      "cost": 40,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [
+        "202251",
+        "202252",
+        "202254"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "is_dirtgrade==1",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": -400000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": false
+      }
+    },
+    {
       "id": "202261",
       "name": "Chance of Victory",
       "oldEnglishName": "Victory Opportunity",
@@ -29033,7 +29521,7 @@
       "availability": {
         "globalReleased": true,
         "hasGlobalConditionOverride": false,
-        "hasGlobalSourceOverride": false
+        "hasGlobalSourceOverride": true
       }
     },
     {
@@ -29078,7 +29566,228 @@
           109801
         ],
         "characterEvoIds": [
-          104601
+          104601,
+          109801,
+          104602
+        ],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202281",
+      "name": "Full Speed!",
+      "oldEnglishName": "Full Speed Ahead!",
+      "japaneseName": "全速前進！",
+      "description": "Increase velocity when positioned toward the front in the last spurt. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the first half of the pack during the Last Spurt, your speed will increase",
+      "japaneseDescription": "レース最終盤で前方にいるとラストスパートの最中なら速度が上がる＜ダート＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 20012,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_3"
+      ],
+      "versionIds": [
+        "202282"
+      ],
+      "prerequisiteIds": [
+        "202282"
+      ],
+      "supersedesIds": [
+        "202282"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_random==3&order_rate<=50&is_lastspurt==1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 3500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104301
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": [
+          3
+        ]
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": false
+      }
+    },
+    {
+      "id": "202282",
+      "name": "Full Tilt",
+      "oldEnglishName": "At Full Speed",
+      "japaneseName": "まっしぐら",
+      "description": "Slightly increase velocity when positioned toward the front in the last spurt. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the first half of the pack during the Last Spurt, your speed will slightly increase",
+      "japaneseDescription": "レース最終盤で前方にいるとラストスパートの最中なら速度がわずかに上がる＜ダート＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 20011,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_3"
+      ],
+      "versionIds": [
+        "202281"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_random==3&order_rate<=50&is_lastspurt==1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 1500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104301
+        ],
+        "characterEvoIds": [
+          104602
+        ],
+        "scenarioIds": [
+          3
+        ]
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202311",
+      "name": "Be the Center!",
+      "oldEnglishName": "Aim for the Center!",
+      "japaneseName": "目指せセンター！",
+      "description": "Increase acceleration when positioned toward the front late-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the first half of the pack during the Final Leg, your acceleration will increase",
+      "japaneseDescription": "レース終盤に前方にいると加速力が上がる＜ダート＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 20042,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_2"
+      ],
+      "versionIds": [
+        "202312"
+      ],
+      "prerequisiteIds": [
+        "202312"
+      ],
+      "supersedesIds": [
+        "202312"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_random==2&order_rate<=50",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 31,
+              "value": 4000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202312",
+      "name": "Got the Spirit!",
+      "oldEnglishName": "Full of Zeal",
+      "japaneseName": "意気込み十分",
+      "description": "Slightly increase acceleration when positioned toward the front late-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the first half of the pack during the Final Leg, your acceleration will slightly increase",
+      "japaneseDescription": "レース終盤に前方にいると加速力がわずかに上がる＜ダート＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 20041,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_2"
+      ],
+      "versionIds": [
+        "202311"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_random==2&order_rate<=50",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 31,
+              "value": 2000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [
+          109901,
+          108001,
+          109902,
+          108002
         ],
         "scenarioIds": []
       },
@@ -29183,6 +29892,364 @@
         ],
         "characterEvoIds": [
           101901
+        ],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202331",
+      "name": "Strong Steps",
+      "oldEnglishName": "Outstanding Step",
+      "japaneseName": "抜群の踏み込み",
+      "description": "Increase Speed when the Power attribute exceeds a certain amount. If Power greatly exceeds that amount, increase Speed greatly instead. (Dirt)",
+      "oldEnglishDescription": "Dirt・If your Power stat is 1000 or higher, gain 60 Speed stat; if it's 1200 or higher, gain 80 instead",
+      "japaneseDescription": "パワーが十分に強いとスピードが上がるパワーが十二分に仕上がっている場合はすごく上がる＜ダート＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 10012,
+      "cost": 120,
+      "activation": 0,
+      "tags": [
+        "dir"
+      ],
+      "versionIds": [
+        "202332"
+      ],
+      "prerequisiteIds": [
+        "202332"
+      ],
+      "supersedesIds": [
+        "202332"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&base_power>=1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 800000
+            }
+          ]
+        },
+        {
+          "condition": "ground_type==2&base_power>=1000&base_power<1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 600000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          109801
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202332",
+      "name": "Solid Steps",
+      "oldEnglishName": "Skillful Step",
+      "japaneseName": "踏み込み上手",
+      "description": "Slightly increase Speed when the Power attribute exceeds a certain amount. If Power greatly exceeds that amount, increase Speed moderately instead. (Dirt)",
+      "oldEnglishDescription": "Dirt・If your Power stat is 1000 or higher, gain 20 Speed stat; if it's 1200 or higher, gain 40 instead",
+      "japaneseDescription": "パワーが十分に強いとスピードがわずかに上がる、パワーが十二分に仕上がっている場合は少し上がる＜ダート＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 10011,
+      "cost": 120,
+      "activation": 0,
+      "tags": [
+        "dir"
+      ],
+      "versionIds": [
+        "202331"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&base_power>=1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 400000
+            }
+          ]
+        },
+        {
+          "condition": "ground_type==2&base_power>=1000&base_power<1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 200000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          109801
+        ],
+        "characterEvoIds": [
+          109801
+        ],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202351",
+      "name": "Dust Cloud Idol",
+      "oldEnglishName": "Dancer of the Sands",
+      "japaneseName": "砂上の舞姫",
+      "description": "Decrease the velocity of a runner directly behind the skill user when leading early-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the lead during the Opening Leg and there's another girl right behind you, she will slow down",
+      "japaneseDescription": "レース序盤に先頭にいるときすぐ後ろにいるウマ娘の速度が下がる＜ダート＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 30012,
+      "cost": 120,
+      "activation": 1,
+      "tags": [
+        "dbf",
+        "dir",
+        "l_0"
+      ],
+      "versionIds": [
+        "202352"
+      ],
+      "prerequisiteIds": [
+        "202352"
+      ],
+      "supersedesIds": [
+        "202352"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&accumulatetime>=10&phase==0&order<=1&bashin_diff_behind<=1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 21,
+              "value": -2500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": false
+      }
+    },
+    {
+      "id": "202352",
+      "name": "Dust Cloud",
+      "oldEnglishName": "Cloud of Dust",
+      "japaneseName": "土煙",
+      "description": "Slightly decrease the velocity of a runner directly behind the skill user when leading early-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the lead during the Opening Leg and there's another girl right behind you, she will slow down a little",
+      "japaneseDescription": "レース序盤に先頭にいるときすぐ後ろにいるウマ娘の速度がわずかに下がる＜ダート＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 30011,
+      "cost": 120,
+      "activation": 1,
+      "tags": [
+        "dbf",
+        "dir",
+        "l_0"
+      ],
+      "versionIds": [
+        "202351"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&accumulatetime>=10&phase==0&order<=1&bashin_diff_behind<=1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 21,
+              "value": -1500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202371",
+      "name": "Unstoppable",
+      "oldEnglishName": "Unstoppable",
+      "japaneseName": "アンストッパブル",
+      "description": "Increase velocity mid-race. (Pace Chaser)",
+      "oldEnglishDescription": "Leader・At a random point during the Middle Leg, your speed will increase",
+      "japaneseDescription": "レース中盤に速度が上がる＜作戦・先行＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 20012,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "l_1",
+        "ldr"
+      ],
+      "versionIds": [
+        "202372"
+      ],
+      "prerequisiteIds": [
+        "202372"
+      ],
+      "supersedesIds": [
+        "202372"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "phase_random==1&running_style==2",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 3500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          103202,
+          102902,
+          104503,
+          108602,
+          109501,
+          111201
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202372",
+      "name": "On the Attack",
+      "oldEnglishName": "Attack Stance",
+      "japaneseName": "攻めの姿勢",
+      "description": "Slightly increase velocity mid-race. (Pace Chaser)",
+      "oldEnglishDescription": "Leader・At a random point during the Middle Leg, your speed will slightly increase",
+      "japaneseDescription": "レース中盤に速度がわずかに上がる＜作戦・先行＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 20011,
+      "cost": 180,
+      "activation": 1,
+      "tags": [
+        "l_1",
+        "ldr"
+      ],
+      "versionIds": [
+        "202371"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "phase_random==1&running_style==2",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 1500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          105802,
+          103202,
+          102902,
+          104503,
+          104702,
+          107702,
+          108602,
+          109501,
+          111201
+        ],
+        "characterEvoIds": [
+          100303,
+          108901,
+          108201,
+          111601,
+          108902,
+          109302,
+          108202,
+          111602
         ],
         "scenarioIds": []
       },
@@ -36550,6 +37617,106 @@
       }
     },
     {
+      "id": "104602111",
+      "name": "Rising to Umadol Stardom!",
+      "oldEnglishName": "Trending Towards Your Dreams!",
+      "japaneseName": "夢に向かって急上昇！",
+      "description": "Increase velocity and slightly recover endurance when engaging in a challenge mid-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・During the Middle Leg, if you've been blocked from the side for at least 2 seconds, your speed will increase and your stamina will slightly recover",
+      "japaneseDescription": "レース中盤に競り合うと速度が上がり持久力をわずかに回復する＜ダート＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20016,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_1"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase==1&blocked_side_continuetime>=2",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 3500
+            },
+            {
+              "type": 9,
+              "value": 150
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "104602211",
+      "name": "Always Center Stage!",
+      "oldEnglishName": "Absolute Center!",
+      "japaneseName": "絶対的センター！",
+      "description": "Greatly increase acceleration when positioned toward the front late-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・At a random point during the Final Leg, if you're in the first half of the pack, your acceleration will greatly increase",
+      "japaneseDescription": "レース終盤に前方にいると加速力がすごく上がる＜ダート＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20046,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_2"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_random==2&order_rate<=50",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 31,
+              "value": 5000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          104602
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
       "id": "104801111",
       "name": "Lezzgo!",
       "oldEnglishName": "Get Those Vibes Up!",
@@ -38879,6 +40046,113 @@
       "sourceIds": {
         "characterIds": [
           107401
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "109801111",
+      "name": "Lucky Rickey!",
+      "oldEnglishName": "Copano-style Rising Fortunes!",
+      "japaneseName": "コパッと開運！",
+      "description": "Greatly increase velocity when positioned toward the front upon approaching late-race. (Dirt)",
+      "oldEnglishDescription": "Dirt・If you're in the first half of the pack during the second half of the Middle Leg, your speed will greatly increase",
+      "japaneseDescription": "レース終盤が迫ったとき前方にいると速度がすごく上がる＜ダート＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20016,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "dir",
+        "l_1"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&phase_laterhalf_random==1&order_rate<=50",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 4500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          109801
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "109801211",
+      "name": "Longmai Pulse",
+      "oldEnglishName": "Surging Ley Lines",
+      "japaneseName": "龍脈の波濤",
+      "description": "Greatly increase Speed when the Power attribute exceeds a certain amount. If Power greatly exceeds that amount, increase Speed massively instead.",
+      "oldEnglishDescription": "Dirt・If your Power stat is at least 1000, gain 80 Speed stat; if your Power stat is at least 1200, gain 100 Speed stat instead",
+      "japaneseDescription": "パワーが十分に強いとスピードがすごく上がりパワーが十二分に仕上がっている場合はものすごく上がる＜ダート＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 10016,
+      "cost": null,
+      "activation": 0,
+      "tags": [
+        "dir"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "ground_type==2&base_power>=1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 1000000
+            }
+          ]
+        },
+        {
+          "condition": "ground_type==2&base_power>=1000&base_power<1200",
+          "precondition": null,
+          "baseTimeMs": -1,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 1,
+              "value": 800000
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          109801
         ],
         "characterEvoIds": [],
         "scenarioIds": []

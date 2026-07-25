@@ -14,7 +14,7 @@ describe("race preset catalog", () => {
   });
 
   it("preserves the Global and JP Champions Meeting archive", () => {
-    expect(presetDataMeta.championsMeetingPresetCount).toBe(62);
+    expect(presetDataMeta.championsMeetingPresetCount).toBe(63);
     expect(championsMeetingPresets.some((preset) => preset.server === "global")).toBe(true);
     expect(championsMeetingPresets.some((preset) => preset.server === "jp")).toBe(true);
 

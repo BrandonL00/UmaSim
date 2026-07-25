@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-07-13T05:58:00.991Z",
+  "generatedAt": "2026-07-25T06:31:50.583Z",
   "importerVersion": "1",
   "server": "global",
   "source": {
     "provider": "gametora.com",
     "charactersPage": "https://gametora.com/umamusume/characters",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
-    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.c2ffe140.json",
-    "manifestHash": "c2ffe140"
+    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.90d00de6.json",
+    "manifestHash": "90d00de6"
   },
-  "count": 91,
-  "characterCount": 61,
+  "count": 93,
+  "characterCount": 62,
   "cards": [
     {
       "cardId": 103301,
@@ -508,10 +508,11 @@
       "eventSkillIds": [
         201512,
         202102,
+        200172,
         200192,
+        202181,
         200332,
-        202092,
-        202181
+        202092
       ],
       "evolvedSkills": [
         {
@@ -773,6 +774,89 @@
         {
           "new": 102302211,
           "old": 200511
+        }
+      ]
+    },
+    {
+      "cardId": 109801,
+      "characterId": 1098,
+      "characterName": "Copano Rickey",
+      "characterNameJp": "コパノリッキー",
+      "outfitTitle": "[Eightfold☆Fortune]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-07-16",
+      "urlName": "109801-copano-rickey",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1098_109801.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1098_109801.png",
+      "aptitudes": [
+        "F",
+        "A",
+        "C",
+        "A",
+        "A",
+        "G",
+        "A",
+        "A",
+        "C",
+        "G"
+      ],
+      "baseStats": [
+        93,
+        87,
+        93,
+        87,
+        90
+      ],
+      "fourStarStats": [
+        104,
+        97,
+        103,
+        96,
+        100
+      ],
+      "fiveStarStats": [
+        114,
+        107,
+        113,
+        106,
+        110
+      ],
+      "statBonuses": [
+        0,
+        0,
+        10,
+        0,
+        20
+      ],
+      "uniqueSkillIds": [
+        100981
+      ],
+      "innateSkillIds": [
+        202262,
+        201532,
+        201112
+      ],
+      "awakeningSkillIds": [
+        202332,
+        202261,
+        202252,
+        202331
+      ],
+      "eventSkillIds": [
+        202332,
+        201672,
+        201682,
+        202262
+      ],
+      "evolvedSkills": [
+        {
+          "new": 109801111,
+          "old": 202261
+        },
+        {
+          "new": 109801211,
+          "old": 202331
         }
       ]
     },
@@ -6115,6 +6199,95 @@
         {
           "new": 104601211,
           "old": 201671
+        }
+      ]
+    },
+    {
+      "cardId": 104602,
+      "characterId": 1046,
+      "characterName": "Smart Falcon",
+      "characterNameJp": "スマートファルコン",
+      "outfitTitle": "[Twilight Triumph]",
+      "variant": "grand_live",
+      "rarity": 3,
+      "releaseGlobal": "2026-07-22",
+      "urlName": "104602-smart-falcon",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1046_104602.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1046_104602.png",
+      "aptitudes": [
+        "E",
+        "A",
+        "B",
+        "A",
+        "A",
+        "E",
+        "A",
+        "D",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        99,
+        82,
+        82,
+        104,
+        83
+      ],
+      "fourStarStats": [
+        110,
+        91,
+        91,
+        116,
+        92
+      ],
+      "fiveStarStats": [
+        121,
+        100,
+        100,
+        128,
+        101
+      ],
+      "statBonuses": [
+        20,
+        0,
+        0,
+        10,
+        0
+      ],
+      "uniqueSkillIds": [
+        110461
+      ],
+      "innateSkillIds": [
+        201672,
+        201252,
+        202132
+      ],
+      "awakeningSkillIds": [
+        202312,
+        201671,
+        202352,
+        202311
+      ],
+      "eventSkillIds": [
+        201272,
+        202282,
+        200452,
+        201672,
+        202202,
+        202262
+      ],
+      "evolvedSkills": [
+        {
+          "new": 104602111,
+          "old": 201671
+        },
+        {
+          "new": 104602121,
+          "old": 201671
+        },
+        {
+          "new": 104602211,
+          "old": 202311
         }
       ]
     },
