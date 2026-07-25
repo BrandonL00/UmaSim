@@ -35,7 +35,13 @@ import {
   type SkillChoice,
 } from "../../data/umaImport";
 import { simulateRace, simulationTickSeconds } from "../../domain/race/simulateRace";
-import { replayBatchRun, simulateRaceBatch, type RaceBatchResult } from "../../domain/race/simulateRaceBatch";
+import {
+  replayBatchRun,
+  createRaceBatchLogDocument,
+  simulateRaceBatchWithProgress,
+  type BatchSimulationProgress,
+  type RaceBatchResult,
+} from "../../domain/race/simulateRaceBatch";
 import { canModelGlobalSkill } from "../../domain/race/globalSkillModel";
 import {
   appendRaceRunLog,
@@ -82,6 +88,10 @@ const statKeys: StatKey[] = ["speed", "stamina", "power", "guts", "wit"];
 const strategies: Strategy[] = ["front", "pace", "late", "end"];
 const surfaces: Surface[] = ["turf", "dirt"];
 const teamColors = ["#55b89c", "#d6a944", "#6f9de8", "#d8738a", "#a887e8", "#e4874f"];
+const raceDebugEnabled = import.meta.env.DEV && ["1", "true"].includes(import.meta.env.VITE_RACE_DEBUG?.toLowerCase() ?? "");
+const raceDebugSessionId = typeof crypto !== "undefined" && "randomUUID" in crypto
+  ? crypto.randomUUID()
+  : `debug-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
 const defaultCharacterTemplate = characterTemplates[0];
 const defaultBuilderSkillIds = [
@@ -156,6 +166,7 @@ export function RaceSimulatorPage() {
   const [runMode, setRunMode] = useState<"replay" | "analysis">("analysis");
   const [hasRunSimulation, setHasRunSimulation] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
+  const [simulationProgress, setSimulationProgress] = useState<BatchSimulationProgress | null>(null);
   const [batchRunCount, setBatchRunCount] = useState<BatchRunCount>(100);
   const [batchResult, setBatchResult] = useState<RaceBatchResult | null>(null);
   const [batchView, setBatchView] = useState<BatchView>("overview");
@@ -380,11 +391,20 @@ export function RaceSimulatorPage() {
   }, [runHistory]);
 
   async function runAnalysis() {
-    flushSync(() => setIsSimulating(true));
+    flushSync(() => {
+      setIsSimulating(true);
+      setSimulationProgress({ completedRuns: 0, totalRuns: batchRunCount });
+    });
     await yieldToBrowser();
 
     try {
-      const nextBatch = simulateRaceBatch(setup, catalog, batchRunCount);
+      logRaceDebug("batch-start", { setup, runCount: batchRunCount, provenance: simulationProvenance });
+      const nextBatch = await simulateRaceBatchWithProgress(setup, catalog, batchRunCount, {
+        onProgress: setSimulationProgress,
+        onRunComplete: (race, runIndex) => logRaceDebug("batch-run", { runIndex, result: race }),
+        debugSkillsEveryRun: raceDebugEnabled,
+      });
+      logRaceDebug("batch-complete", nextBatch);
       setRunMode("analysis");
       setBatchResult(nextBatch);
       setResult(replayBatchRun(nextBatch, catalog, 1));
@@ -395,15 +415,21 @@ export function RaceSimulatorPage() {
       setHasRunSimulation(true);
     } finally {
       setIsSimulating(false);
+      setSimulationProgress(null);
     }
   }
 
   async function runReplay() {
-    flushSync(() => setIsSimulating(true));
+    flushSync(() => {
+      setIsSimulating(true);
+      setSimulationProgress(null);
+    });
     await yieldToBrowser();
 
     try {
+      logRaceDebug("replay-start", { setup, provenance: simulationProvenance });
       const nextResult = simulateRace(setup, catalog, { debugSkills: true });
+      logRaceDebug("replay-complete", nextResult);
 
       setRunMode("replay");
       setBatchResult(null);
@@ -557,15 +583,17 @@ export function RaceSimulatorPage() {
   function exportRunHistory() {
     const latestRun = runHistory[0] ?? null;
     const exportPayload = latestRun ?? createRaceRunHistoryDocument([]);
-    const blob = new Blob([`${JSON.stringify(exportPayload, null, 2)}\n`], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "latest-race-run.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadJson(exportPayload, "latest-race-run.json");
+  }
+
+  function exportBatchResult() {
+    if (!batchResult) return;
+
+    const exportPayload = {
+      ...createRaceBatchLogDocument(batchResult),
+      provenance: simulationProvenance,
+    };
+    downloadJson(exportPayload, `race-batch-${safeFilePart(batchResult.baseSeed)}-${batchResult.runCount}.json`);
   }
 
   function addCustomRunner() {
@@ -921,11 +949,13 @@ export function RaceSimulatorPage() {
           batchView={batchView}
           hasRunSimulation={hasRunSimulation}
           isSimulating={isSimulating}
+          simulationProgress={simulationProgress}
           inspectedBatchRunner={inspectedBatchRunner}
           onBackToBatch={() => setBatchReplayRunIndex(null)}
           onBatchViewChange={setBatchView}
           onClearRunHistory={clearRunHistory}
           onExportRunHistory={exportRunHistory}
+          onExportBatch={exportBatchResult}
           onInspectBatchRunner={setSelectedBatchRunnerId}
           onInspectRunner={setInspectedRaceRunnerId}
           onLoadRunLog={loadRunLog}
@@ -1899,6 +1929,43 @@ function yieldToBrowser(): Promise<void> {
   // React has committed the loading state synchronously. Starting the engine
   // in the following task gives the browser an actual paint opportunity.
   return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function downloadJson(value: unknown, filename: string) {
+  const blob = new Blob([`${JSON.stringify(value, null, 2)}\n`], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function safeFilePart(value: string) {
+  return value.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-+|-+$/g, "") || "batch";
+}
+
+function logRaceDebug(event: string, payload: unknown) {
+  if (!raceDebugEnabled) return;
+
+  // Intentionally retain the full race result, including timeline/debug data,
+  // so a developer can inspect every simulated batch member in DevTools.
+  console.debug(`[UmaSim race debug] ${event}`, payload);
+  void fetch("/__umasim-debug-log", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      event,
+      loggedAt: new Date().toISOString(),
+      sessionId: raceDebugSessionId,
+      payload,
+    }),
+  }).catch(() => {
+    // The endpoint only exists under Vite's development server. Console output
+    // remains useful if a proxy or browser policy prevents the local write.
+  });
 }
 
 function getRaceLaneCapacity(track: typeof catalog.tracks[number]): number {

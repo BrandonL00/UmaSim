@@ -8,7 +8,12 @@ import {
   accuracyStatusLabels,
   countAccuracyStatuses,
 } from "../../../domain/race/accuracyLedger";
-import type { RaceBatchResult } from "../../../domain/race/simulateRaceBatch";
+import type {
+  BatchRunReference,
+  BatchRunnerSummary,
+  BatchSimulationProgress,
+  RaceBatchResult,
+} from "../../../domain/race/simulateRaceBatch";
 import type { RaceRunLog } from "../../../domain/race/runHistory";
 import type { RaceResult } from "../../../domain/race/types";
 import { buildGlobalSkillCoverageReport } from "../../../domain/race/globalSkillCoverage";
@@ -31,11 +36,13 @@ export type AnalysisPanelProps = {
   batchView: BatchView;
   hasRunSimulation: boolean;
   isSimulating: boolean;
+  simulationProgress: BatchSimulationProgress | null;
   inspectedBatchRunner: RaceBatchResult["runners"][number] | null;
   onBackToBatch: () => void;
   onBatchViewChange: (view: BatchView) => void;
   onClearRunHistory: () => void;
   onExportRunHistory: () => void;
+  onExportBatch: () => void;
   onInspectBatchRunner: (runnerId: string) => void;
   onInspectRunner: (runnerId: string) => void;
   onLoadRunLog: (log: RaceRunLog) => void;
@@ -53,11 +60,13 @@ export function AnalysisPanel({
   batchView,
   hasRunSimulation,
   isSimulating,
+  simulationProgress,
   inspectedBatchRunner,
   onBackToBatch,
   onBatchViewChange,
   onClearRunHistory,
   onExportRunHistory,
+  onExportBatch,
   onInspectBatchRunner,
   onInspectRunner,
   onLoadRunLog,
@@ -141,6 +150,7 @@ export function AnalysisPanel({
           activeReplayRunIndex={activeReplayRunIndex}
           inspectedRunner={inspectedBatchRunner}
           onBackToBatch={onBackToBatch}
+          onExport={onExportBatch}
           onInspect={onInspectBatchRunner}
           onOpenReplay={onOpenReplay}
           result={batchResult}
@@ -192,10 +202,23 @@ export function AnalysisPanel({
           <div className="analysis-loading-orbit" aria-hidden="true">
             <span />
           </div>
-          <strong>Simulating race data</strong>
-          <p>Calculating placements, pace, stamina, and skill activations.</p>
+          <strong>{simulationProgress ? "Running batch analysis" : "Simulating race data"}</strong>
+          {simulationProgress ? <SimulationProgress progress={simulationProgress} /> : <p>Calculating placements, pace, stamina, and skill activations.</p>}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function SimulationProgress({ progress }: { progress: BatchSimulationProgress }) {
+  const percent = progress.totalRuns ? (progress.completedRuns / progress.totalRuns) * 100 : 0;
+
+  return (
+    <div className="simulation-progress" aria-label={`${progress.completedRuns} of ${progress.totalRuns} races simulated`}>
+      <div aria-hidden="true" className="simulation-progress-track">
+        <i style={{ width: `${percent}%` }} />
+      </div>
+      <p>{progress.completedRuns} / {progress.totalRuns} races simulated ({Math.round(percent)}%)</p>
     </div>
   );
 }
@@ -268,6 +291,7 @@ type BatchAnalysisProps = {
   activeReplayRunIndex: number | null;
   inspectedRunner: RaceBatchResult["runners"][number] | null;
   onBackToBatch: () => void;
+  onExport: () => void;
   onInspect: (runnerId: string) => void;
   onOpenReplay: (runIndex: number) => void;
   onViewChange: (view: BatchView) => void;
@@ -284,12 +308,16 @@ function BatchAnalysis({
   activeReplayRunIndex,
   onOpenReplay,
   onBackToBatch,
+  onExport,
 }: BatchAnalysisProps) {
   return (
     <div className="batch-analysis">
       <p className="batch-analysis-intro">
         {result.runCount} deterministic runs from seed <code>{result.baseSeed}</code>. Detailed replays are regenerated from the selected run&apos;s exact seed.
       </p>
+      <button className="batch-export-button" onClick={onExport} type="button">
+        <Download size={14} /> Save batch log
+      </button>
       <div className="batch-tabs" role="tablist" aria-label="Batch analysis views">
         {(["overview", "runs", "skills"] as const).map((tab) => (
           <button
@@ -310,14 +338,14 @@ function BatchAnalysis({
           <button onClick={onBackToBatch} type="button">Back to batch</button>
         </div>
       ) : null}
-      {view === "overview" ? <BatchOverview result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} /> : null}
+      {view === "overview" ? <BatchOverview result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} onOpenReplay={onOpenReplay} /> : null}
       {view === "runs" ? <BatchRuns result={result} onOpenReplay={onOpenReplay} /> : null}
       {view === "skills" ? <BatchSkills result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} /> : null}
     </div>
   );
 }
 
-function BatchOverview({ result, inspectedRunner, onInspect }: Pick<BatchAnalysisProps, "result" | "inspectedRunner" | "onInspect">) {
+function BatchOverview({ result, inspectedRunner, onInspect, onOpenReplay }: Pick<BatchAnalysisProps, "result" | "inspectedRunner" | "onInspect" | "onOpenReplay">) {
   const leader = result.runners[0];
   const [hoveredRunnerId, setHoveredRunnerId] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState<{ left: number; top: number } | null>(null);
@@ -366,10 +394,72 @@ function BatchOverview({ result, inspectedRunner, onInspect }: Pick<BatchAnalysi
           </button>
         ))}
       </div>
+      {inspectedRunner ? <BatchDistributions runner={inspectedRunner} runCount={result.runCount} onOpenReplay={onOpenReplay} /> : null}
       {hoveredRunnerId && tooltipPosition ? (
         <AnalysisRunnerTooltip position={tooltipPosition} runnerId={hoveredRunnerId} result={result} />
       ) : null}
     </>
+  );
+}
+
+function BatchDistributions({
+  runner,
+  runCount,
+  onOpenReplay,
+}: {
+  runner: BatchRunnerSummary;
+  runCount: number;
+  onOpenReplay: (runIndex: number) => void;
+}) {
+  const outliers: Array<{ label: string; run: BatchRunReference }> = [
+    ...(runner.outliers.fastestWin ? [{ label: "Fastest win", run: runner.outliers.fastestWin }] : []),
+    ...(runner.outliers.slowestWin ? [{ label: "Slowest win", run: runner.outliers.slowestWin }] : []),
+    { label: "Worst finish", run: runner.outliers.worstFinish },
+    { label: "Representative", run: runner.outliers.representative },
+  ];
+
+  return (
+    <section className="batch-distributions" aria-label={`${runner.runnerName} distributions`}>
+      <div className="batch-distribution-heading">
+        <span>Distribution detail</span>
+        <strong>{runner.runnerName}</strong>
+      </div>
+      <div className="batch-distribution-grid">
+        <div className="batch-distribution-card">
+          <span>Finish places</span>
+          <div className="batch-place-distribution">
+            {runner.placeDistribution.map((count, index) => (
+              <div className="batch-distribution-row" key={index}>
+                <small>#{index + 1}</small>
+                <div><i style={{ width: `${(count / runCount) * 100}%` }} /></div>
+                <strong>{count}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="batch-distribution-card">
+          <span>Finish times</span>
+          <div className="batch-time-distribution">
+            {runner.finishTimeDistribution.map((bin, index) => (
+              <div className="batch-distribution-row" key={index}>
+                <small>{bin.start.toFixed(1)}–{bin.end.toFixed(1)}s</small>
+                <div><i style={{ width: `${bin.rate}%` }} /></div>
+                <strong>{bin.count}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="batch-outlier-shortcuts">
+        <span>Replay shortcuts</span>
+        {outliers.map(({ label, run }) => (
+          <button key={label} onClick={() => onOpenReplay(run.runIndex)} type="button">
+            <strong>{label}</strong>
+            <small>Run {run.runIndex} · #{run.place} · {run.finishTime.toFixed(2)}s</small>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -45,6 +45,22 @@ npm test
 npm run build
 ```
 
+## Local race debugging
+
+To log every simulated race to the browser DevTools console while running the
+development server, create a local `.env.local` file containing:
+
+```text
+VITE_RACE_DEBUG=true
+```
+
+Restart `npm run dev` after changing the variable. Batch analysis logs the
+setup, every full per-seed `RaceResult` (including timeline and skill debug
+data), and the final aggregate; a single replay logs its setup and result.
+Those entries are visible in DevTools and are also appended automatically to
+`race-logs/debug/race-debug.ndjson` while Vite's development server is
+running. The switch and local write endpoint are ignored in production builds.
+
 ## Deployment
 
 UmaSim currently builds as a static Vite app, so it can be hosted on Cloudflare Pages, Netlify, Vercel, GitHub Pages, or any static file host.

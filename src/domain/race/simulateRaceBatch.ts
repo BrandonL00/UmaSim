@@ -12,6 +12,27 @@ export type BatchSkillSummary = {
   modeled: boolean;
 };
 
+export type BatchDistributionBin = {
+  start: number;
+  end: number;
+  count: number;
+  rate: number;
+};
+
+export type BatchRunReference = {
+  runIndex: number;
+  seed: string;
+  place: number;
+  finishTime: number;
+};
+
+export type BatchRunnerOutliers = {
+  fastestWin: BatchRunReference | null;
+  slowestWin: BatchRunReference | null;
+  worstFinish: BatchRunReference;
+  representative: BatchRunReference;
+};
+
 export type BatchRunnerSummary = {
   runnerId: string;
   runnerName: string;
@@ -22,6 +43,9 @@ export type BatchRunnerSummary = {
   averageFinishTime: number;
   finishTimeP90: number;
   averageRemainingStamina: number;
+  placeDistribution: number[];
+  finishTimeDistribution: BatchDistributionBin[];
+  outliers: BatchRunnerOutliers;
   skills: BatchSkillSummary[];
 };
 
@@ -33,6 +57,30 @@ export type RaceBatchResult = {
   runners: BatchRunnerSummary[];
 };
 
+/** Versioned, portable record for saving a completed batch outside the browser. */
+export type RaceBatchLogDocument = {
+  version: 1;
+  kind: "race-batch";
+  exportedAt: string;
+  batch: RaceBatchResult;
+};
+
+export type BatchSimulationProgress = {
+  completedRuns: number;
+  totalRuns: number;
+};
+
+export type BatchSimulationOptions = {
+  /** Receives an exact completed-run count at safe UI update points. */
+  onProgress?: (progress: BatchSimulationProgress) => void;
+  /** Optional full race result hook for developer diagnostics. */
+  onRunComplete?: (result: RaceResult, runIndex: number) => void;
+  /** Captures per-skill debug detail for every run instead of only the first. */
+  debugSkillsEveryRun?: boolean;
+  /** Yield cadence for long batches. Defaults to roughly 100 visible updates. */
+  yieldEvery?: number;
+};
+
 export type BatchRunSummary = {
   index: number;
   seed: string;
@@ -40,15 +88,57 @@ export type BatchRunSummary = {
   skillEvents: RaceResult["skillEvents"];
 };
 
+export function createRaceBatchLogDocument(batch: RaceBatchResult): RaceBatchLogDocument {
+  return {
+    version: 1,
+    kind: "race-batch",
+    exportedAt: new Date().toISOString(),
+    batch,
+  };
+}
+
 /** Runs a deterministic seed family and retains only compact per-run summaries. */
 export function simulateRaceBatch(setup: RaceSetup, catalog: BatchCatalog, runCount: number): RaceBatchResult {
-  if (!Number.isInteger(runCount) || runCount < 1) {
-    throw new Error("Batch run count must be a positive integer.");
+  validateRunCount(runCount);
+  const races = runSeedFamily(setup, catalog, runCount);
+  return summarizeBatch(setup, races);
+}
+
+/**
+ * Runs the same deterministic seed family while yielding to the event loop so
+ * a caller can render accurate progress during large analyses.
+ */
+export async function simulateRaceBatchWithProgress(
+  setup: RaceSetup,
+  catalog: BatchCatalog,
+  runCount: number,
+  options: BatchSimulationOptions = {},
+): Promise<RaceBatchResult> {
+  validateRunCount(runCount);
+  const races: RaceResult[] = [];
+  const yieldEvery = Math.max(1, Math.floor(options.yieldEvery ?? Math.ceil(runCount / 100)));
+
+  options.onProgress?.({ completedRuns: 0, totalRuns: runCount });
+  for (let index = 0; index < runCount; index += 1) {
+    const race = simulateRace(
+      { ...setup, seed: createBatchSeed(setup.seed, index) },
+      catalog,
+      { debugSkills: options.debugSkillsEveryRun || index === 0 },
+    );
+    races.push(race);
+    const completedRuns = index + 1;
+    options.onRunComplete?.(race, completedRuns);
+
+    if (completedRuns === runCount || completedRuns % yieldEvery === 0) {
+      options.onProgress?.({ completedRuns, totalRuns: runCount });
+      if (completedRuns < runCount) await yieldToEventLoop();
+    }
   }
 
-  const races = Array.from({ length: runCount }, (_, index) =>
-    simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0 }),
-  );
+  return summarizeBatch(setup, races);
+}
+
+function summarizeBatch(setup: RaceSetup, races: RaceResult[]): RaceBatchResult {
   const firstRace = races[0]!;
   const debugByRunner = new Map<string, NonNullable<RaceResult["skillDebug"]>>();
 
@@ -59,7 +149,7 @@ export function simulateRaceBatch(setup: RaceSetup, catalog: BatchCatalog, runCo
   return {
     baseSeed: setup.seed,
     setup,
-    runCount,
+    runCount: races.length,
     runs: races.map((race, index) => ({
       index: index + 1,
       seed: race.seed,
@@ -70,6 +160,22 @@ export function simulateRaceBatch(setup: RaceSetup, catalog: BatchCatalog, runCo
       .map((runner) => summarizeRunner(runner.id, runner.name, races, debugByRunner.get(runner.id) ?? []))
       .sort((left, right) => left.averagePlace - right.averagePlace || left.runnerName.localeCompare(right.runnerName)),
   };
+}
+
+function runSeedFamily(setup: RaceSetup, catalog: BatchCatalog, runCount: number) {
+  return Array.from({ length: runCount }, (_, index) =>
+    simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0 }),
+  );
+}
+
+function validateRunCount(runCount: number) {
+  if (!Number.isInteger(runCount) || runCount < 1) {
+    throw new Error("Batch run count must be a positive integer.");
+  }
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 /** Regenerates a detailed, inspectable replay from a compact batch run record. */
@@ -101,6 +207,13 @@ function summarizeRunner(
   }
 
   const finishTimes = summaries.map((summary) => summary.finishTime).sort((left, right) => left - right);
+  const runs = races.map((race, index) => ({
+    runIndex: index + 1,
+    seed: race.seed,
+    placement: race.placements.find((placement) => placement.runnerId === runnerId)!,
+  }));
+  const averagePlace = average(placements.map((placement) => placement.place));
+  const averageFinishTime = average(summaries.map((summary) => summary.finishTime));
 
   return {
     runnerId,
@@ -108,10 +221,13 @@ function summarizeRunner(
     wins: placements.filter((placement) => placement.place === 1).length,
     winRate: percentage(placements.filter((placement) => placement.place === 1).length, races.length),
     topThreeRate: percentage(placements.filter((placement) => placement.place <= 3).length, races.length),
-    averagePlace: average(placements.map((placement) => placement.place)),
-    averageFinishTime: average(summaries.map((summary) => summary.finishTime)),
+    averagePlace,
+    averageFinishTime,
     finishTimeP90: percentile(finishTimes, 0.9),
     averageRemainingStamina: average(summaries.map((summary) => summary.remainingStamina)),
+    placeDistribution: createPlaceDistribution(placements, races[0]?.placements.length ?? 0),
+    finishTimeDistribution: createFinishTimeDistribution(finishTimes),
+    outliers: createOutliers(runs, averagePlace, averageFinishTime),
     skills: debugEntries.map((entry) => ({
       skillId: entry.skillId,
       skillName: entry.skillName,
@@ -119,6 +235,69 @@ function summarizeRunner(
       activationRate: percentage(activationCounts.get(entry.skillId) ?? 0, races.length),
       modeled: entry.status !== "unmodeled",
     })),
+  };
+}
+
+function createPlaceDistribution(placements: RaceResult["placements"], runnerCount: number) {
+  return Array.from({ length: runnerCount }, (_, index) =>
+    placements.filter((placement) => placement.place === index + 1).length,
+  );
+}
+
+function createFinishTimeDistribution(finishTimes: number[]): BatchDistributionBin[] {
+  if (!finishTimes.length) return [];
+
+  const minimum = finishTimes[0]!;
+  const maximum = finishTimes.at(-1)!;
+  const binCount = Math.min(6, Math.max(1, Math.ceil(Math.sqrt(finishTimes.length))));
+
+  if (minimum === maximum) {
+    return [{ start: minimum, end: maximum, count: finishTimes.length, rate: 100 }];
+  }
+
+  const width = (maximum - minimum) / binCount;
+  const counts = Array.from({ length: binCount }, () => 0);
+  for (const finishTime of finishTimes) {
+    const index = Math.min(binCount - 1, Math.floor((finishTime - minimum) / width));
+    counts[index]! += 1;
+  }
+
+  return counts.map((count, index) => ({
+    start: minimum + width * index,
+    end: index === binCount - 1 ? maximum : minimum + width * (index + 1),
+    count,
+    rate: percentage(count, finishTimes.length),
+  }));
+}
+
+function createOutliers(
+  runs: Array<{ runIndex: number; seed: string; placement: RaceResult["placements"][number] }>,
+  averagePlace: number,
+  averageFinishTime: number,
+): BatchRunnerOutliers {
+  const toReference = (run: (typeof runs)[number]): BatchRunReference => ({
+    runIndex: run.runIndex,
+    seed: run.seed,
+    place: run.placement.place,
+    finishTime: run.placement.finishTime,
+  });
+  const winners = runs.filter((run) => run.placement.place === 1);
+  const byFinishTime = (left: (typeof runs)[number], right: (typeof runs)[number]) =>
+    left.placement.finishTime - right.placement.finishTime || left.runIndex - right.runIndex;
+  const worstFinish = [...runs].sort((left, right) =>
+    right.placement.place - left.placement.place || right.placement.finishTime - left.placement.finishTime || left.runIndex - right.runIndex,
+  )[0]!;
+  const representative = [...runs].sort((left, right) =>
+    Math.abs(left.placement.place - averagePlace) - Math.abs(right.placement.place - averagePlace) ||
+    Math.abs(left.placement.finishTime - averageFinishTime) - Math.abs(right.placement.finishTime - averageFinishTime) ||
+    left.runIndex - right.runIndex,
+  )[0]!;
+
+  return {
+    fastestWin: winners.length ? toReference([...winners].sort(byFinishTime)[0]!) : null,
+    slowestWin: winners.length ? toReference([...winners].sort((left, right) => byFinishTime(right, left))[0]!) : null,
+    worstFinish: toReference(worstFinish),
+    representative: toReference(representative),
   };
 }
 
