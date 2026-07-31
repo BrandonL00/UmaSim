@@ -1,10 +1,11 @@
-import { globalSkillOptions, globalSkills, unmodeledSourceSkillOptions } from "../../data/skills";
-import { resolveActiveSkillIds, type SelectableSkill } from "../skills/selection";
-import type { StatBlock } from "../uma/types";
+import { globalSkillOptions, globalSkills, unmodeledSourceSkillOptions } from "../../../../data/skills";
+import { resolveActiveSkillIds, type SelectableSkill } from "../../../skills/selection";
+import type { StatBlock } from "../../../uma/types";
 import { adjustStats, staminaBudget } from "./formulas";
 import { calculateRushProbability, createRushState, type RushState } from "./rush";
 import { rollSeededSkillActivation, type SkillActivationRoll } from "./skillActivation";
 import { createSeededRandom } from "./random";
+import type { RaceTuningProfile } from "./tuning";
 import { createDuelState, type DuelState } from "./dueling";
 import {
   canModelGlobalSkill,
@@ -71,6 +72,8 @@ export type RunnerSpatialState = {
 
 export type RunnerTriggerState = {
   triggeredSkillIds: Set<string>;
+  /** Permanent stat skills already merged during runtime initialization. */
+  preAppliedStatSkillIds: Set<string>;
   randomProfiles: Record<string, SkillRandomState>;
   skillActivationRolls?: Record<string, SkillActivationRoll>;
   activationHistory: Array<{
@@ -163,6 +166,7 @@ export function createRaceRuntimeState(
   track: Track,
   catalogSkills: SelectableSkill[],
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
+  tuning: RaceTuningProfile,
 ): RaceRuntimeState {
   const selectionSkills = [...catalogSkills, ...globalSkillOptions, ...unmodeledSourceSkillOptions];
   const startingGrid = buildStartingGrid(setup);
@@ -175,6 +179,7 @@ export function createRaceRuntimeState(
       selectionSkills,
       createSeededRandom(`${setup.seed}:runner:${runner.id}`),
       globalSkillById,
+      tuning,
     ),
   );
 
@@ -220,6 +225,7 @@ function createRuntimeRunner(
   selectionSkills: SelectableSkill[],
   random: () => number,
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
+  tuning: RaceTuningProfile,
 ): RuntimeRunner {
   const build = { ...runner, gateBlock: runner.gateBlock ?? gridSlot.gateBlock };
   const adjustedStats = adjustStats(build.stats, build.mood, setup.groundCondition, track.surface);
@@ -272,12 +278,13 @@ function createRuntimeRunner(
     blockedFrontSeconds: 0,
     blockedSideSeconds: 0,
   };
-  const passiveStats = applyPassiveGlobalSkillStats(
+  const passiveSkillState = applyPassiveGlobalSkillStats(
     resolvedSkillIds,
     adjustedStats,
     globalSkillById,
     initialSkillContext,
   );
+  const passiveStats = passiveSkillState.stats;
   const passiveWitBonus = passiveStats.wit - adjustedStats.wit;
   const rushProbability = calculateRushProbability(
       build.stats.wit,
@@ -300,7 +307,7 @@ function createRuntimeRunner(
   const startDelaySeconds = (startDelayEffects.fixedSeconds ?? rawStartDelaySeconds) * startDelayEffects.multiplier;
   const randomProfiles = buildSkillRandomProfiles(resolvedSkillIds, globalSkillById, track, random);
   const startingSpeed = 3 + random() * 0.35;
-  const maxStamina = staminaBudget(passiveStats.stamina, passiveStats.guts);
+  const maxStamina = staminaBudget(passiveStats.stamina, passiveStats.guts, tuning);
 
   return {
     build,
@@ -357,6 +364,7 @@ function createRuntimeRunner(
     },
     triggers: {
       triggeredSkillIds: new Set<string>(),
+      preAppliedStatSkillIds: passiveSkillState.skillIds,
       randomProfiles,
       skillActivationRolls,
       activationHistory: [],
@@ -718,21 +726,32 @@ function applyPassiveGlobalSkillStats(
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
   context: GlobalSkillContext,
 ) {
-  return skillIds.reduce((stats, skillId) => {
+  return skillIds.reduce((state, skillId) => {
     const skill = globalSkillById.get(skillId);
 
     if (!skill || !canModelGlobalSkill(skill)) {
-      return stats;
+      return state;
     }
 
     const activation = resolveGlobalSkillActivation(skill, context);
 
     if (!activation || activation.durationSeconds > 0) {
-      return stats;
+      return state;
     }
 
-    return mergeStats(stats, activation.effects.stats);
-  }, adjustedStats);
+    if (!hasStatModifier(activation.effects.stats)) {
+      return state;
+    }
+
+    return {
+      stats: mergeStats(state.stats, activation.effects.stats),
+      skillIds: new Set([...state.skillIds, skillId]),
+    };
+  }, { stats: adjustedStats, skillIds: new Set<string>() });
+}
+
+function hasStatModifier(stats: Partial<StatBlock>) {
+  return Object.values(stats).some((value) => value !== undefined && value !== 0);
 }
 
 function resolveStartDelayEffects(
@@ -777,3 +796,4 @@ export function resetRivalState(runners: RuntimeRunner[]) {
     runner.rival.pressureTargetId = null;
   }
 }
+/** Frozen V1 race-engine behavior. */

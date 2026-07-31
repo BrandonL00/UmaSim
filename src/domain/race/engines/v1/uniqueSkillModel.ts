@@ -1,4 +1,4 @@
-import type { GlobalSkill, GlobalSkillConditionGroup } from "../../data/skills";
+import type { GlobalSkill, GlobalSkillConditionGroup } from "../../../../data/skills";
 
 type UniqueSkillScalingContext = {
   ownedUniqueSkillId: string;
@@ -53,3 +53,4 @@ export function getUniqueLevelEffectMultiplier(uniqueSkillLevel: number) {
   // Provisional owner-unique scaling until we wire in a source-verified table.
   return multipliers[normalizedLevel] ?? 1;
 }
+/** Frozen V1 race-engine behavior. */

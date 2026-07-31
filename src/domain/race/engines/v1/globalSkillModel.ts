@@ -1,6 +1,6 @@
-import type { GlobalSkill, GlobalSkillConditionGroup } from "../../data/skills";
+import type { GlobalSkill, GlobalSkillConditionGroup } from "../../../../data/skills";
 import type { GroundCondition, RacePhase, RaceSeason, TrackSegment, Weather } from "./types";
-import type { DistanceCategory, StatBlock, Strategy, Surface } from "../uma/types";
+import type { DistanceCategory, StatBlock, Strategy, Surface } from "../../../uma/types";
 
 type ComparisonOperator = "==" | "!=" | ">=" | "<=" | ">" | "<";
 
@@ -805,3 +805,4 @@ function resolveSkillDurationSeconds(group: GlobalSkillConditionGroup, context: 
   const trackDistanceMeters = context.distanceMeters + context.remainDistance;
   return baseSeconds * (trackDistanceMeters / 1000);
 }
+/** Frozen V1 race-engine behavior. */

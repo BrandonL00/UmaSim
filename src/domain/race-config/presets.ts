@@ -1,4 +1,4 @@
-import type { GroundCondition, RaceSeason, Track, Weather } from "./types";
+import type { GroundCondition, RaceSeason, Track, Weather } from "../race/engines/v2/types";
 
 export type RacePreset = {
   id: string;

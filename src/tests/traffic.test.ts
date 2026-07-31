@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { RuntimeRunner, StandingSnapshot } from "../domain/race/engineState";
-import { buildTrafficSnapshot, resolveTrafficMovementPenalty } from "../domain/race/traffic";
+import type { RuntimeRunner, StandingSnapshot } from "../domain/race/engines/v2/engineState";
+import { buildTrafficSnapshot, resolveTrafficMovementPenalty } from "../domain/race/engines/v2/traffic";
+import { defaultRaceTuning, resolveRaceTuning } from "../domain/race/engines/v2/tuning";
 
 function makeRunner(id: string, lane: number, distanceMeters: number): RuntimeRunner {
   return {
@@ -84,6 +85,7 @@ function makeRunner(id: string, lane: number, distanceMeters: number): RuntimeRu
     },
     triggers: {
       triggeredSkillIds: new Set(),
+      preAppliedStatSkillIds: new Set(),
       randomProfiles: {},
       activationHistory: [],
     },
@@ -141,8 +143,8 @@ describe("traffic snapshot", () => {
     ];
 
     const traffic = buildTrafficSnapshot(standings, runner);
-    const noNavigation = resolveTrafficMovementPenalty(traffic, 0);
-    const withNavigation = resolveTrafficMovementPenalty(traffic, 0.05);
+    const noNavigation = resolveTrafficMovementPenalty(traffic, 0, defaultRaceTuning);
+    const withNavigation = resolveTrafficMovementPenalty(traffic, 0.05, defaultRaceTuning);
 
     expect(noNavigation.speedCapFactor).toBeLessThan(1);
     expect(noNavigation.accelerationPenalty).toBeGreaterThan(0);
@@ -150,5 +152,28 @@ describe("traffic snapshot", () => {
     expect(withNavigation.speedCapFactor).toBeGreaterThan(noNavigation.speedCapFactor);
     expect(withNavigation.accelerationPenalty).toBeLessThanOrEqual(noNavigation.accelerationPenalty);
     expect(withNavigation.laneChangeResistance).toBeLessThan(noNavigation.laneChangeResistance);
+  });
+
+  it("allows traffic severity to be disabled for a controlled positioning experiment", () => {
+    const runner = makeRunner("self", 1, 100);
+    const ahead = makeRunner("ahead", 1, 102);
+    const inner = makeRunner("inner", 0, 100.8);
+    const outer = makeRunner("outer", 2, 100.6);
+    const traffic = buildTrafficSnapshot([
+      { runner: ahead, order: 1 },
+      { runner: outer, order: 2 },
+      { runner: inner, order: 3 },
+      { runner, order: 4 },
+    ], runner);
+    const disabled = resolveTrafficMovementPenalty(traffic, 0, resolveRaceTuning({
+      positioning: {
+        trafficSpeedPenalty: 0,
+        trafficAccelerationPenalty: 0,
+        trafficLaneResistance: 0,
+        boxedInPenalty: 0,
+      },
+    }));
+
+    expect(disabled).toEqual({ speedCapFactor: 1, accelerationPenalty: 0, laneChangeResistance: 0 });
   });
 });

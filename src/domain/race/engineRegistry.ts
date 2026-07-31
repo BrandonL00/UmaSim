@@ -1,0 +1,86 @@
+import type { Skill } from "../skills/types";
+import type { RaceCatalog, RaceResult, RaceSetup } from "./engines/v1/types";
+import {
+  simulateRace as simulateV1Race,
+  simulationTickSeconds as v1TickSeconds,
+  type SimulateRaceOptions,
+} from "./engines/v1/simulateRace";
+import { calculateSkillActivationChance as calculateV1SkillActivationChance } from "./engines/v1/skillActivation";
+import {
+  canModelGlobalSkill as canModelV1GlobalSkill,
+  getGlobalSkillModelingReport as getV1GlobalSkillModelingReport,
+} from "./engines/v1/globalSkillModel";
+import {
+  simulateRaceBatch as simulateV1Batch,
+  simulateRaceBatchWithProgress as simulateV1BatchWithProgress,
+  replayBatchRun as replayV1BatchRun,
+  createRaceBatchLogDocument as createV1RaceBatchLogDocument,
+  type BatchCatalog,
+  type BatchSimulationOptions,
+} from "./engines/v1/simulateRaceBatch";
+import {
+  simulateRace as simulateV2Race,
+  simulationTickSeconds as v2TickSeconds,
+} from "./engines/v2/simulateRace";
+import { calculateSkillActivationChance as calculateV2SkillActivationChance } from "./engines/v2/skillActivation";
+import {
+  canModelGlobalSkill as canModelV2GlobalSkill,
+  getGlobalSkillModelingReport as getV2GlobalSkillModelingReport,
+} from "./engines/v2/globalSkillModel";
+import {
+  simulateRaceBatch as simulateV2Batch,
+  simulateRaceBatchWithProgress as simulateV2BatchWithProgress,
+  replayBatchRun as replayV2BatchRun,
+  createRaceBatchLogDocument as createV2RaceBatchLogDocument,
+} from "./engines/v2/simulateRaceBatch";
+import { configuredRaceEngineId, type RaceEngineId } from "../../config/raceEngine";
+
+export type { RaceEngineId } from "../../config/raceEngine";
+
+export type RaceEngine = {
+  id: RaceEngineId;
+  simulationTickSeconds: number;
+  simulateRace: (setup: RaceSetup, catalog: RaceCatalog & { skills: Skill[] }, options?: SimulateRaceOptions) => RaceResult;
+  simulateRaceBatch: typeof simulateV1Batch;
+  simulateRaceBatchWithProgress: typeof simulateV1BatchWithProgress;
+  replayBatchRun: typeof replayV1BatchRun;
+  createRaceBatchLogDocument: typeof createV1RaceBatchLogDocument;
+  calculateSkillActivationChance: typeof calculateV1SkillActivationChance;
+  canModelGlobalSkill: typeof canModelV1GlobalSkill;
+  getGlobalSkillModelingReport: typeof getV1GlobalSkillModelingReport;
+};
+
+const engines: Record<RaceEngineId, RaceEngine> = {
+  v1: {
+    id: "v1",
+    simulationTickSeconds: v1TickSeconds,
+    simulateRace: simulateV1Race,
+    simulateRaceBatch: simulateV1Batch,
+    simulateRaceBatchWithProgress: simulateV1BatchWithProgress,
+    replayBatchRun: replayV1BatchRun,
+    createRaceBatchLogDocument: createV1RaceBatchLogDocument,
+    calculateSkillActivationChance: calculateV1SkillActivationChance,
+    canModelGlobalSkill: canModelV1GlobalSkill,
+    getGlobalSkillModelingReport: getV1GlobalSkillModelingReport,
+  },
+  v2: {
+    id: "v2",
+    simulationTickSeconds: v2TickSeconds,
+    simulateRace: simulateV2Race,
+    simulateRaceBatch: simulateV2Batch,
+    simulateRaceBatchWithProgress: simulateV2BatchWithProgress,
+    replayBatchRun: replayV2BatchRun,
+    createRaceBatchLogDocument: createV2RaceBatchLogDocument,
+    calculateSkillActivationChance: calculateV2SkillActivationChance,
+    canModelGlobalSkill: canModelV2GlobalSkill,
+    getGlobalSkillModelingReport: getV2GlobalSkillModelingReport,
+  },
+};
+
+export function getRaceEngine(engineId: RaceEngineId): RaceEngine {
+  return engines[engineId];
+}
+
+export const defaultRaceEngine = getRaceEngine(configuredRaceEngineId);
+
+export type { BatchCatalog, BatchSimulationOptions, SimulateRaceOptions };

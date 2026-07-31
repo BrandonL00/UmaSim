@@ -1,7 +1,7 @@
 import { Medal, Route, Search, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type RacePreset } from "../../../domain/race/presets";
-import type { Track } from "../../../domain/race/types";
+import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type RacePreset } from "../../../domain/race-config/presets";
+import type { Track } from "../../../domain/race/engines/v2/types";
 
 type PickerSharedProps = {
   onClose: () => void;

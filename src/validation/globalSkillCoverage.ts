@@ -1,8 +1,6 @@
-import type { GlobalSkill } from "../../data/skills";
-import {
-  getGlobalSkillModelingReport,
-  type GlobalSkillModelingReport,
-} from "./globalSkillModel";
+import type { GlobalSkill } from "../data/skills";
+import { defaultRaceEngine } from "../domain/race/engineRegistry";
+import type { GlobalSkillModelingReport } from "../domain/race/engines/v2/globalSkillModel";
 
 export type GlobalSkillCoverageRow = {
   value: string;
@@ -58,7 +56,7 @@ export function buildGlobalSkillCoverageReport(skills: readonly GlobalSkill[]): 
   });
 
   for (const skill of skills) {
-    const report = getGlobalSkillModelingReport(skill);
+  const report = defaultRaceEngine.getGlobalSkillModelingReport(skill);
     if (report.modeled) {
       modeledSkillCount += 1;
     }
@@ -82,7 +80,7 @@ export function buildGlobalSkillCoverageReport(skills: readonly GlobalSkill[]): 
 
 function buildUniqueSkillCoverage(skills: readonly GlobalSkill[]): UniqueSkillCoverage {
   const unsupportedSkills = skills.flatMap((skill) => {
-    const report = getGlobalSkillModelingReport(skill);
+    const report = defaultRaceEngine.getGlobalSkillModelingReport(skill);
     return report.modeled ? [] : [{ id: skill.id, name: skill.name, report }];
   });
 

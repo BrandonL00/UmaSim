@@ -34,15 +34,13 @@ import {
   type CharacterCardChoice,
   type SkillChoice,
 } from "../../data/umaImport";
-import { simulateRace, simulationTickSeconds } from "../../domain/race/simulateRace";
 import {
-  replayBatchRun,
-  createRaceBatchLogDocument,
-  simulateRaceBatchWithProgress,
-  type BatchSimulationProgress,
-  type RaceBatchResult,
-} from "../../domain/race/simulateRaceBatch";
-import { canModelGlobalSkill } from "../../domain/race/globalSkillModel";
+  defaultRaceEngine,
+} from "../../domain/race/engineRegistry";
+import type {
+  BatchSimulationProgress,
+  RaceBatchResult,
+} from "../../domain/race/engines/v2/simulateRaceBatch";
 import {
   appendRaceRunLog,
   createRaceRunHistoryDocument,
@@ -50,9 +48,9 @@ import {
   loadRaceRunHistory,
   saveRaceRunHistory,
   type RaceRunLog,
-} from "../../domain/race/runHistory";
-import type { GroundCondition, RaceResult, RaceSeason, RaceSetup, RaceTeam, Weather } from "../../domain/race/types";
-import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type RacePreset } from "../../domain/race/presets";
+} from "../../domain/race-config/runHistory";
+import type { GroundCondition, RaceResult, RaceSeason, RaceSetup, RaceTeam, Weather } from "../../domain/race/engines/v2/types";
+import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type RacePreset } from "../../domain/race-config/presets";
 import { getPrerequisiteLockOwners, selectSkillWithPrerequisites } from "../../domain/skills/selection";
 import {
   createUmaLibraryDocument,
@@ -69,6 +67,7 @@ import type {
   Strategy,
   Surface,
 } from "../../domain/uma/types";
+
 import { AptitudeGroup, formatSegmentDistance, RaceTriggerTimeline, TrackDiagram } from "./components/RaceVisuals";
 import {
   AnalysisPanel,
@@ -81,6 +80,15 @@ import {
   UmaListPanel,
   type RunnerOverride,
 } from "./panels";
+
+const {
+  simulateRace,
+  simulationTickSeconds,
+  simulateRaceBatchWithProgress,
+  replayBatchRun,
+  createRaceBatchLogDocument,
+  canModelGlobalSkill,
+} = defaultRaceEngine;
 
 const aptitudeRanks: AptitudeRank[] = ["G", "F", "E", "D", "C", "B", "A", "S"];
 const distanceCategories: DistanceCategory[] = ["sprint", "mile", "medium", "long"];
@@ -175,6 +183,7 @@ export function RaceSimulatorPage() {
   const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState(false);
   const [savedUmas, setSavedUmas] = useState<StoredUma[]>(loadUmaLibrary);
   const [fieldFillers, setFieldFillers] = useState<RunnerBuild[]>([]);
+  const [loggedRunRunners, setLoggedRunRunners] = useState<RunnerBuild[]>([]);
   const [selectedCharacterId, setSelectedCharacterId] = useState(defaultCharacterTemplate.id);
   const [customDraft, setCustomDraft] = useState<RunnerBuild>(defaultCustomRunner);
   const [skillSearch, setSkillSearch] = useState("");
@@ -213,7 +222,7 @@ export function RaceSimulatorPage() {
         season,
         seed,
         tickSeconds,
-        [...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
+        [...loggedRunRunners, ...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
         selectedRunnerIds,
         runnerOverrides,
         teamMode,
@@ -226,8 +235,8 @@ export function RaceSimulatorPage() {
   );
 
   const allRunners = useMemo(
-    () => [...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
-    [fieldFillers, savedUmas],
+    () => [...loggedRunRunners, ...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
+    [fieldFillers, loggedRunRunners, savedUmas],
   );
   const selectedCharacter =
     characterTemplates.find((character) => character.id === selectedCharacterId) ?? defaultCharacterTemplate;
@@ -520,6 +529,7 @@ export function RaceSimulatorPage() {
     setImportCardSelections({});
     setImportSkillSelections({});
     setFieldFillers([]);
+    setLoggedRunRunners([]);
     setSelectedRunnerIds(selectDefaultRunnerIds(catalog.runners, defaultTrack));
     setRunnerOverrides({});
     setTeamMode("individual");
@@ -551,6 +561,11 @@ export function RaceSimulatorPage() {
     setSeason(log.setup.season ?? "spring");
     setSeed(log.setup.seed);
     setTickSeconds(log.setup.tickSeconds ?? log.result.tickSeconds ?? simulationTickSeconds);
+    setTargetRunnerCount(log.setup.runners.length);
+    // A log is a setup snapshot, not just a list of IDs. Put its runners
+    // first so a changed catalog or edited saved Uma cannot silently alter a
+    // replayed field.
+    setLoggedRunRunners(log.setup.runners.map((runner) => ({ ...runner })));
     setSelectedRunnerIds(log.setup.runners.map((runner) => runner.id));
     const loggedTeams = log.setup.teams ?? [];
     setTeamMode(loggedTeams.length > 0 || log.setup.runners.some((runner) => runner.teamId) ? "teams" : "individual");
@@ -574,6 +589,40 @@ export function RaceSimulatorPage() {
     setBatchResult(null);
     setBatchReplayRunIndex(null);
     setInspectedRaceRunnerId(null);
+    setSelectedSetupPreset(null);
+    setHasRunSimulation(true);
+  }
+
+  function loadDebugSetup(loggedSetup: RaceSetup) {
+    setTrackId(loggedSetup.trackId);
+    setGroundCondition(loggedSetup.groundCondition);
+    setWeather(loggedSetup.weather);
+    setSeason(loggedSetup.season ?? "spring");
+    setSeed(loggedSetup.seed);
+    setTickSeconds(loggedSetup.tickSeconds ?? simulationTickSeconds);
+    setTargetRunnerCount(loggedSetup.runners.length);
+    setLoggedRunRunners(loggedSetup.runners.map((runner) => ({ ...runner })));
+    setSelectedRunnerIds(loggedSetup.runners.map((runner) => runner.id));
+    const loggedTeams = loggedSetup.teams ?? [];
+    setTeamMode(loggedTeams.length > 0 || loggedSetup.runners.some((runner) => runner.teamId) ? "teams" : "individual");
+    setRaceTeams(loggedTeams.length > 0 ? loggedTeams : createDefaultRaceTeams());
+    setRunnerTeamIds(Object.fromEntries(
+      loggedSetup.runners.flatMap((runner) => runner.teamId ? [[runner.id, runner.teamId]] : []),
+    ));
+    setRunnerOverrides(
+      Object.fromEntries(loggedSetup.runners.map((runner, index) => [runner.id, {
+        strategy: runner.strategy,
+        mood: runner.mood,
+        popularityRank: runner.popularityRank ?? index + 1,
+        gateBlock: runner.gateBlock,
+      }])),
+    );
+    setRunMode("replay");
+    setBatchResult(null);
+    setBatchReplayRunIndex(null);
+    setInspectedRaceRunnerId(null);
+    setSelectedSetupPreset(null);
+    setHasRunSimulation(false);
   }
 
   function clearRunHistory() {
@@ -581,9 +630,7 @@ export function RaceSimulatorPage() {
   }
 
   function exportRunHistory() {
-    const latestRun = runHistory[0] ?? null;
-    const exportPayload = latestRun ?? createRaceRunHistoryDocument([]);
-    downloadJson(exportPayload, "latest-race-run.json");
+    downloadJson(createRaceRunHistoryDocument(runHistory), "race-run-history.json");
   }
 
   function exportBatchResult() {
@@ -958,6 +1005,7 @@ export function RaceSimulatorPage() {
           onExportBatch={exportBatchResult}
           onInspectBatchRunner={setSelectedBatchRunnerId}
           onInspectRunner={setInspectedRaceRunnerId}
+          onLoadDebugSetup={loadDebugSetup}
           onLoadRunLog={loadRunLog}
           onOpenReplay={(runIndex) => {
             if (!batchResult) return;

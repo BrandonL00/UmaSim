@@ -1,4 +1,4 @@
-import type { DistanceCategory, RunnerBuild, StatBlock, Strategy, Surface } from "../uma/types";
+import type { DistanceCategory, RunnerBuild, StatBlock, Strategy, Surface } from "../../../uma/types";
 
 export type GroundCondition = "firm" | "good" | "soft" | "heavy";
 export type Weather = "sunny" | "cloudy" | "rainy" | "snowy";
@@ -148,3 +148,4 @@ export type RaceResult = {
 };
 
 export type StrategyCoefficients = Record<RacePhase, Record<Strategy, number>>;
+/** Frozen V1 race-engine behavior. */

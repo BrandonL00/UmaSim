@@ -1,4 +1,4 @@
-import type { Track } from "../domain/race/types";
+import type { Track } from "../domain/race/engines/v2/types";
 import generatedGlobalTracks from "./generated/gametoraGlobalTracks.json";
 
 export const globalTrackDataMeta = {

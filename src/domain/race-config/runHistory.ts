@@ -1,4 +1,4 @@
-import type { RaceResult, RaceSetup, Track } from "./types";
+import type { RaceResult, RaceSetup, Track } from "../race/engines/v2/types";
 
 export type RaceRunProvenance = {
   engineVersion: string;
@@ -8,7 +8,11 @@ export type RaceRunProvenance = {
 };
 
 export const raceRunHistoryStorageKey = "umasim.race-run-history.v1";
-export const raceRunHistoryLimit = 1;
+/**
+ * Keep a compact working set of recent replay logs in the browser. Each entry
+ * contains the exact setup, so it can be loaded even if the library changes.
+ */
+export const raceRunHistoryLimit = 6;
 
 export type RaceRunLog = {
   version: 1;
@@ -93,11 +97,21 @@ export function saveRaceRunHistory(runs: RaceRunLog[]) {
     return;
   }
 
+  for (let count = runs.length; count > 0; count -= 1) {
+    try {
+      localStorage.setItem(raceRunHistoryStorageKey, JSON.stringify(createRaceRunHistoryDocument(runs.slice(0, count))));
+      return;
+    } catch {
+      // Full timeline logs can be large. Preserve the most recent entries
+      // that fit instead of letting storage quota errors break the page.
+    }
+  }
+
   try {
-    localStorage.setItem(raceRunHistoryStorageKey, JSON.stringify(createRaceRunHistoryDocument(runs)));
+    localStorage.removeItem(raceRunHistoryStorageKey);
   } catch {
-    const trimmedRuns = runs.slice(0, Math.max(1, Math.floor(runs.length / 2)));
-    localStorage.setItem(raceRunHistoryStorageKey, JSON.stringify(createRaceRunHistoryDocument(trimmedRuns)));
+    // Browser storage may be unavailable; keeping the in-memory history is
+    // still useful for the current session.
   }
 }
 

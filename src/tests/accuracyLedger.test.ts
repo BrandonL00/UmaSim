@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accuracyLedger, countAccuracyStatuses } from "../domain/race/accuracyLedger";
+import { accuracyLedger, countAccuracyStatuses } from "../validation/accuracyLedger";
 
 describe("accuracy ledger", () => {
   it("keeps each claimed mechanic traceable to evidence", () => {

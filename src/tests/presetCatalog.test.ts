@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { championsMeetingPresets, presetDataMeta, racePresets } from "../data/presets";
-import { formatChampionsMeetingPresetName } from "../domain/race/presets";
+import { formatChampionsMeetingPresetName } from "../domain/race-config/presets";
 import { globalTracks } from "../data/tracks";
 
 describe("race preset catalog", () => {

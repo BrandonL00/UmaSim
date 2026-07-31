@@ -4,7 +4,7 @@ import {
   advanceRushState,
   calculateRushProbability,
   createRushState,
-} from "../domain/race/rush";
+} from "../domain/race/engines/v2/rush";
 
 describe("Rushed state", () => {
   it("matches the documented normal-mood A-aptitude probability examples", () => {

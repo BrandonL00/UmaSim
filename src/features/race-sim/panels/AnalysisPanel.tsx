@@ -1,5 +1,5 @@
-import { Clock, Download, Medal, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Clock, Download, Medal, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { characterTemplates } from "../../../data/characters";
 import { globalSkills } from "../../../data/skills";
@@ -7,16 +7,16 @@ import {
   accuracyLedger,
   accuracyStatusLabels,
   countAccuracyStatuses,
-} from "../../../domain/race/accuracyLedger";
+} from "../../../validation/accuracyLedger";
 import type {
   BatchRunReference,
   BatchRunnerSummary,
   BatchSimulationProgress,
   RaceBatchResult,
-} from "../../../domain/race/simulateRaceBatch";
-import type { RaceRunLog } from "../../../domain/race/runHistory";
-import type { RaceResult } from "../../../domain/race/types";
-import { buildGlobalSkillCoverageReport } from "../../../domain/race/globalSkillCoverage";
+} from "../../../domain/race/engines/v2/simulateRaceBatch";
+import type { RaceRunLog } from "../../../domain/race-config/runHistory";
+import type { RaceResult, RaceSetup } from "../../../domain/race/engines/v2/types";
+import { buildGlobalSkillCoverageReport } from "../../../validation/globalSkillCoverage";
 import type { RunnerBuild } from "../../../domain/uma/types";
 
 const accuracyStatusCounts = countAccuracyStatuses();
@@ -45,6 +45,7 @@ export type AnalysisPanelProps = {
   onExportBatch: () => void;
   onInspectBatchRunner: (runnerId: string) => void;
   onInspectRunner: (runnerId: string) => void;
+  onLoadDebugSetup: (setup: RaceSetup) => void;
   onLoadRunLog: (log: RaceRunLog) => void;
   onOpenReplay: (runIndex: number) => void;
   result: RaceResult;
@@ -69,6 +70,7 @@ export function AnalysisPanel({
   onExportBatch,
   onInspectBatchRunner,
   onInspectRunner,
+  onLoadDebugSetup,
   onLoadRunLog,
   onOpenReplay,
   result,
@@ -196,6 +198,7 @@ export function AnalysisPanel({
         onExport={onExportRunHistory}
         onLoad={onLoadRunLog}
       />
+      <DebugLogDirectory onLoadSetup={onLoadDebugSetup} />
 
       {isSimulating ? (
         <div className="analysis-loading-overlay" role="status">
@@ -249,11 +252,11 @@ function RunHistory({
     <div className="run-history">
       <div className="run-history-heading">
         <div>
-          <span>Latest run log</span>
-          <strong>{logs.length ? "1 saved run" : "No saved run"}</strong>
+          <span>Saved simulations</span>
+          <strong>{logs.length ? `${logs.length} saved ${logs.length === 1 ? "run" : "runs"}` : "No saved runs"}</strong>
         </div>
         <div className="run-history-actions">
-          <button className="icon-button" disabled={logs.length === 0} onClick={onExport} title="Export latest run" type="button">
+          <button className="icon-button" disabled={logs.length === 0} onClick={onExport} title="Export saved simulations" type="button">
             <Download size={15} />
           </button>
           <button className="icon-button" disabled={logs.length === 0} onClick={onClear} title="Clear run history" type="button">
@@ -263,7 +266,7 @@ function RunHistory({
       </div>
 
       {logs.length === 0 ? (
-        <p className="run-history-empty">Run a race to persist the latest setup, result, timeline, and skill debug log.</p>
+        <p className="run-history-empty">Replay a seed to save its exact course, roster, builds, and result. Load any entry to restore that setup.</p>
       ) : (
         <div className="run-history-list">
           {logs.slice(0, 6).map((log) => {
@@ -271,18 +274,91 @@ function RunHistory({
             const eventCount = log.result.skillEvents.length;
 
             return (
-              <button className="run-history-row" key={log.id} onClick={() => onLoad(log)} type="button">
+              <div className="run-history-row" key={log.id}>
                 <Clock size={15} />
                 <div>
                   <strong>{winner?.runnerName ?? "No winner"}</strong>
                   <span>{formatRunDate(log.createdAt)} - {log.track.name} - seed {log.result.seed}</span>
                 </div>
-                <small>{winner ? `${winner.finishTime.toFixed(2)}s` : "--"} - {eventCount} skills</small>
-              </button>
+                <div className="run-history-row-actions">
+                  <small>{winner ? `${winner.finishTime.toFixed(2)}s` : "--"} - {eventCount} skills</small>
+                  <button onClick={() => onLoad(log)} type="button">Load setup</button>
+                </div>
+              </div>
             );
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+type DebugLogEntry = {
+  id: string;
+  event: "batch-start" | "replay-start";
+  loggedAt: string;
+  runCount: number | null;
+  setup: RaceSetup;
+};
+
+function DebugLogDirectory({ onLoadSetup }: { onLoadSetup: (setup: RaceSetup) => void }) {
+  const [entries, setEntries] = useState<DebugLogEntry[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+
+  const loadEntries = () => {
+    setStatus("loading");
+    void fetch("/__umasim-debug-log/entries")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Debug log endpoint unavailable.");
+        return response.json() as Promise<{ entries?: DebugLogEntry[] }>;
+      })
+      .then((payload) => {
+        setEntries(payload.entries ?? []);
+        setStatus("ready");
+      })
+      .catch(() => {
+        setEntries([]);
+        setStatus("unavailable");
+      });
+  };
+
+  useEffect(() => {
+    loadEntries();
+  }, []);
+
+  return (
+    <div className="run-history debug-log-directory">
+      <div className="run-history-heading">
+        <div>
+          <span>Debug log directory</span>
+          <strong>{status === "loading" ? "Loading saved entries…" : `${entries.length} logged setups`}</strong>
+        </div>
+        <button className="icon-button" onClick={loadEntries} title="Refresh debug log entries" type="button">
+          <RefreshCw size={15} />
+        </button>
+      </div>
+
+      {status === "unavailable" ? (
+        <p className="run-history-empty">Available in development when Vite can read <code>race-logs/debug/race-debug.ndjson</code>.</p>
+      ) : entries.length === 0 && status === "ready" ? (
+        <p className="run-history-empty">No replay or batch setup entries have been logged yet.</p>
+      ) : entries.length ? (
+        <div className="run-history-list">
+          {entries.map((entry) => (
+            <div className="run-history-row" key={entry.id}>
+              <Clock size={15} />
+              <div>
+                <strong>{entry.setup.trackId}</strong>
+                <span>{formatRunDate(entry.loggedAt)} - {entry.event === "batch-start" ? `${entry.runCount ?? 0} run batch` : "single replay"} - seed {entry.setup.seed}</span>
+              </div>
+              <div className="run-history-row-actions">
+                <small>{entry.setup.runners.length} runners</small>
+                <button onClick={() => onLoadSetup(entry.setup)} type="button">Load setup</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {
   resolveForcedGlobalSkillActivation,
   resolveGlobalSkillActivation,
   type GlobalSkillContext,
-} from "../domain/race/globalSkillModel";
+} from "../domain/race/engines/v2/globalSkillModel";
 
 const baseContext: GlobalSkillContext = {
   second: 12,

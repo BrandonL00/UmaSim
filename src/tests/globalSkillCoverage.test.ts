@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { globalSkills } from "../data/skills";
-import { buildGlobalSkillCoverageReport } from "../domain/race/globalSkillCoverage";
+import { buildGlobalSkillCoverageReport } from "../validation/globalSkillCoverage";
 
 describe("Global skill coverage report", () => {
   it("accounts for every imported skill and identifies unsupported language", () => {

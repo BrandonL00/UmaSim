@@ -1,5 +1,5 @@
 import { globalSkills, type GlobalSkill } from "../data/skills";
-import type { GlobalSkillContext } from "../domain/race/globalSkillModel";
+import type { GlobalSkillContext } from "../domain/race/engines/v2/globalSkillModel";
 
 export type SourceDerivedSkillCase = {
   id: string;

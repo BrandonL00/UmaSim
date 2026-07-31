@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areRaceOpponents, areRaceTeammates, getRaceTeamKey } from "../domain/race/teams";
+import { areRaceOpponents, areRaceTeammates, getRaceTeamKey } from "../domain/race/engines/v2/teams";
 
 describe("race teams", () => {
   it("treats runners with the same explicit team as teammates", () => {

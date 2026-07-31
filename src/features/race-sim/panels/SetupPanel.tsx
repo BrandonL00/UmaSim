@@ -1,6 +1,6 @@
 import { BarChart3, Dices, Gauge, LoaderCircle, Medal, Play, Route } from "lucide-react";
 import { useMemo } from "react";
-import type { GroundCondition, RaceSeason, Track, Weather } from "../../../domain/race/types";
+import type { GroundCondition, RaceSeason, Track, Weather } from "../../../domain/race/engines/v2/types";
 
 export const batchRunCounts = [25, 100, 500] as const;
 export type BatchRunCount = (typeof batchRunCounts)[number];

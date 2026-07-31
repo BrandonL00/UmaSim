@@ -1,5 +1,5 @@
 import type { Skill } from "../domain/skills/types";
-import type { Track } from "../domain/race/types";
+import type { Track } from "../domain/race/engines/v2/types";
 import type { RunnerBuild } from "../domain/uma/types";
 
 export const tracks: Track[] = [

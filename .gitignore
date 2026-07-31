@@ -11,6 +11,7 @@ dist/
 tsconfig.tsbuildinfo
 race-logs/*.json
 race-logs/debug/
+race-logs/replays/
 !race-logs/.gitkeep
 !race-logs/README.md
 TODO.md

@@ -1,4 +1,4 @@
-import type { RaceResult } from "../domain/race/types";
+import type { RaceResult } from "../domain/race/engines/v2/types";
 import type {
   ValidationAssertion,
   ValidationAssertionResult,
@@ -70,4 +70,3 @@ function evaluateAssertion(race: RaceResult, assertion: ValidationAssertion): Va
       };
   }
 }
-

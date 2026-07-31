@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "../data/catalog";
 import { globalSkills } from "../data/skills";
-import { simulateRace, simulationTickSeconds } from "../domain/race/simulateRace";
-import type { RaceSetup } from "../domain/race/types";
+import { simulateRace, simulationTickSeconds } from "../domain/race/engines/v2/simulateRace";
+import type { RaceSetup } from "../domain/race/engines/v2/types";
 import type { Skill } from "../domain/skills/types";
 
 const setup: RaceSetup = {
@@ -156,26 +156,51 @@ describe("simulateRace", () => {
     expect(result.runners[0]?.adjustedStats.speed).toBeGreaterThan(runner.stats.speed);
   });
 
-  it("activates supported global skills and records them in the log", () => {
-    const leader = {
-      ...catalog.runners[0],
-      id: "global-skill-leader",
-      uniqueSkillId: "missing-unique-skill",
-      stats: { ...catalog.runners[0].stats, speed: 1200 },
-      skillIds: [],
-    };
+  it("applies permanent green stat skills exactly once", () => {
     const runner = {
-      ...catalog.runners[1]!,
-      id: "global-skill-runner",
+      ...catalog.runners[0],
+      id: "single-passive-stat-runner",
       uniqueSkillId: "missing-unique-skill",
-      stats: { ...catalog.runners[1]!.stats, speed: 700, wit: 900000 },
-      skillIds: ["gt-10071"],
+      stats: { speed: 1000, stamina: 800, power: 800, guts: 600, wit: 600 },
+      skillIds: ["gt-200012", "gt-200132"], // Right-Handed ○ and Standard Distance ○
     };
     const result = simulateRace(
       {
         ...setup,
-        trackId: "gt-10401",
-        runners: [leader, runner],
+        trackId: "gt-10501", // Nakayama 1200m Turf (Outer): clockwise and a basis distance.
+        runners: [runner],
+      },
+      catalog,
+    );
+    const withoutGreenSkills = simulateRace(
+      {
+        ...setup,
+        trackId: "gt-10501",
+        runners: [{ ...runner, skillIds: [] }],
+      },
+      catalog,
+    );
+
+    expect(result.runners[0]?.adjustedStats.speed).toBe(
+      withoutGreenSkills.runners[0]!.adjustedStats.speed + 40,
+    );
+    expect(result.runners[0]?.adjustedStats.stamina).toBe(
+      withoutGreenSkills.runners[0]!.adjustedStats.stamina + 40,
+    );
+  });
+
+  it("activates supported global skills and records them in the log", () => {
+    const runner = {
+      ...catalog.runners[1]!,
+      id: "global-skill-runner",
+      uniqueSkillId: "missing-unique-skill",
+      skillIds: ["gt-200012"], // Right-Handed ○
+    };
+    const result = simulateRace(
+      {
+        ...setup,
+        trackId: "gt-10501", // Clockwise.
+        runners: [runner],
       },
       catalog,
     );
@@ -183,7 +208,7 @@ describe("simulateRace", () => {
     expect(result.skillEvents).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          skillId: "gt-10071",
+          skillId: "gt-200012",
           source: "global",
         }),
       ]),

@@ -3324,18 +3324,12 @@ select:disabled {
   border: 1px solid rgb(255 255 255 / 7%);
   border-radius: 8px;
   color: inherit;
-  cursor: pointer;
   display: grid;
   gap: 10px;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   min-width: 0;
   padding: 10px;
   text-align: left;
-}
-
-.run-history-row:hover {
-  background: rgb(173 210 190 / 8%);
-  border-color: rgb(173 210 190 / 24%);
 }
 
 .run-history-row svg {
@@ -3371,6 +3365,29 @@ select:disabled {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.run-history-row-actions {
+  align-items: end;
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.run-history-row-actions button {
+  background: rgb(173 210 190 / 10%);
+  border: 1px solid rgb(173 210 190 / 28%);
+  border-radius: 6px;
+  color: #e8f3e7;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 5px 7px;
+}
+
+.run-history-row-actions button:hover {
+  background: rgb(173 210 190 / 20%);
+  border-color: rgb(173 210 190 / 46%);
 }
 
 .run-history-empty {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSkillActivationChance, rollSkillActivation } from "../domain/race/skillActivation";
+import { calculateSkillActivationChance, rollSkillActivation } from "../domain/race/engines/v2/skillActivation";
 
 describe("skill activation Wit checks", () => {
   it("uses the documented diminishing-return chance with a 20% floor", () => {

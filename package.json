@@ -14,6 +14,8 @@
 		"import:character-cards": "node scripts/import-gametora-character-cards.mjs",
 		"import:skills": "node scripts/import-gametora-skills.mjs",
 		"import:tracks": "node scripts/import-gametora-tracks.mjs",
+		"replay:debug": "node scripts/replay-debug-batch.mjs",
+		"experiment:groundwork": "node scripts/groundwork-positioning-experiment.mjs",
 		"test": "vitest run",
 		"test:validation": "vitest run src/tests/validationRegression.test.ts src/tests/validationMechanics.test.ts src/tests/validationBenchmarks.test.ts",
 		"test:validation:regression": "vitest run src/tests/validationRegression.test.ts",

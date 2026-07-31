@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appendRaceRunLog, createRaceRunLog } from "../domain/race/runHistory";
-import type { RaceResult, RaceSetup, Track } from "../domain/race/types";
+import { appendRaceRunLog, createRaceRunLog } from "../domain/race-config/runHistory";
+import type { RaceResult, RaceSetup, Track } from "../domain/race/engines/v2/types";
 
 const setup: RaceSetup = {
   seed: "test-seed",

@@ -1,7 +1,7 @@
 import { ChevronDown, Flag, ListFilter, Sparkles, Timer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { characterTemplates } from "../../../data/characters";
-import type { RaceResult, Track } from "../../../domain/race/types";
+import type { RaceResult, Track } from "../../../domain/race/engines/v2/types";
 import type { RunnerBuild } from "../../../domain/uma/types";
 import type { SimulationCoverage } from "./AnalysisPanel";
 

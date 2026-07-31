@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RuntimeRunner, RunnerNeighbors } from "../domain/race/engineState";
-import { updateRunnerPathing } from "../domain/race/pathing";
+import type { RuntimeRunner, RunnerNeighbors } from "../domain/race/engines/v2/engineState";
+import { updateRunnerPathing } from "../domain/race/engines/v2/pathing";
 
 function makeRunner(): RuntimeRunner {
   return {
@@ -84,6 +84,7 @@ function makeRunner(): RuntimeRunner {
     },
     triggers: {
       triggeredSkillIds: new Set(),
+      preAppliedStatSkillIds: new Set(),
       randomProfiles: {},
       activationHistory: [],
     },

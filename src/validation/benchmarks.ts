@@ -1,10 +1,10 @@
-import { simulateRace } from "../domain/race/simulateRace";
+import { defaultRaceEngine } from "../domain/race/engineRegistry";
 import type { BatchBenchmark, BatchBenchmarkResult } from "./types";
 
 export function runBatchBenchmark(benchmark: BatchBenchmark): BatchBenchmarkResult {
   return {
     benchmark,
-    races: benchmark.setups.map((setup) => simulateRace(setup, benchmark.catalog)),
+    races: benchmark.setups.map((setup) => defaultRaceEngine.simulateRace(setup, benchmark.catalog)),
   };
 }
 
@@ -19,4 +19,3 @@ export function countWinners(result: BatchBenchmarkResult) {
 
   return counts;
 }
-

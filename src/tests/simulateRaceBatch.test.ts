@@ -5,7 +5,7 @@ import {
   replayBatchRun,
   simulateRaceBatch,
   simulateRaceBatchWithProgress,
-} from "../domain/race/simulateRaceBatch";
+} from "../domain/race/engines/v2/simulateRaceBatch";
 
 describe("simulateRaceBatch", () => {
   const setup = {

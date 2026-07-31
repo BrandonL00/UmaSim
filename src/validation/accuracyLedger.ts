@@ -30,7 +30,7 @@ export const accuracyLedger: readonly AccuracyLedgerEntry[] = [
     label: "Speed, acceleration, and phase pacing",
     status: "approximation",
     summary: "Uses transparent, typed formulas; it is not yet calibrated as real-engine formula parity.",
-    evidence: ["src/domain/race/formulas.ts", "src/tests/formulas.test.ts"],
+    evidence: ["src/domain/race/engines/v2/formulas.ts", "src/tests/formulas.test.ts"],
     validationCaseIds: ["formula-speed-stat-increases-target-speed", "formula-phase-increases-stamina-cost"],
   },
   {
@@ -39,7 +39,7 @@ export const accuracyLedger: readonly AccuracyLedgerEntry[] = [
     label: "Stamina consumption and recovery",
     status: "approximation",
     summary: "Models stamina drain, exhaustion, and supported recovery effects with regression coverage.",
-    evidence: ["src/domain/race/formulas.ts", "src/tests/formulas.test.ts"],
+    evidence: ["src/domain/race/engines/v2/formulas.ts", "src/tests/formulas.test.ts"],
     validationCaseIds: ["formula-phase-increases-stamina-cost"],
   },
   {
@@ -48,7 +48,7 @@ export const accuracyLedger: readonly AccuracyLedgerEntry[] = [
     label: "Traffic, blocking, and lane movement",
     status: "approximation",
     summary: "Uses a heuristic spatial model rather than a verified reproduction of hidden race-state behavior.",
-    evidence: ["src/domain/race/traffic.ts", "src/domain/race/pathing.ts"],
+    evidence: ["src/domain/race/engines/v2/traffic.ts", "src/domain/race/engines/v2/pathing.ts"],
     validationCaseIds: ["traffic-boxed-in-penalty", "pathing-blocked-runner-moves-outward"],
   },
   {
@@ -57,7 +57,7 @@ export const accuracyLedger: readonly AccuracyLedgerEntry[] = [
     label: "Global skill conditions and effects",
     status: "approximation",
     summary: "Supported condition tokens and effect types are interpreted from Global data, but coverage is incomplete.",
-    evidence: ["src/domain/race/globalSkillModel.ts", "src/tests/globalSkillModel.test.ts"],
+    evidence: ["src/domain/race/engines/v2/globalSkillModel.ts", "src/tests/globalSkillModel.test.ts"],
     validationCaseIds: ["global-skill-lane-token", "global-skill-sampled-trigger-window"],
   },
   {
@@ -66,7 +66,7 @@ export const accuracyLedger: readonly AccuracyLedgerEntry[] = [
     label: "Unsupported skill behavior",
     status: "unsupported",
     summary: "Skills with unsupported conditions or effects are disclosed as unmodeled and do not receive invented behavior.",
-    evidence: ["src/domain/race/globalSkillModel.ts", "src/tests/globalSkillModel.test.ts"],
+    evidence: ["src/domain/race/engines/v2/globalSkillModel.ts", "src/tests/globalSkillModel.test.ts"],
     validationCaseIds: ["global-skill-unsupported-expression-is-rejected"],
   },
 ];

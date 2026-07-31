@@ -14,3 +14,4 @@ export function createSeededRandom(seed: string): () => number {
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** Frozen V1 race-engine behavior. */

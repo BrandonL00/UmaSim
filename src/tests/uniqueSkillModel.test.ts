@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GlobalSkill } from "../data/skills";
-import { resolveOwnedUniqueSkill } from "../domain/race/uniqueSkillModel";
+import { resolveOwnedUniqueSkill } from "../domain/race/engines/v2/uniqueSkillModel";
 
 const baseSkill: GlobalSkill = {
   id: "100011",

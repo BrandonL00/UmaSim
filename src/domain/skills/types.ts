@@ -1,13 +1,16 @@
-import type { RacePhase, Weather } from "../race/types";
 import type { Strategy } from "../uma/types";
+
+/** Skill source data is engine-neutral; engines map these values to their own race state. */
+export type SkillRacePhase = "early" | "middle" | "late" | "lastSpurt";
+export type SkillWeather = "sunny" | "cloudy" | "rainy" | "snowy";
 
 export type SkillRarity = "normal" | "rare" | "unique" | "inherit";
 
 export type SkillCondition = {
-  phase?: RacePhase;
+  phase?: SkillRacePhase;
   segmentKind?: "straight" | "corner";
   strategy?: Strategy[];
-  weather?: Weather[];
+  weather?: SkillWeather[];
   randomChance?: number;
 };
 

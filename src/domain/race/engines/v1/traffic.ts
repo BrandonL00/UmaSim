@@ -1,4 +1,5 @@
 import type { RuntimeRunner, StandingSnapshot } from "./engineState";
+import type { RaceTuningProfile } from "./tuning";
 
 export type TrafficRivalCandidate = {
   runner: RuntimeRunner;
@@ -97,19 +98,22 @@ function normalizeTraffic(count: number, maxCount: number) {
 export function resolveTrafficMovementPenalty(
   traffic: TrafficStateLike,
   navigationBonus: number,
+  tuning: RaceTuningProfile,
 ): TrafficMovementPenalty {
   const navigationRelief = clamp(navigationBonus * 4, 0, 0.18);
-  const frontPenalty = traffic.frontTrafficLevel * 0.09;
-  const sidePenalty = traffic.sideTrafficLevel * 0.04;
-  const boxedPenalty = traffic.boxedIn ? 0.08 : 0;
+  const frontPenalty = traffic.frontTrafficLevel * 0.09 * tuning.positioning.trafficSpeedPenalty;
+  const sidePenalty = traffic.sideTrafficLevel * 0.04 * tuning.positioning.trafficSpeedPenalty;
+  const boxedPenalty = traffic.boxedIn ? 0.08 * tuning.positioning.boxedInPenalty : 0;
   const totalSpeedPenalty = clamp(frontPenalty + sidePenalty + boxedPenalty - navigationRelief, 0, 0.2);
   const accelerationPenalty = clamp(
-    traffic.frontTrafficLevel * 0.02 + traffic.sideTrafficLevel * 0.01 + (traffic.boxedIn ? 0.015 : 0) - navigationBonus * 0.2,
+    (traffic.frontTrafficLevel * 0.02 + traffic.sideTrafficLevel * 0.01 + (traffic.boxedIn ? 0.015 * tuning.positioning.boxedInPenalty : 0))
+      * tuning.positioning.trafficAccelerationPenalty - navigationBonus * 0.2,
     0,
     0.05,
   );
   const laneChangeResistance = clamp(
-    traffic.sideTrafficLevel * 0.25 + (traffic.boxedIn ? 0.25 : 0) - navigationBonus * 1.2,
+    (traffic.sideTrafficLevel * 0.25 + (traffic.boxedIn ? 0.25 * tuning.positioning.boxedInPenalty : 0))
+      * tuning.positioning.trafficLaneResistance - navigationBonus * 1.2,
     0,
     0.5,
   );
@@ -124,3 +128,4 @@ export function resolveTrafficMovementPenalty(
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
+/** Frozen V1 race-engine behavior. */

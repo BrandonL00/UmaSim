@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accuracyLedger } from "../domain/race/accuracyLedger";
+import { accuracyLedger } from "../validation/accuracyLedger";
 import { findLedgerCoverageGaps, getLedgerValidationCases, validationCases } from "../validation/ledgerCoverage";
 
 describe("validation ledger", () => {

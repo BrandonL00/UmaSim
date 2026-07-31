@@ -1,4 +1,4 @@
-import { accuracyLedger, type AccuracyLedgerEntry } from "../domain/race/accuracyLedger";
+import { accuracyLedger, type AccuracyLedgerEntry } from "./accuracyLedger";
 
 export type ValidationCase = {
   id: string;

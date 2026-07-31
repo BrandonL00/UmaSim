@@ -61,6 +61,55 @@ Those entries are visible in DevTools and are also appended automatically to
 `race-logs/debug/race-debug.ndjson` while Vite's development server is
 running. The switch and local write endpoint are ignored in production builds.
 
+### Replaying a recorded batch
+
+Run the latest completed debug batch through the current local engine:
+
+```bash
+npm run replay:debug
+```
+
+The command reconstructs the exact logged setup, imported builds, base seed,
+and run count, then prints a recorded-versus-current result table. Select a
+specific one-based completed batch with `npm run replay:debug -- --batch 4`,
+or a session with `--session <id>`. Add `--write` to save the full comparison
+under `race-logs/replays/` (ignored by Git).
+
+Use controlled mutations to investigate the recorded field without editing the
+saved setup. Runner references can be an exact build name or runner ID:
+
+```bash
+# Skill ablation
+npm run replay:debug -- --without-skill "Air Groove Build:gt-201601"
+
+# Stat sweep
+npm run replay:debug -- --set-stat "Taiki Shuttle Build2:wit:600"
+
+# Stat/position baseline for one build
+npm run replay:debug -- --clear-skills "Air Groove Build"
+
+# Remove build and character differences to test engine variance and positioning
+npm run replay:debug -- --equal-field
+```
+
+Each replay includes a Wit/skill audit and average race position at 3, 10, 20,
+40, and 60 seconds so a result can be traced to an early, middle, or late-race
+separation rather than only its final win rate.
+
+### Experimental engine tuning profiles
+
+For calibration work only, a replay can apply a JSON profile without changing
+normal app behavior:
+
+```bash
+npm run replay:debug -- --tuning .agents/traffic-half.profile.json
+```
+
+Profiles may tune stat contribution, phase/style pacing, traffic penalties, and
+global skill speed/current-speed/acceleration effects. They are hypotheses, not
+game settings: keep each profile narrowly scoped, save it with the experiment,
+and compare it against a known baseline.
+
 ## Deployment
 
 UmaSim currently builds as a static Vite app, so it can be hosted on Cloudflare Pages, Netlify, Vercel, GitHub Pages, or any static file host.
@@ -228,11 +277,18 @@ the current source data does not expose an authoritative Global game-version tag
 
 Each generated GameTora dataset records its server, retrieval time, source
 manifest hash, and (for new imports) importer revision. A saved race also records
-the engine revision and data snapshot used to create it. The engine revision is
-maintained in `src/domain/race/engineVersion.ts` and should be bumped whenever a
-deterministic result can change for the same setup and seed. Git tags/releases
-can map those revisions to published app builds, but they are not required for
+the engine ID and data snapshot used to create it. Race behavior is frozen under
+`src/domain/race/engines/vN/`; `src/config/raceEngine.ts` selects the default
+engine for new simulations. A future behavior change must start by
+copying the previous engine into a new versioned folder rather than modifying an
+existing engine, so historical replays remain reproducible. Git tags/releases
+can map those engine IDs to published app builds, but they are not required for
 the engine or data provenance itself.
+
+The current default is `v2`. Browser testing can select a version with
+`?engine=v1`; local replay/CLI runs can set `VITE_RACE_ENGINE=v1`. V2 applies the documented in-race post-1200 stat
+conversion before mood for all five displayed build stats; `v1` remains frozen
+for baseline replays.
 
 To refresh Global data, run `npm run import:character-cards`, `npm run
 import:skills`, and `npm run import:tracks`, then review the generated JSON diff

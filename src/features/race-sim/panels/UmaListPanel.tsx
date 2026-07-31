@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { characterTemplates } from "../../../data/characters";
-import type { Placement, RaceTeam } from "../../../domain/race/types";
+import type { Placement, RaceTeam } from "../../../domain/race/engines/v2/types";
 import type { Mood, RunnerBuild, StatKey, Strategy } from "../../../domain/uma/types";
 
 const moods: Mood[] = ["awful", "bad", "normal", "good", "great"];

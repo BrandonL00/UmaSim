@@ -1,5 +1,6 @@
-import type { Skill } from "../skills/types";
+import type { Skill } from "../../../skills/types";
 import { simulateRace } from "./simulateRace";
+import type { RaceTuningOverrides } from "./tuning";
 import type { RaceCatalog, RaceResult, RaceSetup } from "./types";
 
 export type BatchCatalog = RaceCatalog & { skills: Skill[] };
@@ -79,6 +80,8 @@ export type BatchSimulationOptions = {
   debugSkillsEveryRun?: boolean;
   /** Yield cadence for long batches. Defaults to roughly 100 visible updates. */
   yieldEvery?: number;
+  /** Opt-in experimental profile passed to each race in the seed family. */
+  tuning?: RaceTuningOverrides;
 };
 
 export type BatchRunSummary = {
@@ -98,9 +101,14 @@ export function createRaceBatchLogDocument(batch: RaceBatchResult): RaceBatchLog
 }
 
 /** Runs a deterministic seed family and retains only compact per-run summaries. */
-export function simulateRaceBatch(setup: RaceSetup, catalog: BatchCatalog, runCount: number): RaceBatchResult {
+export function simulateRaceBatch(
+  setup: RaceSetup,
+  catalog: BatchCatalog,
+  runCount: number,
+  options: Pick<BatchSimulationOptions, "tuning"> = {},
+): RaceBatchResult {
   validateRunCount(runCount);
-  const races = runSeedFamily(setup, catalog, runCount);
+  const races = runSeedFamily(setup, catalog, runCount, options.tuning);
   return summarizeBatch(setup, races);
 }
 
@@ -123,7 +131,7 @@ export async function simulateRaceBatchWithProgress(
     const race = simulateRace(
       { ...setup, seed: createBatchSeed(setup.seed, index) },
       catalog,
-      { debugSkills: options.debugSkillsEveryRun || index === 0 },
+      { debugSkills: options.debugSkillsEveryRun || index === 0, tuning: options.tuning },
     );
     races.push(race);
     const completedRuns = index + 1;
@@ -162,9 +170,14 @@ function summarizeBatch(setup: RaceSetup, races: RaceResult[]): RaceBatchResult 
   };
 }
 
-function runSeedFamily(setup: RaceSetup, catalog: BatchCatalog, runCount: number) {
+function runSeedFamily(
+  setup: RaceSetup,
+  catalog: BatchCatalog,
+  runCount: number,
+  tuning?: RaceTuningOverrides,
+) {
   return Array.from({ length: runCount }, (_, index) =>
-    simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0 }),
+    simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0, tuning }),
   );
 }
 
@@ -317,3 +330,4 @@ function percentile(sortedValues: number[], percentileValue: number) {
   const index = Math.max(0, Math.ceil(sortedValues.length * percentileValue) - 1);
   return sortedValues[index] ?? 0;
 }
+/** Frozen V1 race-engine behavior. */

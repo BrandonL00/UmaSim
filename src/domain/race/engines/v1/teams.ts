@@ -15,3 +15,4 @@ export function areRaceTeammates(left: TeamEntry, right: TeamEntry): boolean {
 export function areRaceOpponents(left: TeamEntry, right: TeamEntry): boolean {
   return left.id !== right.id && getRaceTeamKey(left) !== getRaceTeamKey(right);
 }
+/** Frozen V1 race-engine behavior. */

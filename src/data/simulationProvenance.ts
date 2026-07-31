@@ -1,4 +1,4 @@
-import { raceEngineVersion } from "../domain/race/engineVersion";
+import { configuredRaceEngineId } from "../config/raceEngine";
 import { characterDataMeta } from "./characters";
 import { globalSkillDataMeta } from "./skills";
 import { globalTrackDataMeta } from "./tracks";
@@ -30,7 +30,7 @@ const generatedAt = [
 ].sort();
 
 export const simulationProvenance: SimulationProvenance = {
-  engineVersion: raceEngineVersion,
+  engineVersion: configuredRaceEngineId,
   server: "global",
   source: "gametora.com",
   snapshotGeneratedAt: generatedAt.at(-1) ?? globalSkillDataMeta.generatedAt,

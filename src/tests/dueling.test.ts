@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDuelState, updateDuelState, type DuelParticipant } from "../domain/race/dueling";
+import { createDuelState, updateDuelState, type DuelParticipant } from "../domain/race/engines/v2/dueling";
 
 const self: DuelParticipant = { id: "self", distanceMeters: 1000, speed: 20, hpPercent: 50 };
 const rival: DuelParticipant = { id: "rival", distanceMeters: 1002, speed: 20.5, hpPercent: 50 };

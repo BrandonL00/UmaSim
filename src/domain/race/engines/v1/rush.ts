@@ -1,4 +1,4 @@
-import type { AptitudeRank, Mood } from "../uma/types";
+import type { AptitudeRank, Mood } from "../../../uma/types";
 
 export type RushState = {
   scheduled: boolean;
@@ -100,3 +100,4 @@ export function advanceRushState(state: RushState, tickSeconds: number, random: 
     nextEndCheckSeconds,
   };
 }
+/** Frozen V1 race-engine behavior. */

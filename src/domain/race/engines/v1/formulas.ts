@@ -1,5 +1,6 @@
 import type { GroundCondition, RacePhase, StrategyCoefficients } from "./types";
-import type { AptitudeRank, Mood, StatBlock, Strategy, Surface } from "../uma/types";
+import type { AptitudeRank, Mood, StatBlock, Strategy, Surface } from "../../../uma/types";
+import type { RaceTuningProfile } from "./tuning";
 
 export const strategyCoefficients: StrategyCoefficients = {
   early: { front: 1, pace: 0.978, late: 0.938, end: 0.931 },
@@ -64,9 +65,11 @@ export function targetSpeed(
   strategy: Strategy,
   distanceAptitude: AptitudeRank,
   speedBonus: number,
+  tuning: RaceTuningProfile,
 ): number {
-  const statBonus = Math.sqrt(500 * speedStat) * 0.002 * aptitudeSpeedModifier[distanceAptitude];
-  return base * strategyCoefficients[phase][strategy] + statBonus + speedBonus;
+  const statBonus = Math.sqrt(500 * speedStat) * 0.002 * aptitudeSpeedModifier[distanceAptitude] * tuning.stat.speedContribution;
+  return base * strategyCoefficients[phase][strategy] * tuning.positioning.strategyPhaseMultiplier[phase][strategy]
+    + statBonus + speedBonus;
 }
 
 export function acceleration(
@@ -74,16 +77,20 @@ export function acceleration(
   isUphill: boolean,
   surfaceAptitude: AptitudeRank,
   accelerationBonus: number,
+  tuning: RaceTuningProfile,
 ): number {
   const base = isUphill ? 0.18 : 0.24;
-  return base + Math.sqrt(500 * powerStat) * 0.0009 * aptitudeAccelerationModifier[surfaceAptitude] + accelerationBonus;
+  return base
+    + Math.sqrt(500 * powerStat) * 0.0009 * aptitudeAccelerationModifier[surfaceAptitude] * tuning.stat.powerAccelerationContribution
+    + accelerationBonus;
 }
 
-export function staminaBudget(stamina: number, guts: number): number {
-  return stamina * 1.55 + guts * 0.35;
+export function staminaBudget(stamina: number, guts: number, tuning: RaceTuningProfile): number {
+  return (stamina * 1.55 + guts * 0.35) * tuning.stat.staminaBudget;
 }
 
-export function staminaCostPerSecond(speed: number, phase: RacePhase): number {
+export function staminaCostPerSecond(speed: number, phase: RacePhase, tuning: RaceTuningProfile): number {
   const phaseFactor = phase === "lastSpurt" ? 1.55 : phase === "late" ? 1.15 : 1;
-  return Math.pow(speed / 20, 2) * 8 * phaseFactor;
+  return Math.pow(speed / 20, 2) * 8 * phaseFactor * tuning.stat.staminaDrain;
 }
+/** Frozen V1 race-engine behavior. */

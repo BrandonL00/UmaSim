@@ -1,6 +1,6 @@
-import type { Skill, SkillAlternative } from "../skills/types";
-import type { StatBlock } from "../uma/types";
-import { createGlobalSkillEngineMap, globalSkills, type GlobalSkill } from "../../data/skills";
+import type { Skill, SkillAlternative } from "../../../skills/types";
+import type { StatBlock } from "../../../uma/types";
+import { createGlobalSkillEngineMap, globalSkills, type GlobalSkill } from "../../../../data/skills";
 import {
   acceleration,
   baseSpeed,
@@ -30,6 +30,7 @@ import {
 import { getLaneType, updateRunnerPathing } from "./pathing";
 import { createSeededRandom } from "./random";
 import { activateRushAtDistance, advanceRushState } from "./rush";
+import { defaultRaceTuning, resolveRaceTuning, type RaceTuningOverrides } from "./tuning";
 import { updateDuelState } from "./dueling";
 import { buildTrafficSnapshot, resolveTrafficMovementPenalty } from "./traffic";
 import { areRaceOpponents } from "./teams";
@@ -53,8 +54,9 @@ type SimCatalog = RaceCatalog & {
   skills: Skill[];
 };
 
-type SimulateRaceOptions = {
+export type SimulateRaceOptions = {
   debugSkills?: boolean;
+  tuning?: RaceTuningOverrides;
 };
 
 export const simulationTickSeconds = 0.5;
@@ -72,12 +74,13 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   }
 
   const random = createSeededRandom(setup.seed);
+  const tuning = resolveRaceTuning(options.tuning);
   const warnings: SimulationWarning[] = [];
   const skillById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
   const globalSkillById = createGlobalSkillEngineMap();
   const skillEvents: SkillEvent[] = [];
   const timeline = [];
-  const runtime = createRaceRuntimeState(setup, track, catalog.skills, globalSkillById);
+  const runtime = createRaceRuntimeState(setup, track, catalog.skills, globalSkillById, tuning);
   const runners = runtime.runners;
 
   for (const runner of runners) {
@@ -95,27 +98,46 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   }
 
   for (let second = 0; second <= maxRaceSeconds; second += tickSeconds) {
-    const snapshots: RunnerTick[] = [];
-    let finishedCount = 0;
     const standings = getRaceStandings(runners);
     const evaluationOrder = standings.map((standing) => standing.runner);
     const duelParticipants = evaluationOrder.map(toDuelParticipant);
     resetRivalState(runners);
+    // All runners must observe the same race state for this tick. In
+    // particular, traffic and neighbors cannot be calculated after a runner
+    // ahead has already moved, or a small lead compounds every tick.
+    const tickInputs = new Map(evaluationOrder.map((runner) => {
+      const standing = standings.find((candidate) => candidate.runner === runner);
+      const order = standing?.order ?? runners.length;
+
+      return [runner, {
+        order,
+        neighbors: getRunnerNeighbors(standings, order, runner),
+        traffic: buildTrafficSnapshot(standings, runner),
+      }] as const;
+    }));
+    const pendingMovements: Array<{
+      runner: RuntimeRunner;
+      phase: RacePhase;
+      order: number;
+      neighbors: RunnerNeighbors;
+      navigationBonus: number;
+      laneChangeResistance: number;
+      nextSpeed: number;
+      actualSpeed: number;
+      movementTickSeconds: number;
+      staminaDrain: number;
+    }> = [];
 
     for (const runner of evaluationOrder) {
       if (runner.finishTime !== undefined) {
-        finishedCount += 1;
-        snapshots.push(snapshotRunnerState(runner, track, getRacePhase(runner.distanceMeters, track.distanceMeters)));
         continue;
       }
 
+      const tickInput = tickInputs.get(runner)!;
       const phase = getRacePhase(runner.distanceMeters, track.distanceMeters);
       const segment = getCurrentSegment(track, runner.distanceMeters);
       const previousDistanceMeters = runner.spatial.lastEvaluatedDistanceMeters;
-      const standing = standings.find((candidate) => candidate.runner === runner);
-      const order = standing?.order ?? runners.length;
-      const neighbors = getRunnerNeighbors(standings, standing?.order ?? runners.length, runner);
-      const traffic = buildTrafficSnapshot(standings, runner);
+      const { order, neighbors, traffic } = tickInput;
       const hasOvertakeTarget = updateOvertakeTargetState(runner, standings, tickSeconds);
       const justEnteredLastStraight = Boolean(
         segment?.tags?.includes("finalStraight") && !runner.spatial.hasEnteredLastStraight,
@@ -159,12 +181,12 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         justEnteredLastStraight,
         neighbors,
         standings,
+        tuning,
       });
       runner.spatial.lastEvaluatedDistanceMeters = runner.distanceMeters;
 
       const navigationBonus = runner.activeEffects.reduce((sum, effect) => sum + effect.navigation, 0);
-      const trafficPenalty = resolveTrafficMovementPenalty(runner.traffic, navigationBonus);
-      updateRunnerPathing(runner, neighbors, runners.length, navigationBonus, trafficPenalty.laneChangeResistance);
+      const trafficPenalty = resolveTrafficMovementPenalty(runner.traffic, navigationBonus, tuning);
       const delayedSeconds = Math.min(runner.startDelayRemainingSeconds, tickSeconds);
       runner.startDelayRemainingSeconds = Math.max(0, runner.startDelayRemainingSeconds - tickSeconds);
       const movementTickSeconds = tickSeconds - delayedSeconds;
@@ -193,6 +215,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         runner.build.strategy,
         runner.build.aptitudes.distance[track.distanceCategory],
         speedBonus,
+        tuning,
       );
 
       const accel = acceleration(
@@ -200,17 +223,51 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         segment?.slope === "uphill",
         runner.build.aptitudes.surface[track.surface],
         accelerationBonus,
+        tuning,
       ) - trafficPenalty.accelerationPenalty;
 
       const staminaRate = runner.stamina > 0 ? 1 : 0.72;
       const speedDelta = runner.targetSpeed > runner.speed
         ? accel * movementTickSeconds
         : -0.36 * movementTickSeconds;
-      runner.speed = clamp(runner.speed + speedDelta, 1, runner.targetSpeed * staminaRate * trafficPenalty.speedCapFactor);
-      const actualSpeed = getActualRunnerSpeed(runner);
-      runner.distanceMeters += actualSpeed * movementTickSeconds;
+      const nextSpeed = clamp(
+        runner.speed + speedDelta,
+        1,
+        runner.targetSpeed * staminaRate * trafficPenalty.speedCapFactor,
+      );
+      const actualSpeed = nextSpeed + runner.activeEffects.reduce((sum, effect) => sum + effect.currentSpeed, 0);
       const rushStaminaFactor = runner.rush.active ? 1.6 : 1;
-      const staminaDrain = staminaCostPerSecond(runner.speed, phase) * movementTickSeconds * rushStaminaFactor;
+      const staminaDrain = staminaCostPerSecond(nextSpeed, phase, tuning) * movementTickSeconds * rushStaminaFactor;
+
+      pendingMovements.push({
+        runner,
+        phase,
+        order,
+        neighbors,
+        navigationBonus,
+        laneChangeResistance: trafficPenalty.laneChangeResistance,
+        nextSpeed,
+        actualSpeed,
+        movementTickSeconds,
+        staminaDrain,
+      });
+    }
+
+    for (const movement of pendingMovements) {
+      const {
+        runner,
+        phase,
+        order,
+        neighbors,
+        navigationBonus,
+        laneChangeResistance,
+        nextSpeed,
+        actualSpeed,
+        movementTickSeconds,
+        staminaDrain,
+      } = movement;
+      runner.speed = nextSpeed;
+      runner.distanceMeters += actualSpeed * movementTickSeconds;
       runner.stamina = Math.max(0, runner.stamina - staminaDrain);
       runner.rush = advanceRushState(runner.rush, movementTickSeconds, random);
       runner.topSpeed = Math.max(runner.topSpeed, actualSpeed);
@@ -218,6 +275,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
       runner.tickCount += 1;
       runner.staminaSpent += staminaDrain;
       runner.spatial.lastOrder = order;
+      updateRunnerPathing(runner, neighbors, runners.length, navigationBonus, laneChangeResistance);
 
       if (runner.distanceMeters >= track.distanceMeters) {
         const overrun = runner.distanceMeters - track.distanceMeters;
@@ -225,9 +283,14 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         runner.finishTime = round(second + tickSeconds - correction);
         runner.distanceMeters = track.distanceMeters;
       }
-
-      snapshots.push(snapshotRunnerState(runner, track, phase));
     }
+
+    const snapshots: RunnerTick[] = runners.map((runner) => snapshotRunnerState(
+      runner,
+      track,
+      getRacePhase(runner.distanceMeters, track.distanceMeters),
+    ));
+    const finishedCount = runners.filter((runner) => runner.finishTime !== undefined).length;
 
     timeline.push({
       second: round(second),
@@ -475,6 +538,7 @@ function evaluateSkills(args: {
   justEnteredLastStraight: boolean;
   neighbors: RunnerNeighbors;
   standings: Array<{ runner: RuntimeRunner; order: number }>;
+  tuning: import("./tuning").RaceTuningProfile;
 }) {
   const {
     runner,
@@ -495,6 +559,7 @@ function evaluateSkills(args: {
     justEnteredLastStraight,
     neighbors,
     standings,
+    tuning,
   } = args;
 
   const orderedSkillIds = [...runner.resolvedSkillIds].sort((left, right) =>
@@ -530,7 +595,7 @@ function evaluateSkills(args: {
           (effect) => effect.kind === "staminaRecovery" && effect.amount > 0,
         ),
       });
-      applyAlternativeEffects(runner, skill.id, second, alternative);
+      applyAlternativeEffects(runner, skill.id, second, alternative, tuning);
       skillEvents.push({
         second: round(second),
         runnerId: runner.build.id,
@@ -675,6 +740,8 @@ function evaluateSkills(args: {
       activation,
       selectPressureTarget(runner, standings),
       selectOpponentEffectTargets(runner, standings, activation.conditionSummary),
+      runner.triggers.preAppliedStatSkillIds.has(skillId),
+      tuning,
     );
     skillEvents.push({
       second: round(second),
@@ -696,6 +763,7 @@ function evaluateSkills(args: {
       skillEvents,
       standings,
       track,
+      tuning,
     });
   }
 }
@@ -712,6 +780,7 @@ function forceRareSkillActivations(args: {
   skillEvents: SkillEvent[];
   standings: Array<{ runner: RuntimeRunner; order: number }>;
   track: Track;
+  tuning: import("./tuning").RaceTuningProfile;
 }) {
   const {
     runner,
@@ -725,6 +794,7 @@ function forceRareSkillActivations(args: {
     skillEvents,
     standings,
     track,
+    tuning,
   } = args;
 
   if (count <= 0) return;
@@ -764,6 +834,9 @@ function forceRareSkillActivations(args: {
       second,
       activation,
       selectPressureTarget(runner, standings),
+      [],
+      false,
+      tuning,
     );
     skillEvents.push({
       second: round(second),
@@ -991,6 +1064,7 @@ function applyAlternativeEffects(
   skillId: string,
   second: number,
   alternative: SkillAlternative,
+  tuning: import("./tuning").RaceTuningProfile = defaultRaceTuning,
 ) {
   let speed = 0;
   let accelerationBonus = 0;
@@ -999,11 +1073,11 @@ function applyAlternativeEffects(
 
   for (const effect of alternative.effects) {
     if (effect.kind === "speed") {
-      speed += effect.amount;
+      speed += effect.amount * tuning.skills.speedEffect;
     }
 
     if (effect.kind === "acceleration") {
-      accelerationBonus += effect.amount;
+      accelerationBonus += effect.amount * tuning.skills.accelerationEffect;
     }
 
     if (effect.kind === "staminaRecovery") {
@@ -1031,6 +1105,8 @@ function applyResolvedEffects(
   activation: ReturnType<typeof resolveGlobalSkillActivation>,
   pressureTarget?: RuntimeRunner,
   opponentTargets: RuntimeRunner[] = [],
+  skipPreAppliedStats = false,
+  tuning: import("./tuning").RaceTuningProfile = defaultRaceTuning,
 ) {
   if (!activation) {
     return;
@@ -1051,7 +1127,9 @@ function applyResolvedEffects(
   }
 
   if (activation.durationSeconds <= 0) {
-    runner.adjustedStats = mergeStats(runner.adjustedStats, activation.effects.stats);
+    if (!skipPreAppliedStats) {
+      runner.adjustedStats = mergeStats(runner.adjustedStats, activation.effects.stats);
+    }
     return;
   }
 
@@ -1061,7 +1139,7 @@ function applyResolvedEffects(
     pressureTarget.activeEffects.push({
       skillId: `${skillId}::pressure`,
       expiresAt: second + activation.durationSeconds,
-      speed: -activation.effects.pressure,
+      speed: -activation.effects.pressure * tuning.skills.speedEffect,
       currentSpeed: 0,
       naturalDeceleration: false,
       acceleration: 0,
@@ -1073,10 +1151,10 @@ function applyResolvedEffects(
   runner.activeEffects.push({
     skillId,
     expiresAt: second + activation.durationSeconds,
-    speed: activation.effects.speed,
-    currentSpeed: activation.effects.currentSpeed + activation.effects.naturalDecelerationCurrentSpeed,
+    speed: activation.effects.speed * tuning.skills.speedEffect,
+    currentSpeed: (activation.effects.currentSpeed + activation.effects.naturalDecelerationCurrentSpeed) * tuning.skills.currentSpeedEffect,
     naturalDeceleration: activation.effects.naturalDecelerationCurrentSpeed !== 0,
-    acceleration: activation.effects.acceleration,
+    acceleration: activation.effects.acceleration * tuning.skills.accelerationEffect,
     navigation: activation.effects.navigation,
     stats: activation.effects.stats,
   });
@@ -1188,3 +1266,4 @@ function clamp(value: number, min: number, max: number): number {
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
+/** Frozen V1 race-engine behavior. */

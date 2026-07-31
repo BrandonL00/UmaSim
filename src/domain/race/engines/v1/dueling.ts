@@ -61,3 +61,4 @@ export function updateDuelState(
     candidateSeconds,
   };
 }
+/** Frozen V1 race-engine behavior. */

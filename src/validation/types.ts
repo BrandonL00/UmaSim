@@ -1,4 +1,4 @@
-import type { RaceCatalog, RaceResult, RaceSetup } from "../domain/race/types";
+import type { RaceCatalog, RaceResult, RaceSetup } from "../domain/race/engines/v2/types";
 
 export type ValidationScenario = {
   id: string;
@@ -50,4 +50,3 @@ export type BatchBenchmarkResult = {
   benchmark: BatchBenchmark;
   races: RaceResult[];
 };
-
