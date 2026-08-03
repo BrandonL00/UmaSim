@@ -1,4 +1,4 @@
-import { appendFile, mkdir, stat } from "node:fs/promises";
+import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
@@ -8,6 +8,8 @@ import react from "@vitejs/plugin-react";
 const debugLogPath = path.resolve("race-logs/debug/race-debug.ndjson");
 const maxDebugLogRequestBytes = 5 * 1024 * 1024;
 const debugLogIndexLimit = 60;
+const localUmaLibraryPath = path.resolve("race-logs/uma-library.json");
+const maxUmaLibraryRequestBytes = 5 * 1024 * 1024;
 
 type DebugLogEntry = {
   id: string;
@@ -25,6 +27,47 @@ function localRaceDebugLogPlugin(): Plugin {
     name: "umasim-local-race-debug-log",
     apply: "serve",
     configureServer(server) {
+      server.middlewares.use("/__umasim-uma-library", (request, response, next) => {
+        if (request.method === "GET") {
+          void readFile(localUmaLibraryPath, "utf8")
+            .catch((error: NodeJS.ErrnoException) => {
+              if (error.code === "ENOENT") {
+                response.statusCode = 404;
+                response.end("Local Uma library does not exist yet.");
+                return null;
+              }
+              return Promise.reject(error);
+            })
+            .then((document) => {
+              if (document === null) return;
+              response.setHeader("content-type", "application/json");
+              response.end(document);
+            })
+            .catch(() => {
+              response.statusCode = 500;
+              response.end("Unable to read local Uma library.");
+            });
+          return;
+        }
+
+        if (request.method !== "PUT") {
+          next();
+          return;
+        }
+
+        readRequestBody(request, maxUmaLibraryRequestBytes)
+          .then((body) => {
+            JSON.parse(body);
+            return mkdir(path.dirname(localUmaLibraryPath), { recursive: true })
+              .then(() => writeFile(localUmaLibraryPath, body, "utf8"));
+          })
+          .then(() => response.end())
+          .catch((error) => {
+            response.statusCode = error instanceof SyntaxError ? 400 : 500;
+            response.end(error instanceof SyntaxError ? "Uma library must be valid JSON." : "Unable to write local Uma library.");
+          });
+      });
+
       server.middlewares.use("/__umasim-debug-log/entries", (request, response, next) => {
         if (request.method !== "GET") {
           next();
@@ -48,20 +91,7 @@ function localRaceDebugLogPlugin(): Plugin {
           return;
         }
 
-        let body = "";
-        let receivedBytes = 0;
-        request.setEncoding("utf8");
-        request.on("data", (chunk: string) => {
-          receivedBytes += Buffer.byteLength(chunk);
-          if (receivedBytes <= maxDebugLogRequestBytes) body += chunk;
-        });
-        request.on("end", () => {
-          if (receivedBytes > maxDebugLogRequestBytes) {
-            response.statusCode = 413;
-            response.end("Debug log entry is too large.");
-            return;
-          }
-
+        readRequestBody(request, maxDebugLogRequestBytes).then((body) => {
           try {
             JSON.parse(body);
           } catch {
@@ -77,10 +107,31 @@ function localRaceDebugLogPlugin(): Plugin {
               response.statusCode = 500;
               response.end("Unable to write debug log.");
             });
+        }).catch(() => {
+          response.statusCode = 413;
+          response.end("Debug log entry is too large.");
         });
       });
     },
   };
+}
+
+function readRequestBody(request: NodeJS.ReadableStream, maxBytes: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let receivedBytes = 0;
+    request.setEncoding("utf8");
+    request.on("data", (chunk: string) => {
+      receivedBytes += Buffer.byteLength(chunk);
+      if (receivedBytes > maxBytes) {
+        reject(new Error("Request body is too large."));
+        return;
+      }
+      body += chunk;
+    });
+    request.on("end", () => resolve(body));
+    request.on("error", reject);
+  });
 }
 
 async function readDebugLogIndex(): Promise<DebugLogEntry[]> {

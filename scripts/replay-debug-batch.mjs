@@ -42,16 +42,24 @@ async function main() {
     ]);
     const { simulateRaceBatchWithProgress, calculateSkillActivationChance } = defaultRaceEngine;
     const checkpointTotals = new Map();
+    const winnerTimes = [];
+    const speedAuditTotals = new Map();
     const replay = await simulateRaceBatchWithProgress(experiment.setup, {
       tracks: globalTracks,
       runners: experiment.setup.runners,
       skills: [],
     }, batch.runCount, {
-      onRunComplete: (result) => collectCheckpointRanks(result, checkpointTotals),
+      onRunComplete: (result) => {
+        collectCheckpointRanks(result, checkpointTotals);
+        winnerTimes.push(result.placements[0]?.finishTime ?? 0);
+        collectSpeedAudit(result, speedAuditTotals);
+      },
       tuning,
     });
 
     printComparison(batch, replay, experiment.setup);
+    printWinnerTimeAudit(winnerTimes);
+    printSpeedAudit(experiment.setup, speedAuditTotals, replay.runCount);
     printWitAndSkillAudit(experiment.setup, replay, createGlobalSkillEngineMap(), calculateSkillActivationChance);
     printPositionAudit(experiment.setup, checkpointTotals, replay.runCount);
 
@@ -92,9 +100,11 @@ function parseArguments(argumentsList) {
     else if (argument === "--session") options.sessionId = requireValue(argumentsList, ++index, argument);
     else if (argument === "--without-skill") options.removedSkills.push(requireValue(argumentsList, ++index, argument));
     else if (argument === "--clear-skills") options.clearedSkillRunners.push(requireValue(argumentsList, ++index, argument));
+    else if (argument === "--clear-all-skills") options.clearAllSkills = true;
     else if (argument === "--set-stat") options.statChanges.push(requireValue(argumentsList, ++index, argument));
+    else if (argument === "--tick") options.tickSeconds = Number(requireValue(argumentsList, ++index, argument));
     else if (argument === "--help") {
-      console.log("Usage: npm run replay:debug -- [--batch N] [--session ID] [--log PATH] [--tuning PROFILE.json] [--equal-field] [--without-skill RUNNER:SKILL] [--clear-skills RUNNER] [--set-stat RUNNER:STAT:VALUE] [--write]");
+      console.log("Usage: npm run replay:debug -- [--batch N] [--session ID] [--log PATH] [--tuning PROFILE.json] [--tick SECONDS] [--equal-field] [--clear-skills RUNNER] [--clear-all-skills] [--without-skill RUNNER:SKILL] [--set-stat RUNNER:STAT:VALUE] [--write]");
       process.exit(0);
     } else {
       throw new Error(`Unknown argument: ${argument}`);
@@ -103,6 +113,9 @@ function parseArguments(argumentsList) {
 
   if (options.batchIndex !== undefined && (!Number.isInteger(options.batchIndex) || options.batchIndex < 1)) {
     throw new Error("--batch must be a positive, one-based batch index.");
+  }
+  if (options.tickSeconds !== undefined && (!Number.isFinite(options.tickSeconds) || options.tickSeconds <= 0)) {
+    throw new Error("--tick must be a positive number of seconds.");
   }
 
   return options;
@@ -150,6 +163,16 @@ function applyMutations(setup, options) {
   const runners = setup.runners.map((runner) => ({ ...runner, stats: { ...runner.stats }, skillIds: [...runner.skillIds] }));
   const changes = [];
 
+  if (options.tickSeconds !== undefined) changes.push(`tick=${options.tickSeconds}s`);
+
+  if (options.clearAllSkills) {
+    for (const runner of runners) {
+      runner.skillIds = [];
+      runner.uniqueSkillId = "missing-unique-skill";
+    }
+    changes.push("cleared equipped and unique skills for every runner");
+  }
+
   if (options.equalField) {
     for (const runner of runners) {
       runner.stats = { speed: 1200, stamina: 600, power: 1000, guts: 600, wit: 1000 };
@@ -196,7 +219,7 @@ function applyMutations(setup, options) {
     changes.push(`${runner.buildName ?? runner.name}: ${stat}=${statValue}`);
   }
 
-  return { setup: { ...setup, runners }, changes };
+  return { setup: { ...setup, runners, tickSeconds: options.tickSeconds ?? setup.tickSeconds }, changes };
 }
 
 function splitArgument(value, expectedParts, usage) {
@@ -260,6 +283,66 @@ function printWitAndSkillAudit(setup, replay, globalSkillById, calculateSkillAct
   });
 
   console.log("Wit and skill audit (activation rates include both the Wit check and condition eligibility):");
+  console.table(rows);
+}
+
+function printWinnerTimeAudit(winnerTimes) {
+  const sorted = [...winnerTimes].sort((left, right) => left - right);
+  const percentile = (fraction) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))] ?? 0;
+  const average = sorted.reduce((total, time) => total + time, 0) / Math.max(sorted.length, 1);
+
+  console.table([{
+    races: sorted.length,
+    winnerTimeAverage: round(average),
+    winnerTimeMedian: round(percentile(0.5)),
+    winnerTimeP10: round(percentile(0.1)),
+    winnerTimeP90: round(percentile(0.9)),
+  }]);
+}
+
+function collectSpeedAudit(result, totals) {
+  for (const runner of result.runners) {
+    const ticks = result.timeline
+      .map((tick) => ({ second: tick.second, runner: tick.runners.find((candidate) => candidate.runnerId === runner.runnerId) }))
+      .filter((entry) => entry.runner);
+    const lateTicks = ticks.filter((entry) => entry.runner.phase === "late" || entry.runner.phase === "lastSpurt");
+    const lateTarget = Math.max(...lateTicks.map((entry) => entry.runner.targetSpeed), 0);
+    const threshold = lateTarget * 0.99;
+    const reached = lateTicks.find((entry) => entry.runner.speed >= threshold);
+    const entry = totals.get(runner.runnerId) ?? {
+      averageSpeed: 0,
+      topSpeed: 0,
+      lateTarget: 0,
+      reachedCount: 0,
+      reachedSecond: 0,
+      reachedDistance: 0,
+    };
+
+    entry.averageSpeed += runner.averageSpeed;
+    entry.topSpeed += runner.topSpeed;
+    entry.lateTarget += lateTarget;
+    if (reached) {
+      entry.reachedCount += 1;
+      entry.reachedSecond += reached.second;
+      entry.reachedDistance += reached.runner.distanceMeters;
+    }
+    totals.set(runner.runnerId, entry);
+  }
+}
+
+function printSpeedAudit(setup, totals, runCount) {
+  const names = new Map(setup.runners.map((runner) => [runner.id, runner.buildName ?? runner.name]));
+  const rows = [...totals.entries()].map(([runnerId, total]) => ({
+    build: names.get(runnerId) ?? runnerId,
+    avgActualSpeed: round(total.averageSpeed / runCount),
+    avgPeakActualSpeed: round(total.topSpeed / runCount),
+    avgPeakLateTarget: round(total.lateTarget / runCount),
+    reaches99PctLateTarget: `${round(total.reachedCount / runCount * 100)}%`,
+    reachesAtSecond: total.reachedCount ? round(total.reachedSecond / total.reachedCount) : "never",
+    reachesAtMeters: total.reachedCount ? round(total.reachedDistance / total.reachedCount) : "never",
+  }));
+
+  console.log("Speed audit (actual speed; late target is the greatest final-leg/last-spurt target observed in each run):");
   console.table(rows);
 }
 

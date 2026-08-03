@@ -54,9 +54,9 @@ import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type Rac
 import { getPrerequisiteLockOwners, selectSkillWithPrerequisites } from "../../domain/skills/selection";
 import {
   createUmaLibraryDocument,
-  loadUmaLibrary,
+  loadPersistentUmaLibrary,
   mergeUmaLibrary,
-  saveUmaLibrary,
+  savePersistentUmaLibrary,
 } from "../../domain/uma/repository";
 import type {
   AptitudeRank,
@@ -181,7 +181,8 @@ export function RaceSimulatorPage() {
   const [selectedBatchRunnerId, setSelectedBatchRunnerId] = useState<string | null>(null);
   const [batchReplayRunIndex, setBatchReplayRunIndex] = useState<number | null>(null);
   const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState(false);
-  const [savedUmas, setSavedUmas] = useState<StoredUma[]>(loadUmaLibrary);
+  const [savedUmas, setSavedUmas] = useState<StoredUma[]>([]);
+  const [isUmaLibraryLoaded, setIsUmaLibraryLoaded] = useState(false);
   const [fieldFillers, setFieldFillers] = useState<RunnerBuild[]>([]);
   const [loggedRunRunners, setLoggedRunRunners] = useState<RunnerBuild[]>([]);
   const [selectedCharacterId, setSelectedCharacterId] = useState(defaultCharacterTemplate.id);
@@ -392,8 +393,17 @@ export function RaceSimulatorPage() {
   }, [allSkillById, selectedRunners]);
 
   useEffect(() => {
-    saveUmaLibrary(savedUmas);
-  }, [savedUmas]);
+    void loadPersistentUmaLibrary()
+      .then(setSavedUmas)
+      .catch(() => setImportError("Unable to load the saved Uma library."))
+      .finally(() => setIsUmaLibraryLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (!isUmaLibraryLoaded) return;
+    void savePersistentUmaLibrary(savedUmas)
+      .catch(() => setImportError("Unable to save the Uma library."));
+  }, [isUmaLibraryLoaded, savedUmas]);
 
   useEffect(() => {
     saveRaceRunHistory(runHistory);

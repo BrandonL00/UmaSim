@@ -21,6 +21,7 @@ import type { RunnerBuild } from "../../../domain/uma/types";
 
 const accuracyStatusCounts = countAccuracyStatuses();
 const globalSkillCoverage = buildGlobalSkillCoverageReport(globalSkills);
+const debugLogsAvailable = import.meta.env.DEV;
 
 export type BatchView = "overview" | "runs" | "skills";
 
@@ -198,7 +199,7 @@ export function AnalysisPanel({
         onExport={onExportRunHistory}
         onLoad={onLoadRunLog}
       />
-      <DebugLogDirectory onLoadSetup={onLoadDebugSetup} />
+      {debugLogsAvailable ? <DebugLogDirectory onLoadSetup={onLoadDebugSetup} /> : null}
 
       {isSimulating ? (
         <div className="analysis-loading-overlay" role="status">

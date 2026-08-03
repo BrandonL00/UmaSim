@@ -8,6 +8,7 @@ import type {
 } from "./types";
 
 export const umaLibraryStorageKey = "umasim.uma-library.v2";
+const localUmaLibraryEndpoint = "/__umasim-uma-library";
 
 export type UmaLibraryDocument = {
   version: 3;
@@ -77,6 +78,32 @@ export function saveUmaLibrary(umas: StoredUma[]) {
   }
 
   localStorage.setItem(umaLibraryStorageKey, JSON.stringify(createUmaLibraryDocument(umas)));
+}
+
+/** Uses the directly editable local file when served by Vite; production stays browser-backed. */
+export async function loadPersistentUmaLibrary(): Promise<StoredUma[]> {
+  if (!import.meta.env.DEV) return loadUmaLibrary();
+
+  const response = await fetch(localUmaLibraryEndpoint);
+  // First dev launch migrates an existing browser library to disk on save.
+  if (response.status === 404) return loadUmaLibrary();
+  if (!response.ok) throw new Error("Unable to load the local Uma library.");
+  return parseUmaJson(await response.text());
+}
+
+/** Uses the directly editable local file when served by Vite; production stays browser-backed. */
+export async function savePersistentUmaLibrary(umas: StoredUma[]) {
+  if (!import.meta.env.DEV) {
+    saveUmaLibrary(umas);
+    return;
+  }
+
+  const response = await fetch(localUmaLibraryEndpoint, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(createUmaLibraryDocument(umas)),
+  });
+  if (!response.ok) throw new Error("Unable to save the local Uma library.");
 }
 
 function extractCandidates(parsed: unknown): unknown[] {

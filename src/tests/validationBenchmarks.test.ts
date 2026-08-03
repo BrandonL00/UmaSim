@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countWinners, runBatchBenchmark } from "../validation/benchmarks";
 import { statisticalBenchmarks } from "../validation/scenarios";
+import { getRaceEngine } from "../domain/race/engineRegistry";
 
 describe("validation benchmark layer", () => {
   it("fast-runner-win-rate", () => {
@@ -8,11 +9,12 @@ describe("validation benchmark layer", () => {
 
     expect(benchmark).toBeDefined();
 
-    const result = runBatchBenchmark(benchmark!);
+    // This is a historical V2 regression fixture. V3 has intentionally
+    // changed early/middle speed behavior and receives its own formula tests.
+    const result = runBatchBenchmark(benchmark!, getRaceEngine("v2"));
     const winners = countWinners(result);
     const fastWins = winners.get("fast-runner") ?? 0;
 
     expect(fastWins).toBeGreaterThanOrEqual(20);
   });
 });
-

@@ -1,9 +1,9 @@
 /** Available immutable simulator implementations. */
-export const raceEngineIds = ["v1", "v2"] as const;
+export const raceEngineIds = ["v1", "v2", "v3"] as const;
 export type RaceEngineId = (typeof raceEngineIds)[number];
 
 /** Default for normal app use when no test override is supplied. */
-export const defaultRaceEngineId: RaceEngineId = "v2";
+export const defaultRaceEngineId: RaceEngineId = "v3";
 
 function isRaceEngineId(value: string | undefined | null): value is RaceEngineId {
   return typeof value === "string" && (raceEngineIds as readonly string[]).includes(value);

@@ -1,10 +1,10 @@
-import { defaultRaceEngine } from "../domain/race/engineRegistry";
+import { defaultRaceEngine, type RaceEngine } from "../domain/race/engineRegistry";
 import type { BatchBenchmark, BatchBenchmarkResult } from "./types";
 
-export function runBatchBenchmark(benchmark: BatchBenchmark): BatchBenchmarkResult {
+export function runBatchBenchmark(benchmark: BatchBenchmark, engine: RaceEngine = defaultRaceEngine): BatchBenchmarkResult {
   return {
     benchmark,
-    races: benchmark.setups.map((setup) => defaultRaceEngine.simulateRace(setup, benchmark.catalog)),
+    races: benchmark.setups.map((setup) => engine.simulateRace(setup, benchmark.catalog)),
   };
 }
 

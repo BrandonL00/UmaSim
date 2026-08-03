@@ -285,9 +285,11 @@ existing engine, so historical replays remain reproducible. Git tags/releases
 can map those engine IDs to published app builds, but they are not required for
 the engine or data provenance itself.
 
-The current default is `v2`. Browser testing can select a version with
+The current default is `v3`. Browser testing can select a version with
 `?engine=v1`; local replay/CLI runs can set `VITE_RACE_ENGINE=v1`. V2 applies the documented in-race post-1200 stat
-conversion before mood for all five displayed build stats; `v1` remains frozen
+conversion before mood for all five displayed build stats. V3 additionally isolates
+the phase-aware target-speed, acceleration, Start Dash, and deceleration audit;
+`v1` and `v2` remain frozen.
 for baseline replays.
 
 To refresh Global data, run `npm run import:character-cards`, `npm run
