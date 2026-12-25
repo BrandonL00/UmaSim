@@ -514,7 +514,7 @@ in `images`, and visually checked grades in `labels.aptitudes.surface`,
 NumPy, Pillow and scikit-learn:
 
 ```bash
-python scripts/train-aptitudes.py /path/to/private-manifest.json /tmp/aptitudeModel.json
+python scripts/train-aptitudes-augmented.py /path/to/private-manifest.json /tmp/aptitudeModel.json
 ```
 
 For the skill-rank model, supply a private JSONL of visually verified ring
@@ -525,7 +525,9 @@ python scripts/train-rank-model.py /path/to/private-rank-crops.jsonl
 ```
 
 The trainer prints fitted thresholds and grouped cross-validation counts; use
-only the thresholds in `src/features/race-sim/import/ringModel.ts`.
+only the thresholds in `src/features/race-sim/import/ringModel.ts`. The soft-rank
+fallback has a separate trainer, `scripts/train-soft-rank-model.py`; its
+crop inputs are also kept private and grouped by original build.
 
 Never commit screenshots or per-build labels. Validate on separate builds,
 not another scroll image of a training build, and review precision, recall

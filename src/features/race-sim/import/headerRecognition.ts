@@ -131,14 +131,63 @@ export function matchCroppedCard(text: string) {
   return {character: card.name, variant: card.variant ?? card.outfitTitle};
 }
 
+/** Alternate digit view for compressed screenshots. Expand the crop slightly,
+ * preserve antialiased brown ink, and add a neutral border so Tesseract does not
+ * mistake a tightly clipped numeral for a shorter stat. */
+function alternateStatCrop(source: HTMLCanvasElement, bounds: Bounds, index: number) {
+  const cell = bounds.width / 5;
+  const x = bounds.left + cell * (index + .37), y = bounds.bottom + bounds.width * .006;
+  const w = cell * .61, h = bounds.width * .067;
+  const crop = document.createElement("canvas");
+  crop.width = Math.round(w * 4); crop.height = Math.round(h * 4);
+  const ctx = crop.getContext("2d")!;
+  ctx.drawImage(source, x, y, w, h, 0, 0, crop.width, crop.height);
+  const pixels = ctx.getImageData(0, 0, crop.width, crop.height);
+  let left = crop.width, top = crop.height, right = -1, bottom = -1;
+  for (let j = 0; j < pixels.data.length; j += 4) {
+    const [r, g, b] = [pixels.data[j], pixels.data[j+1], pixels.data[j+2]];
+    const ink = r < 220 && g < 170 && b < 155 && r > b + 10 && r > g + 10;
+    const color = ink ? 0 : 255;
+    pixels.data[j] = pixels.data[j+1] = pixels.data[j+2] = color;
+    pixels.data[j+3] = 255;
+    if (ink) {
+      const px = (j / 4) % crop.width, py = Math.floor(j / 4 / crop.width);
+      left = Math.min(left, px); right = Math.max(right, px);
+      top = Math.min(top, py); bottom = Math.max(bottom, py);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  if (right < left || bottom < top) return crop;
+  const bordered = document.createElement("canvas");
+  bordered.width = right - left + 25; bordered.height = bottom - top + 25;
+  const target = bordered.getContext("2d")!;
+  target.fillStyle = "#fff"; target.fillRect(0, 0, bordered.width, bordered.height);
+  target.drawImage(crop, left, top, right - left + 1, bottom - top + 1, 12, 12, right - left + 1, bottom - top + 1);
+  return bordered;
+}
+type DigitRead = {text: string; confidence: number};
+/** Require two independently preprocessed views to agree. An OCR score is
+ * not proof of accuracy, so never select a winner on conflicting numerals. */
+export function reconcileStatReads(first: DigitRead, second: DigitRead) {
+  const a = first.text.trim(), b = second.text.trim();
+  const valid = (v: string) => /^\d{1,4}$/.test(v) && +v > 0 && +v <= 2000;
+  if (!valid(a) || !valid(b) || a !== b || Math.max(first.confidence, second.confidence) < 70) return null;
+  return a;
+}
+
+/** When localized digit recognition ran, it supersedes sparse-page OCR even
+ * if it abstained. Otherwise preserve a separately parsed raw candidate. */
+export function resolveStatCandidate(raw: string, localized: string | null, localizedStats: boolean) {
+  return localizedStats ? localized ?? "" : raw;
+}
 export async function recognizeHeader(canvas: HTMLCanvasElement, worker: Worker, signal: AbortSignal,
   onProgress: (msg: string) => void, rawText: string): Promise<{
   statCandidates: (string | null)[]; cardText: string; character?: string; variant?: string;
-  aptitudeCandidates: Partial<Record<Aptitude, string>>; warnings: string[];
+  aptitudeCandidates: Partial<Record<Aptitude, string>>; warnings: string[]; localizedStats: boolean; bounds: Bounds | null;
 }> {
   const result = {
     statCandidates: Array<string | null>(5).fill(null), cardText: "", aptitudeCandidates: {} as Partial<Record<Aptitude, string>>,
-    warnings: [] as string[], character: undefined as string | undefined, variant: undefined as string | undefined,
+    warnings: [] as string[], localizedStats: false, bounds: null as Bounds | null, character: undefined as string | undefined, variant: undefined as string | undefined,
   };
   signal.throwIfAborted();
   const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -146,6 +195,8 @@ export async function recognizeHeader(canvas: HTMLCanvasElement, worker: Worker,
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   const bounds = locateStatHeader(pixels) ?? locatePaddedStatHeader(pixels);
   if (!bounds) return result;
+  result.localizedStats = true;
+  result.bounds = bounds;
   onProgress("Reading aptitude grades");
   for (const [i, [x, y]] of centers.entries()) {
     const grade = sampleGrade(pixels, bounds, x, y);
@@ -175,9 +226,12 @@ export async function recognizeHeader(canvas: HTMLCanvasElement, worker: Worker,
       signal.throwIfAborted();
       onProgress(`Reading stat ${index + 1} of 5`);
       const recognized = await worker.recognize(crop);
-      const value = recognized.data.text.trim();
-      if (recognized.data.confidence >= 75 && /^\d{1,4}$/.test(value) && +value > 0 && +value <= 2000)
-        result.statCandidates[index] = value;
+      signal.throwIfAborted();
+      const alternate = await worker.recognize(alternateStatCrop(canvas, bounds, index));
+      signal.throwIfAborted();
+      const value = reconcileStatReads(recognized.data, alternate.data);
+      result.statCandidates[index] = value;
+      if (!value) result.warnings.push(`Review unread or conflicting ${screenshotStats[index]} digits.`);
     }
   } finally {
     if (!signal.aborted) await worker.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: PSM.SPARSE_TEXT });

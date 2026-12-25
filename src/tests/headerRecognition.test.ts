@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyGrade, credibleDetailsHeader, gradeFeatures, locatePaddedStatHeader, matchCroppedCard } from "../features/race-sim/import/headerRecognition";
+import { classifyGrade, credibleDetailsHeader, gradeFeatures, locatePaddedStatHeader, matchCroppedCard, reconcileStatReads, resolveStatCandidate } from "../features/race-sim/import/headerRecognition";
 import model from "../features/race-sim/import/aptitudeModel.json";
 
 describe("trained grade classifier", () => {
@@ -28,6 +28,17 @@ describe("trained grade classifier", () => {
       data[i] = 80; data[i + 1] = 210; data[i + 2] = 20;
     }
     expect(locatePaddedStatHeader({data, width, height} as ImageData)).toBeNull();
+  });
+  it("does not resurrect a raw OCR digit when localized recognition abstains", () => {
+    expect(resolveStatCandidate("485", null, true)).toBe("");
+    expect(resolveStatCandidate("485", "465", true)).toBe("465");
+    expect(resolveStatCandidate("485", null, false)).toBe("485");
+  });
+  it("accepts agreeing digit views and abstains on confident disagreement", () => {
+    expect(reconcileStatReads({text: "465", confidence: 99}, {text: "485", confidence: 99})).toBeNull();
+    expect(reconcileStatReads({text: "465", confidence: 74}, {text: "465", confidence: 60})).toBe("465");
+    expect(reconcileStatReads({text: "465", confidence: 60}, {text: "465", confidence: 60})).toBeNull();
+    expect(reconcileStatReads({text: "4050", confidence: 99}, {text: "4050", confidence: 99})).toBeNull();
   });
   it("requires both independent details evidence and an identified card", () => {
     expect(credibleDetailsHeader("Speed Stamina Power Guts Wit")).toBe(false);

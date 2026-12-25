@@ -2,7 +2,7 @@ import workerPath from "tesseract.js/dist/worker.min.js?url";
 import corePath from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
 import { characterTemplates } from "../../../data/characters";
 import { matchScreenshotCard, parseScreenshotText, screenshotStats, screenshotAptitudes, type ScreenshotDraft } from "../../../data/screenshotImport";
-import { recognizeHeader } from "./headerRecognition";
+import { recognizeHeader, resolveStatCandidate } from "./headerRecognition";
 import { recognizeSkillPanels } from "./skillRecognition";
 import { mergeBatchHeaders, uniqueSkillNames, type BatchHeader } from "./screenshotBatch";
 
@@ -65,6 +65,7 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
   signal.addEventListener("abort",abort,{once:true});
   try {
     const headers: BatchHeader[]=[];
+    const validatedBounds: Awaited<ReturnType<typeof recognizeHeader>>["bounds"][]=[];
     for(const [i,canvas] of canvases.entries()){
       signal.throwIfAborted();
       onProgress(`Reading image ${i+1}/${canvases.length}`);
@@ -73,11 +74,12 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
       signal.throwIfAborted();
       const draft=parseScreenshotText(data.text);
       const h=await recognizeHeader(canvas,worker,signal,msg=>onProgress(`Image ${i+1}: ${msg}`),data.text);
+      validatedBounds.push(h.bounds);
       const warnings=[...h.warnings];
       for(const [i,key] of screenshotStats.entries()){
-        const v=h.statCandidates[i];if(!v)continue;
-        if(draft.stats[key]&&draft.stats[key]!==v)warnings.push(`${key} differed in text and localized digit recognition; review the digit crop reading.`);
-        draft.stats[key]=v;
+        const v=h.statCandidates[i];
+        if(v&&draft.stats[key]&&draft.stats[key]!==v)warnings.push(`${key} differed in text and localized digit recognition; review the digit crop reading.`);
+        draft.stats[key]=resolveStatCandidate(draft.stats[key],v,h.localizedStats);
       }
       for(const key of screenshotAptitudes){
         const v=h.aptitudeCandidates[key];
@@ -103,7 +105,7 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
     const currentCard=characterTemplates.find(c=>c.name.toLowerCase()===draft.character.toLowerCase()&&(c.variant??c.outfitTitle).toLowerCase()===draft.variant.toLowerCase());
     onProgress("Combining skill panels…");
     await worker.setParameters({tessedit_char_whitelist:""});
-    const panel=await recognizeSkillPanels(accepted,worker,signal,onProgress,currentCard?.uniqueSkillName);
+    const panel=await recognizeSkillPanels(accepted,worker,signal,onProgress,currentCard?.uniqueSkillName,merged.accepted.map(i=>validatedBounds[i]));
     const fallback=uniqueSkillNames(draft.skills.split("\n"));
     // The catalog-resolved tile reads take priority; text-only fallback helps
     // synthetic/cropped input or a panel that was not detected at all.

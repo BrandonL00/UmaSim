@@ -72,11 +72,11 @@ function closeFingerprint(a: SkillTile, b: SkillTile) {
   return false;
 }
 
-export function extractSkillTiles(canvas: HTMLCanvasElement): SkillTile[] {
+export function extractSkillTiles(canvas: HTMLCanvasElement, validatedBounds?: ReturnType<typeof locateStatHeader>): SkillTile[] {
   const ctx = canvas.getContext("2d", {willReadFrequently:true});
   if (!ctx) return [];
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const bounds = locateStatHeader(image);
+  const bounds = validatedBounds ?? locateStatHeader(image);
   if (!bounds) return [];
   const {left, width, bottom} = bounds;
   const {data, width: w, height:h} = image;
@@ -142,11 +142,11 @@ export function extractSkillTiles(canvas: HTMLCanvasElement): SkillTile[] {
 
 type ScrollPosition={offset:number;top:boolean;bottom:boolean};
 /** Locate the two-tone scroll thumb and its rail beside the detected panel. */
-export function skillScrollPosition(canvas:HTMLCanvasElement):ScrollPosition|undefined {
+export function skillScrollPosition(canvas:HTMLCanvasElement, validatedBounds?: ReturnType<typeof locateStatHeader>):ScrollPosition|undefined {
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   if(!ctx)return;
   const image=ctx.getImageData(0,0,canvas.width,canvas.height);
-  const bounds=locateStatHeader(image);
+  const bounds=validatedBounds ?? locateStatHeader(image);
   if(!bounds)return;
   const {left,width,bottom}=bounds;
   const start=Math.max(0,Math.round(bottom+width*.355));
@@ -339,8 +339,8 @@ async function readOwnerLevel(tile:SkillTile,worker:Worker,signal:AbortSignal,ow
   }
 }
 
-export async function recognizeSkillPanels(canvases: HTMLCanvasElement[], worker: Worker, signal: AbortSignal, onProgress:(msg:string)=>void, ownerUniqueName?:string): Promise<{skills:string[];uniqueSkillLevel:string;unresolved:string[];tileCount:number;composite:Blob|null;warnings:string[];coverageComplete:boolean|undefined}> {
-  const ordered=canvases.map(canvas=>({tiles:extractSkillTiles(canvas),scroll:skillScrollPosition(canvas)}));
+export async function recognizeSkillPanels(canvases: HTMLCanvasElement[], worker: Worker, signal: AbortSignal, onProgress:(msg:string)=>void, ownerUniqueName?:string, validatedBounds?: readonly ReturnType<typeof locateStatHeader>[]): Promise<{skills:string[];uniqueSkillLevel:string;unresolved:string[];tileCount:number;composite:Blob|null;warnings:string[];coverageComplete:boolean|undefined}> {
+  const ordered=canvases.map((canvas,i)=>({tiles:extractSkillTiles(canvas,validatedBounds?.[i]),scroll:skillScrollPosition(canvas,validatedBounds?.[i])}));
   if(ordered.every(page=>page.scroll))ordered.sort((a,b)=>a.scroll!.offset-b.scroll!.offset);
   else ordered.sort((a,b)=>Number(b.tiles.some(tile=>tile.owner))-Number(a.tiles.some(tile=>tile.owner)));
   const pages=ordered.map(page=>page.tiles);
