@@ -3,7 +3,7 @@ import { PSM } from "tesseract.js";
 import { globalSkillOptions, unmodeledSourceSkillOptions } from "../../../data/skills";
 import { screenshotScenarioSkillNames } from "../../../data/screenshotSkillVocabulary";
 import { locateStatHeader } from "./statCrop";
-import { ringModel } from "./ringModel";
+import { ringModel, softRingModel } from "./ringModel";
 
 export type SkillTile = { canvas: HTMLCanvasElement; ink: HTMLCanvasElement; fingerprint: Uint8Array; owner: boolean; partial: boolean };
 type Band = { start: number; end: number };
@@ -238,6 +238,46 @@ export function classifyRank(ink:HTMLCanvasElement): "○"|"◎"|undefined {
   if(inner<=ringModel.singleMax)return "○";
   if(inner>=ringModel.doubleMin)return "◎";
 }
+/** A relaxed grayscale radial profile is useful only when the strict
+ * binary glyph model abstained. Compression can erase the thinner
+ * single-ring stroke, so this model has its own explicit shape gates. */
+function softRadialProfile(ink:HTMLCanvasElement, threshold:number) {
+  const {width:w,height:h}=ink;
+  const d=ink.getContext("2d",{willReadFrequently:true})!.getImageData(0,0,w,h).data;
+  const tone=(x:number,y:number)=>d[(y*w+x)*4];
+  const dark=(x:number,y:number)=>tone(x,y)<threshold;
+  const rows=Array.from({length:h},(_,y)=>{let n=0;for(let x=0;x<w;x++)if(dark(x,y))n++;return n;});
+  let y1=h-1;while(y1>=0&&rows[y1]<2)y1--;
+  if(y1<0)return;
+  let y0=y1;while(y0>0&&[1,2,3,4].some(gap=>rows[y0-gap]>=2))y0--;
+  if(y1-y0<12)return;
+  const columns=Array.from({length:w},(_,x)=>{let n=0;for(let y=y0;y<=y1;y++)if(dark(x,y))n++;return n;});
+  let x1=w-1;while(x1>=0&&columns[x1]<2)x1--;
+  let x0=x1;while(x0>0&&[1,2,3,4,5,6].some(gap=>columns[x0-gap]>=2))x0--;
+  const gw=x1-x0+1;
+  if(gw<8||gw>h*.75)return;
+  let gy0=y1,gy1=y0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(dark(x,y)){gy0=Math.min(gy0,y);gy1=Math.max(gy1,y);}
+  const gh=gy1-gy0+1;
+  if(gh<8||gw/gh<.65||gw/gh>1.4)return;
+  const area=[0,0,0,0], binary=[0,0,0,0], gray=[0,0,0,0];
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    const radius=Math.hypot((x-(gw-1)/2)/(gw/2),(y-(gh-1)/2)/(gh/2));
+    const j=radius<.30?0:radius>=.48&&radius<.70?1:radius>=.85&&radius<1.05?2:radius>=1.05&&radius<1.4?3:-1;
+    if(j<0)continue;
+    const v=tone(x+x0,y+gy0);area[j]++;binary[j]+=Number(v<threshold);gray[j]+=(255-v)/255;
+  }
+  if(area.some(n=>!n))return;
+  return {binary:binary.map((n,i)=>n/area[i]),gray:gray.map((n,i)=>n/area[i])};
+}
+export function classifySoftRank(ink:HTMLCanvasElement):"○"|"◎"|undefined {
+  const double=softRadialProfile(ink,245);
+  const single=softRadialProfile(ink,252);
+  const doubleRank=double&&double.binary[0]<=.22&&double.binary[3]<=.35&&double.binary[2]>=.4&&double.binary[1]>=.6&&double.gray[1]>=softRingModel.doubleMin;
+  const singleRank=single&&single.binary[0]<=.10&&single.binary[3]<=.20&&single.binary[1]<=.05&&single.gray[1]<=.005&&single.binary[2]>=.35&&single.gray[2]>=.025;
+  if(doubleRank&&!singleRank)return "◎";
+  if(singleRank&&!doubleRank)return "○";
+}
 export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:string, ownerTile=false,rank?:"○"|"◎",exactOnly=false): Answer|null {
   const levelMatch=text.match(/\b(?:Lvl?|Lvi|LvI)\s*[:.]?\s*([1-6])\b/i);
   const cleaned=text.replace(/\b(?:Lvl?|Lvi|LvI)\s*[:.]?\s*[1-6]\b/gi,"").trim().replace(/\s+/g," ");
@@ -345,9 +385,14 @@ export async function recognizeSkillPanels(canvases: HTMLCanvasElement[], worker
     let answer=matchSkillTile(data.text,data.confidence,ownerUniqueName,tile.owner,rank);
     if(!answer&&!tile.partial){
       signal.throwIfAborted();
-      const {data:retry}=await worker.recognize(softInk(tile));
-      const candidate=retry.confidence>=70?matchSkillTile(retry.text,retry.confidence,ownerUniqueName,tile.owner,rank,true):null;
-      if(candidate)answer=candidate;
+      const soft=softInk(tile);
+      const recoveredRank=rank??classifySoftRank(soft);
+      if(recoveredRank&&data.confidence>=70)answer=matchSkillTile(data.text,data.confidence,ownerUniqueName,tile.owner,recoveredRank,true);
+      if(!answer){
+        const {data:retry}=await worker.recognize(soft);
+        const candidate=retry.confidence>=70?matchSkillTile(retry.text,retry.confidence,ownerUniqueName,tile.owner,recoveredRank,true):null;
+        if(candidate)answer=candidate;
+      }
     }
     if(tile.owner&&(!answer?.isOwner||!answer.level)){
       const recovered=await readOwnerLevel(tile,worker,signal,ownerUniqueName);

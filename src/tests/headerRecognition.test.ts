@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyGrade, credibleDetailsHeader, gradeFeatures, matchCroppedCard } from "../features/race-sim/import/headerRecognition";
+import { classifyGrade, credibleDetailsHeader, gradeFeatures, locatePaddedStatHeader, matchCroppedCard } from "../features/race-sim/import/headerRecognition";
 import model from "../features/race-sim/import/aptitudeModel.json";
 
 describe("trained grade classifier", () => {
@@ -19,6 +19,15 @@ describe("trained grade classifier", () => {
     expect(f[1]).toBeCloseTo(150 / 255);
     expect(f[2]).toBeCloseTo(200 / 255);
     expect(f[87]).toBe(1);
+  });
+  it("does not accept a letterboxed green bar without grade evidence", () => {
+    const width = 400, height = 700;
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let y = 180; y < 192; y++) for (let x = 70; x < 330; x++) {
+      const i = (y * width + x) * 4;
+      data[i] = 80; data[i + 1] = 210; data[i + 2] = 20;
+    }
+    expect(locatePaddedStatHeader({data, width, height} as ImageData)).toBeNull();
   });
   it("requires both independent details evidence and an identified card", () => {
     expect(credibleDetailsHeader("Speed Stamina Power Guts Wit")).toBe(false);

@@ -28,6 +28,7 @@ describe("skill tile catalog matching",()=>{
     expect(matchSkillTile("Burning Spirit WIT",95)?.name).toBe("Burning Spirit WIT");
     expect(matchSkillTile("Burning Spirit PWR",95)?.name).toBe("Burning Spirit PWR");
     expect(matchSkillTile("Radiant Star",95)?.name).toBe("Radiant Star");
+    expect(matchSkillTile("Racing Spirit: Stamina",95)?.name).toBe("Racing Spirit: Stamina");
     expect(matchSkillTile("Earth’s Blessing",95)?.name).toBe("Earth's Blessing");
     expect(matchSkillTile("| Wanna Win with You",95)?.name).toBe("I Wanna Win with You");
     expect(matchSkillTile("Earth’s Blessing",84)).toBeNull();

@@ -56,6 +56,45 @@ export function sampleGrade(image: ImageData, bounds: Bounds, x: number, y: numb
   return classifyGrade(gradeFeatures(rgb));
 }
 
+/** Fallback for screenshots with modest letterboxing or extra margins.
+ * Require the same relative band geometry and independent grade evidence
+ * before using the looser bounds for other OCR crops. */
+export function locatePaddedStatHeader(image: ImageData): Bounds | null {
+  const {data, width: w, height: h} = image;
+  const green = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    return g > 130 && g > r + 25 && g > b + 60;
+  };
+  const runs: {top: number; bottom: number}[] = [];
+  let top = -1;
+  for (let y = Math.floor(h * .12); y < h * .65; y++) {
+    let count = 0;
+    for (let x = 0; x < w; x += 4) if (green(x, y)) count++;
+    if (count * 4 >= w * .42) {
+      if (top < 0) top = y;
+    } else if (top >= 0) {
+      runs.push({top, bottom: y});
+      top = -1;
+    }
+  }
+  if (top >= 0) runs.push({top, bottom: Math.ceil(h * .65)});
+  for (const run of runs) {
+    const mid = Math.floor((run.top + run.bottom) / 2);
+    let left = w, right = 0;
+    for (let x = 0; x < w; x++) if (green(x, mid)) {
+      left = Math.min(left, x); right = Math.max(right, x);
+    }
+    const width = right - left, bandHeight = run.bottom - run.top;
+    if (width < w * .52 || bandHeight < width * .018 || bandHeight > width * .065 || run.bottom + width * .265 >= h) continue;
+    const bounds = {left, width, ...run};
+    // Unlike the strict detector, this fallback needs extra positive evidence.
+    // Unrelated saturated green bars cannot by themselves establish a header.
+    if (centers.filter(([x, y]) => sampleGrade(image, bounds, x, y) !== null).length >= 6) return bounds;
+  }
+  return null;
+}
+
 /** A green band alone is insufficient to establish the details layout. */
 export function credibleDetailsHeader(text: string) {
   const stats = screenshotStats.filter(k => new RegExp("\\b" + k + "\\b", "i").test(text)).length;
@@ -105,7 +144,7 @@ export async function recognizeHeader(canvas: HTMLCanvasElement, worker: Worker,
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context || !credibleDetailsHeader(rawText)) return result;
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  const bounds = locateStatHeader(pixels);
+  const bounds = locateStatHeader(pixels) ?? locatePaddedStatHeader(pixels);
   if (!bounds) return result;
   onProgress("Reading aptitude grades");
   for (const [i, [x, y]] of centers.entries()) {

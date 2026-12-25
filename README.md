@@ -487,7 +487,7 @@ each tile in a browser-local worker. The trained aptitude classifier uses visual
 glyph features instead of relying on OCR to distinguish colored grades. OCR
 reads localized stats and card names; a second calibrated radial-occupancy glyph
 model distinguishes single and double circle skill ranks. The skill matcher uses
-the Global catalog and retains exact visually verified unmapped names.
+the Global catalog and a separately documented scenario-name vocabulary. It retries unread tiles with a contrast-preserving OCR pass and retains exact verified unmapped names.
 The first scan loads the worker, WASM core and English model from the app itself.
 Images stay in the browser; no server or API key is required.
 
@@ -531,3 +531,25 @@ Never commit screenshots or per-build labels. Validate on separate builds,
 not another scroll image of a training build, and review precision, recall
 and abstentions before replacing the model. This is a specialized classifier
 plus pretrained OCR, not an end-to-end custom vision model.
+
+
+#### Recognition accuracy benchmark
+
+Use the private, grouped-by-build validation set, not a screenshot used to fit
+either visual model. From another terminal, start Vite on localhost and run:
+
+```bash
+node scripts/benchmark-screenshot-recognition.mjs /path/to/private-cases.json http://127.0.0.1:5173 /tmp/recognition-report.json
+```
+
+The tool requires local Playwright and Chromium (optionally specify
+`PLAYWRIGHT_MODULE` as the absolute package entry file and `CHROMIUM_PATH`
+as the browser executable). It runs the real browser recognition pipeline,
+blocks non-local requests, and reports exact fields, abstentions, false
+matches and elapsed time without embedding screenshots in the report.
+Each case is an object with `id`, `images` (relative paths in scroll order),
+and an `expected` object: `character`, the exact internal catalog `variant`,
+`stats` (speed, stamina, power, guts, wit), `aptitudes` (turf, dirt, sprint,
+mile, medium, long, front, pace, late, end), `uniqueSkillLevel`, and `skills`
+(the visible non-owner names, including exact circle ranks). Use separate
+manual UI smoke tests to check review, append, save and reload.

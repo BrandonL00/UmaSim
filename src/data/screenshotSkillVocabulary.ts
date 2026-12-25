@@ -6,6 +6,14 @@
  */
 export const screenshotScenarioSkillSources = [
   {
+    url: "https://gametora.com/umamusume/ura-finals",
+    names: [
+      "Racing Spirit: Speed", "Racing Spirit: Stamina", "Racing Spirit: Power",
+      "Racing Spirit: Wit", "Racing Spirit: Guts", "Racing Spirit: Mood",
+      "Past My Limits",
+    ],
+  },
+  {
     url: "https://gametora.com/umamusume/unity-cup",
     names: [
       "Ignited Spirit SPD", "Burning Spirit SPD",
