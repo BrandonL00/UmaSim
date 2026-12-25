@@ -13,6 +13,7 @@
 		"import:characters": "node scripts/import-umapyoi-characters.mjs",
 		"import:character-cards": "node scripts/import-gametora-character-cards.mjs",
 		"import:skills": "node scripts/import-gametora-skills.mjs",
+		"refresh:global": "node scripts/refresh-global-data.mjs",
 		"import:tracks": "node scripts/import-gametora-tracks.mjs",
 		"replay:debug": "node scripts/replay-debug-batch.mjs",
 		"experiment:groundwork": "node scripts/groundwork-positioning-experiment.mjs",

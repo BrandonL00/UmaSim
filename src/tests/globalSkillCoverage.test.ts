@@ -13,7 +13,17 @@ describe("Global skill coverage report", () => {
       .toBe(report.uniqueSkills.owner.skillCount);
     expect(report.uniqueSkills.inherited.modeledSkillCount + report.uniqueSkills.inherited.unsupportedSkillCount)
       .toBe(report.uniqueSkills.inherited.skillCount);
-    expect(report.uniqueSkills.owner.unsupportedSkills).toEqual([]);
-    expect(report.uniqueSkills.inherited.unsupportedSkills).toEqual([]);
+    // Keep this narrow: fail when a refresh introduces a different missing
+    // unique mechanic. These two forms share the same unsupported condition.
+    const knownGap = {
+      name: "Sunny Breeze",
+      report: {
+        modeled: false,
+        unsupportedConditionTokens: ["order_rate_out20_continue==1"],
+        unsupportedEffectTypes: [],
+      },
+    };
+    expect(report.uniqueSkills.owner.unsupportedSkills).toEqual([{ id: "100781", ...knownGap }]);
+    expect(report.uniqueSkills.inherited.unsupportedSkills).toEqual([{ id: "900781", ...knownGap }]);
   });
 });

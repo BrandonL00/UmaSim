@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-25T06:31:45.822Z",
+  "generatedAt": "2026-12-21T06:55:59.889Z",
   "importerVersion": "3",
   "server": "global",
   "ruleset": "history/pre_2nd_anni/racetracks",
@@ -7,17 +7,17 @@
     "provider": "gametora.com",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
     "tracksUrl": "https://gametora.com/data/umamusume/history/pre_2nd_anni/racetracks.b0425e67.json",
-    "racesUrl": "https://gametora.com/data/umamusume/races.55dde7c9.json",
+    "racesUrl": "https://gametora.com/data/umamusume/races.0f471fb6.json",
     "trackHash": "b0425e67",
-    "raceHash": "55dde7c9",
+    "raceHash": "0f471fb6",
     "championsMeetings": {
       "global": {
-        "url": "https://gametora.com/data/umamusume/en/events/champions-meeting.fb155c3e.json",
-        "hash": "fb155c3e"
+        "url": "https://gametora.com/data/umamusume/en/events/champions-meeting.ea7c6984.json",
+        "hash": "ea7c6984"
       },
       "japan": {
-        "url": "https://gametora.com/data/umamusume/events/champions-meeting.7af42cb7.json",
-        "hash": "7af42cb7"
+        "url": "https://gametora.com/data/umamusume/events/champions-meeting.50c067a2.json",
+        "hash": "50c067a2"
       }
     }
   },
@@ -4883,12 +4883,12 @@
           "name": "Hopeful Stakes"
         },
         {
-          "id": 200601,
-          "name": "Yayoi Sho"
+          "id": 102901,
+          "name": "Tenno Sho (Autumn)"
         },
         {
-          "id": 300201,
-          "name": "Nakayama Kimpai"
+          "id": 200601,
+          "name": "Yayoi Sho"
         }
       ]
     },
@@ -10421,6 +10421,17 @@
       "grade": 100
     },
     {
+      "id": "gt-race-102901",
+      "sourceRaceId": 102901,
+      "bannerId": 1016,
+      "name": "Tenno Sho (Autumn)",
+      "trackId": "gt-10504",
+      "season": "fall",
+      "entryCount": 18,
+      "time": 2,
+      "grade": 100
+    },
+    {
       "id": "gt-race-100601",
       "sourceRaceId": 100601,
       "bannerId": 1006,
@@ -10708,6 +10719,194 @@
     }
   ],
   "championsMeetingPresets": [
+    {
+      "id": "gt-cm-global-23",
+      "sourceEventId": 23,
+      "name": "Pisces Cup",
+      "server": "global",
+      "resourceId": 3,
+      "start": 1797631200,
+      "end": 1798149599,
+      "trackId": "gt-10504",
+      "trackCandidateIds": [
+        "gt-10504"
+      ],
+      "distanceMeters": 2000,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "spring",
+      "weather": "sunny",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-global-22",
+      "sourceEventId": 22,
+      "name": "Aquarius Cup",
+      "server": "global",
+      "resourceId": 2,
+      "start": 1795298400,
+      "end": 1795816799,
+      "trackId": "gt-10611",
+      "trackCandidateIds": [
+        "gt-10611"
+      ],
+      "distanceMeters": 1600,
+      "surface": "dirt",
+      "direction": "counterclockwise",
+      "season": "winter",
+      "weather": "snowy",
+      "groundCondition": "soft"
+    },
+    {
+      "id": "gt-cm-global-21",
+      "sourceEventId": 21,
+      "name": "Capricorn Cup",
+      "server": "global",
+      "resourceId": 1,
+      "start": 1793484000,
+      "end": 1794002399,
+      "trackId": "gt-10701",
+      "trackCandidateIds": [
+        "gt-10701"
+      ],
+      "distanceMeters": 1200,
+      "surface": "turf",
+      "direction": "counterclockwise",
+      "season": "winter",
+      "weather": "sunny",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-jp-50",
+      "sourceEventId": 50,
+      "name": "CLASSIC",
+      "server": "jp",
+      "resourceId": 15,
+      "start": 1792465200,
+      "end": 1792983599,
+      "trackId": "gt-10808",
+      "trackCandidateIds": [
+        "gt-10808"
+      ],
+      "distanceMeters": 2200,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "fall",
+      "weather": "cloudy",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-global-20",
+      "sourceEventId": 20,
+      "name": "Sagittarius Cup",
+      "server": "global",
+      "resourceId": 12,
+      "start": 1791669600,
+      "end": 1792187999,
+      "trackId": "gt-10506",
+      "trackCandidateIds": [
+        "gt-10506"
+      ],
+      "distanceMeters": 2500,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "winter",
+      "weather": "cloudy",
+      "groundCondition": "good"
+    },
+    {
+      "id": "gt-cm-jp-49",
+      "sourceEventId": 49,
+      "name": "CLASSIC",
+      "server": "jp",
+      "resourceId": 15,
+      "start": 1790650800,
+      "end": 1791169199,
+      "trackId": null,
+      "trackCandidateIds": [],
+      "distanceMeters": 2400,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "fall",
+      "weather": "sunny",
+      "groundCondition": "heavy"
+    },
+    {
+      "id": "gt-cm-global-19",
+      "sourceEventId": 19,
+      "name": "Scorpio Cup",
+      "server": "global",
+      "resourceId": 11,
+      "start": 1789855200,
+      "end": 1790373599,
+      "trackId": "gt-10808",
+      "trackCandidateIds": [
+        "gt-10808"
+      ],
+      "distanceMeters": 2200,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "fall",
+      "weather": "sunny",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-jp-48",
+      "sourceEventId": 48,
+      "name": "MILE",
+      "server": "jp",
+      "resourceId": 14,
+      "start": 1789700400,
+      "end": 1790218799,
+      "trackId": "gt-10603",
+      "trackCandidateIds": [
+        "gt-10603"
+      ],
+      "distanceMeters": 1800,
+      "surface": "turf",
+      "direction": "counterclockwise",
+      "season": "fall",
+      "weather": "sunny",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-global-18",
+      "sourceEventId": 18,
+      "name": "Libra Cup",
+      "server": "global",
+      "resourceId": 10,
+      "start": 1787954400,
+      "end": 1788472799,
+      "trackId": "gt-10903",
+      "trackCandidateIds": [
+        "gt-10903"
+      ],
+      "distanceMeters": 1600,
+      "surface": "turf",
+      "direction": "clockwise",
+      "season": "fall",
+      "weather": "cloudy",
+      "groundCondition": "firm"
+    },
+    {
+      "id": "gt-cm-global-17",
+      "sourceEventId": 17,
+      "name": "Virgo Cup",
+      "server": "global",
+      "resourceId": 9,
+      "start": 1786226400,
+      "end": 1786744799,
+      "trackId": "gt-11103",
+      "trackCandidateIds": [
+        "gt-11103"
+      ],
+      "distanceMeters": 2000,
+      "surface": "dirt",
+      "direction": "clockwise",
+      "season": "fall",
+      "weather": "sunny",
+      "groundCondition": "good"
+    },
     {
       "id": "gt-cm-jp-47",
       "sourceEventId": 47,

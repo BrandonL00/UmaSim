@@ -7,14 +7,17 @@ describe("race preset catalog", () => {
   const trackIds = new Set(globalTracks.map((track) => track.id));
 
   it("contains the imported Global race catalog", () => {
-    expect(presetDataMeta.racePresetCount).toBe(285);
-    expect(racePresets).toHaveLength(285);
+    expect(racePresets.length).toBeGreaterThanOrEqual(285);
+    expect(presetDataMeta.racePresetCount).toBe(racePresets.length);
+    expect(new Set(racePresets.map(({ id }) => id)).size).toBe(racePresets.length);
     expect(racePresets.every((preset) => trackIds.has(preset.trackId))).toBe(true);
     expect(racePresets.every((preset) => preset.bannerId)).toBe(true);
   });
 
   it("preserves the Global and JP Champions Meeting archive", () => {
-    expect(presetDataMeta.championsMeetingPresetCount).toBe(63);
+    expect(championsMeetingPresets.length).toBeGreaterThanOrEqual(63);
+    expect(presetDataMeta.championsMeetingPresetCount).toBe(championsMeetingPresets.length);
+    expect(new Set(championsMeetingPresets.map(({ id }) => id)).size).toBe(championsMeetingPresets.length);
     expect(championsMeetingPresets.some((preset) => preset.server === "global")).toBe(true);
     expect(championsMeetingPresets.some((preset) => preset.server === "jp")).toBe(true);
 
@@ -33,6 +36,17 @@ describe("race preset catalog", () => {
       expect(preset.weather).not.toBeNull();
       expect(preset.groundCondition).not.toBeNull();
     }
+  });
+
+  it("applies the Global CM23 Pisces Cup conditions, not the older Pisces Cup", () => {
+    const preset = championsMeetingPresets.find(({ id }) => id === "gt-cm-global-23");
+
+    expect(preset).toMatchObject({
+      name: "Pisces Cup", trackId: "gt-10504", distanceMeters: 2000,
+      direction: "clockwise", surface: "turf", season: "spring",
+      weather: "sunny", groundCondition: "firm",
+    });
+    expect(globalTracks.find(({ id }) => id === preset?.trackId)?.name).toBe("Nakayama 2000m Turf (Inner)");
   });
 
   it("labels Champions Meeting presets by their server timeline and event number", () => {

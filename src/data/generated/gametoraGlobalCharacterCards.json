@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-07-25T06:31:50.583Z",
+  "generatedAt": "2026-12-21T06:55:57.869Z",
   "importerVersion": "1",
   "server": "global",
   "source": {
     "provider": "gametora.com",
     "charactersPage": "https://gametora.com/umamusume/characters",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
-    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.90d00de6.json",
-    "manifestHash": "90d00de6"
+    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.30dc5de8.json",
+    "manifestHash": "30dc5de8"
   },
-  "count": 93,
-  "characterCount": 62,
+  "count": 120,
+  "characterCount": 76,
   "cards": [
     {
       "cardId": 103301,
@@ -85,18 +85,10 @@
         201102,
         200442,
         201452,
-        201462
+        201462,
+        200512
       ],
-      "evolvedSkills": [
-        {
-          "new": 103301111,
-          "old": 201491
-        },
-        {
-          "new": 103301211,
-          "old": 200631
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101901,
@@ -172,23 +164,93 @@
         201042,
         200702,
         201072,
+        200692,
         202222,
         202322
       ],
-      "evolvedSkills": [
-        {
-          "new": 101901111,
-          "old": 201592
-        },
-        {
-          "new": 101901211,
-          "old": 201681
-        },
-        {
-          "new": 101901221,
-          "old": 201681
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 101902,
+      "characterId": 1019,
+      "characterName": "Agnes Digital",
+      "characterNameJp": "アグネスデジタル",
+      "outfitTitle": "[Fanatic♡Jiangshi]",
+      "variant": "halloween",
+      "rarity": 3,
+      "releaseGlobal": "2026-08-18",
+      "urlName": "101902-agnes-digital",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1019_101902.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1019_101902.png",
+      "aptitudes": [
+        "A",
+        "A",
+        "F",
+        "A",
+        "A",
+        "G",
+        "G",
+        "A",
+        "A",
+        "B"
+      ],
+      "baseStats": [
+        85,
+        91,
+        98,
+        105,
+        71
+      ],
+      "fourStarStats": [
+        95,
+        101,
+        109,
+        117,
+        78
+      ],
+      "fiveStarStats": [
+        104,
+        111,
+        120,
+        129,
+        86
+      ],
+      "statBonuses": [
+        7,
+        7,
+        8,
+        8,
+        0
+      ],
+      "uniqueSkillIds": [
+        110191
+      ],
+      "innateSkillIds": [
+        202272,
+        200462,
+        200702
+      ],
+      "awakeningSkillIds": [
+        201591,
+        200461,
+        201682,
+        202271
+      ],
+      "eventSkillIds": [
+        201672,
+        201062,
+        200512,
+        200062,
+        201042,
+        200702,
+        201072,
+        202302,
+        201032,
+        200692,
+        202222,
+        202322
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103201,
@@ -259,18 +321,10 @@
       ],
       "eventSkillIds": [
         200332,
-        201362
+        201362,
+        201162
       ],
-      "evolvedSkills": [
-        {
-          "new": 103201111,
-          "old": 201151
-        },
-        {
-          "new": 103201211,
-          "old": 200571
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101801,
@@ -340,18 +394,10 @@
         200501
       ],
       "eventSkillIds": [
-        200512
+        200512,
+        200082
       ],
-      "evolvedSkills": [
-        {
-          "new": 101801111,
-          "old": 201371
-        },
-        {
-          "new": 101801211,
-          "old": 200501
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101802,
@@ -422,22 +468,10 @@
       "eventSkillIds": [
         200512,
         200502,
-        200722
+        200722,
+        200082
       ],
-      "evolvedSkills": [
-        {
-          "new": 101802111,
-          "old": 201071
-        },
-        {
-          "new": 101802211,
-          "old": 200341
-        },
-        {
-          "new": 101802221,
-          "old": 200341
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103601,
@@ -511,19 +545,88 @@
         200172,
         200192,
         202181,
+        200642,
         200332,
         202092
       ],
-      "evolvedSkills": [
-        {
-          "new": 103601111,
-          "old": 202101
-        },
-        {
-          "new": 103601211,
-          "old": 201453
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 108701,
+      "characterId": 1087,
+      "characterName": "Aston Machan",
+      "characterNameJp": "アストンマーチャン",
+      "outfitTitle": "[Flare]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-08-25",
+      "urlName": "108701-aston-machan",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1087_108701.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1087_108701.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "A",
+        "B",
+        "G",
+        "G",
+        "A",
+        "A",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        99,
+        73,
+        97,
+        98,
+        83
+      ],
+      "fourStarStats": [
+        110,
+        81,
+        108,
+        109,
+        92
+      ],
+      "fiveStarStats": [
+        121,
+        89,
+        118,
+        120,
+        102
+      ],
+      "statBonuses": [
+        20,
+        0,
+        0,
+        10,
+        0
+      ],
+      "uniqueSkillIds": [
+        100871
+      ],
+      "innateSkillIds": [
+        200162,
+        202042,
+        200532
+      ],
+      "awakeningSkillIds": [
+        200972,
+        200531,
+        201601,
+        202041
+      ],
+      "eventSkillIds": [
+        202042,
+        201522,
+        201052,
+        200682,
+        200962,
+        200712,
+        200722
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 105301,
@@ -594,22 +697,12 @@
       "eventSkillIds": [
         200292,
         200962,
-        200512
+        200512,
+        201002,
+        200702,
+        201611
       ],
-      "evolvedSkills": [
-        {
-          "new": 105301111,
-          "old": 200611
-        },
-        {
-          "new": 105301121,
-          "old": 200611
-        },
-        {
-          "new": 105301211,
-          "old": 202111
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102301,
@@ -682,16 +775,7 @@
         200372,
         200582
       ],
-      "evolvedSkills": [
-        {
-          "new": 102301111,
-          "old": 200561
-        },
-        {
-          "new": 102301211,
-          "old": 200741
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102302,
@@ -761,21 +845,12 @@
       ],
       "eventSkillIds": [
         200052,
+        200372,
         200202,
         201212,
-        200372,
         200582
       ],
-      "evolvedSkills": [
-        {
-          "new": 102302111,
-          "old": 201201
-        },
-        {
-          "new": 102302211,
-          "old": 200511
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 109801,
@@ -849,16 +924,7 @@
         201682,
         202262
       ],
-      "evolvedSkills": [
-        {
-          "new": 109801111,
-          "old": 202261
-        },
-        {
-          "new": 109801211,
-          "old": 202331
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103801,
@@ -928,18 +994,10 @@
       ],
       "eventSkillIds": [
         200811,
+        200572,
         200652
       ],
-      "evolvedSkills": [
-        {
-          "new": 103801111,
-          "old": 201371
-        },
-        {
-          "new": 103801211,
-          "old": 201011
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103802,
@@ -1011,22 +1069,164 @@
         200811,
         200972,
         201372,
+        200572,
         200652
       ],
-      "evolvedSkills": [
-        {
-          "new": 103802111,
-          "old": 201011
-        },
-        {
-          "new": 103802121,
-          "old": 201011
-        },
-        {
-          "new": 103802211,
-          "old": 200651
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 108501,
+      "characterId": 1085,
+      "characterName": "Daiichi Ruby",
+      "characterNameJp": "ダイイチルビー",
+      "outfitTitle": "[Opulent Gem]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-12-14",
+      "urlName": "108501-daiichi-ruby",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1085_108501.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1085_108501.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "A",
+        "A",
+        "C",
+        "G",
+        "E",
+        "B",
+        "A",
+        "A"
+      ],
+      "baseStats": [
+        99,
+        67,
+        108,
+        83,
+        93
+      ],
+      "fourStarStats": [
+        110,
+        75,
+        120,
+        92,
+        103
+      ],
+      "fiveStarStats": [
+        121,
+        82,
+        132,
+        101,
+        114
+      ],
+      "statBonuses": [
+        0,
+        0,
+        20,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        100851
+      ],
+      "innateSkillIds": [
+        202542,
+        200502,
+        202402
+      ],
+      "awakeningSkillIds": [
+        201392,
+        202541,
+        200851,
+        202401
+      ],
+      "eventSkillIds": [
+        201641,
+        202112,
+        200972,
+        201042,
+        200612,
+        201382,
+        200962
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 106501,
+      "characterId": 1065,
+      "characterName": "Daitaku Helios",
+      "characterNameJp": "ダイタクヘリオス",
+      "outfitTitle": "[Fun☆Fun☆Party Night]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-11-05",
+      "urlName": "106501-daitaku-helios",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1065_106501.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1065_106501.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "B",
+        "A",
+        "B",
+        "E",
+        "A",
+        "A",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        100,
+        89,
+        97,
+        87,
+        77
+      ],
+      "fourStarStats": [
+        111,
+        99,
+        108,
+        97,
+        85
+      ],
+      "fiveStarStats": [
+        122,
+        108,
+        119,
+        106,
+        95
+      ],
+      "statBonuses": [
+        15,
+        0,
+        15,
+        0,
+        0
+      ],
+      "uniqueSkillIds": [
+        100651
+      ],
+      "innateSkillIds": [
+        202502,
+        200302,
+        201052
+      ],
+      "awakeningSkillIds": [
+        201032,
+        201051,
+        201651,
+        202501
+      ],
+      "eventSkillIds": [
+        201082,
+        200682,
+        201072,
+        202511,
+        201042,
+        200192,
+        202051
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 100901,
@@ -1097,21 +1297,90 @@
       ],
       "eventSkillIds": [
         201072,
-        201052,
         201902,
         200492,
+        201052,
         200732
       ],
-      "evolvedSkills": [
-        {
-          "new": 100901111,
-          "old": 200721
-        },
-        {
-          "new": 100901211,
-          "old": 200571
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 100902,
+      "characterId": 1009,
+      "characterName": "Daiwa Scarlet",
+      "characterNameJp": "ダイワスカーレット",
+      "outfitTitle": "[Nuit Étoilée de Scarlet]",
+      "variant": "christmas",
+      "rarity": 3,
+      "releaseGlobal": "2026-09-28",
+      "urlName": "100902-daiwa-scarlet",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1009_100902.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1009_100902.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "F",
+        "B",
+        "A",
+        "A",
+        "A",
+        "A",
+        "E",
+        "G"
+      ],
+      "baseStats": [
+        88,
+        82,
+        100,
+        98,
+        82
+      ],
+      "fourStarStats": [
+        98,
+        91,
+        111,
+        109,
+        91
+      ],
+      "fiveStarStats": [
+        108,
+        100,
+        122,
+        120,
+        100
+      ],
+      "statBonuses": [
+        20,
+        0,
+        0,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        110091
+      ],
+      "innateSkillIds": [
+        202462,
+        201282,
+        202012
+      ],
+      "awakeningSkillIds": [
+        201172,
+        201281,
+        201182,
+        202461
+      ],
+      "eventSkillIds": [
+        201072,
+        201902,
+        200492,
+        201052,
+        200352,
+        201252,
+        200202,
+        200732
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103701,
@@ -1184,16 +1453,7 @@
         201402,
         200032
       ],
-      "evolvedSkills": [
-        {
-          "new": 103701111,
-          "old": 200501
-        },
-        {
-          "new": 103701211,
-          "old": 200511
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103702,
@@ -1268,20 +1528,7 @@
         201402,
         200032
       ],
-      "evolvedSkills": [
-        {
-          "new": 103702111,
-          "old": 201151
-        },
-        {
-          "new": 103702121,
-          "old": 201151
-        },
-        {
-          "new": 103702211,
-          "old": 201103
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101401,
@@ -1348,22 +1595,16 @@
         200562,
         201121,
         200722,
-        200561
+        200561,
+        204262,
+        202711
       ],
       "eventSkillIds": [
         201142,
-        200162
+        200162,
+        200582
       ],
-      "evolvedSkills": [
-        {
-          "new": 101401111,
-          "old": 201121
-        },
-        {
-          "new": 101401211,
-          "old": 200561
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101402,
@@ -1435,22 +1676,10 @@
         201142,
         200162,
         200482,
-        200502
+        200502,
+        200582
       ],
-      "evolvedSkills": [
-        {
-          "new": 101402111,
-          "old": 200701
-        },
-        {
-          "new": 101402121,
-          "old": 200701
-        },
-        {
-          "new": 101402211,
-          "old": 200611
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102201,
@@ -1521,6 +1750,7 @@
       "eventSkillIds": [
         201322,
         201702,
+        200462,
         200622,
         200722,
         201342,
@@ -1528,20 +1758,7 @@
         200572,
         201902
       ],
-      "evolvedSkills": [
-        {
-          "new": 102201111,
-          "old": 200581
-        },
-        {
-          "new": 102201121,
-          "old": 200581
-        },
-        {
-          "new": 102201211,
-          "old": 201341
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102202,
@@ -1614,6 +1831,7 @@
         201702,
         201032,
         200582,
+        200462,
         200622,
         200722,
         201342,
@@ -1621,20 +1839,7 @@
         200572,
         201902
       ],
-      "evolvedSkills": [
-        {
-          "new": 102202111,
-          "old": 201051
-        },
-        {
-          "new": 102202211,
-          "old": 201901
-        },
-        {
-          "new": 102202221,
-          "old": 201901
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100501,
@@ -1708,20 +1913,7 @@
         201072,
         200572
       ],
-      "evolvedSkills": [
-        {
-          "new": 100501111,
-          "old": 201071
-        },
-        {
-          "new": 100501211,
-          "old": 200571
-        },
-        {
-          "new": 100501221,
-          "old": 200571
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100502,
@@ -1791,25 +1983,12 @@
       ],
       "eventSkillIds": [
         201372,
-        200012,
-        201072,
         200582,
-        200572
+        201072,
+        200572,
+        200012
       ],
-      "evolvedSkills": [
-        {
-          "new": 100502111,
-          "old": 200772
-        },
-        {
-          "new": 100502121,
-          "old": 200772
-        },
-        {
-          "new": 100502211,
-          "old": 200581
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104001,
@@ -1878,22 +2057,10 @@
         200601
       ],
       "eventSkillIds": [
-        201072
+        201072,
+        200702
       ],
-      "evolvedSkills": [
-        {
-          "new": 104001111,
-          "old": 200691
-        },
-        {
-          "new": 104001211,
-          "old": 200601
-        },
-        {
-          "new": 104001221,
-          "old": 200601
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104002,
@@ -1964,18 +2131,10 @@
       "eventSkillIds": [
         201072,
         201412,
-        200602
+        200602,
+        200702
       ],
-      "evolvedSkills": [
-        {
-          "new": 104002111,
-          "old": 201091
-        },
-        {
-          "new": 104002211,
-          "old": 201691
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100701,
@@ -2047,18 +2206,10 @@
       "eventSkillIds": [
         200052,
         200142,
+        201212,
         200433
       ],
-      "evolvedSkills": [
-        {
-          "new": 100701111,
-          "old": 201471
-        },
-        {
-          "new": 100701211,
-          "old": 201481
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100702,
@@ -2129,23 +2280,12 @@
       "eventSkillIds": [
         200052,
         200142,
+        201702,
         200182,
+        201212,
         200433
       ],
-      "evolvedSkills": [
-        {
-          "new": 100702111,
-          "old": 200751
-        },
-        {
-          "new": 100702211,
-          "old": 202101
-        },
-        {
-          "new": 100702221,
-          "old": 202101
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101101,
@@ -2218,18 +2358,10 @@
         200282,
         201412,
         201692,
-        200722
+        200722,
+        200801
       ],
-      "evolvedSkills": [
-        {
-          "new": 101101111,
-          "old": 201151
-        },
-        {
-          "new": 101101211,
-          "old": 200601
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101102,
@@ -2301,19 +2433,11 @@
         200282,
         201412,
         201692,
+        200722,
         201442,
-        200722
+        200801
       ],
-      "evolvedSkills": [
-        {
-          "new": 101102111,
-          "old": 200741
-        },
-        {
-          "new": 101102211,
-          "old": 201421
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105201,
@@ -2383,18 +2507,10 @@
         200471
       ],
       "eventSkillIds": [
+        201002,
         200302
       ],
-      "evolvedSkills": [
-        {
-          "new": 105201111,
-          "old": 200441
-        },
-        {
-          "new": 105201211,
-          "old": 200471
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105202,
@@ -2465,22 +2581,10 @@
       "eventSkillIds": [
         201402,
         200472,
+        201002,
         200302
       ],
-      "evolvedSkills": [
-        {
-          "new": 105202111,
-          "old": 200451
-        },
-        {
-          "new": 105202121,
-          "old": 200451
-        },
-        {
-          "new": 105202211,
-          "old": 201401
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102801,
@@ -2550,22 +2654,10 @@
       ],
       "eventSkillIds": [
         200562,
-        200992
+        200992,
+        200142
       ],
-      "evolvedSkills": [
-        {
-          "new": 102801111,
-          "old": 201001
-        },
-        {
-          "new": 102801211,
-          "old": 201351
-        },
-        {
-          "new": 102801221,
-          "old": 201351
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101201,
@@ -2635,22 +2727,85 @@
       ],
       "eventSkillIds": [
         200512,
-        200732
+        200732,
+        201502
       ],
-      "evolvedSkills": [
-        {
-          "new": 101201111,
-          "old": 200731
-        },
-        {
-          "new": 101201121,
-          "old": 200731
-        },
-        {
-          "new": 101201211,
-          "old": 200631
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 109901,
+      "characterId": 1099,
+      "characterName": "Hokko Tarumae",
+      "characterNameJp": "ホッコータルマエ",
+      "outfitTitle": "[Starry Lightship]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-10-24",
+      "urlName": "109901-hokko-tarumae",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1099_109901.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1099_109901.png",
+      "aptitudes": [
+        "G",
+        "A",
+        "F",
+        "A",
+        "A",
+        "E",
+        "B",
+        "A",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        95,
+        95,
+        78,
+        85,
+        97
+      ],
+      "fourStarStats": [
+        105,
+        106,
+        87,
+        94,
+        108
+      ],
+      "fiveStarStats": [
+        111,
+        118,
+        97,
+        105,
+        119
+      ],
+      "statBonuses": [
+        10,
+        10,
+        0,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        100991
+      ],
+      "innateSkillIds": [
+        202202,
+        201672,
+        200562
+      ],
+      "awakeningSkillIds": [
+        201332,
+        200561,
+        200861,
+        201671
+      ],
+      "eventSkillIds": [
+        202312,
+        201581,
+        201682,
+        202282,
+        202262
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103401,
@@ -2724,22 +2879,89 @@
         201611,
         202102,
         201702,
-        202092
+        202092,
+        202002
       ],
-      "evolvedSkills": [
-        {
-          "new": 103401111,
-          "old": 201612
-        },
-        {
-          "new": 103401211,
-          "old": 202001
-        },
-        {
-          "new": 103401221,
-          "old": 202001
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 103402,
+      "characterId": 1034,
+      "characterName": "Inari One",
+      "characterNameJp": "イナリワン",
+      "outfitTitle": "[Golden Dream]",
+      "variant": "fall_festival",
+      "rarity": 3,
+      "releaseGlobal": "2026-09-07",
+      "urlName": "103402-inari-one",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1034_103402.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1034_103402.png",
+      "aptitudes": [
+        "A",
+        "A",
+        "F",
+        "B",
+        "A",
+        "A",
+        "G",
+        "B",
+        "B",
+        "A"
+      ],
+      "baseStats": [
+        95,
+        88,
+        98,
+        78,
+        91
+      ],
+      "fourStarStats": [
+        106,
+        98,
+        109,
+        87,
+        100
+      ],
+      "fiveStarStats": [
+        117,
+        108,
+        120,
+        95,
+        110
+      ],
+      "statBonuses": [
+        14,
+        0,
+        8,
+        0,
+        8
+      ],
+      "uniqueSkillIds": [
+        110341
+      ],
+      "innateSkillIds": [
+        200952,
+        200752,
+        200642
+      ],
+      "awakeningSkillIds": [
+        201472,
+        200751,
+        202322,
+        200641
+      ],
+      "eventSkillIds": [
+        200462,
+        201682,
+        201611,
+        202102,
+        201702,
+        202092,
+        200192,
+        201482,
+        202002
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103101,
@@ -2811,18 +3033,89 @@
         201661,
         201262,
         200532,
-        201242
+        201242,
+        201252,
+        200542
       ],
-      "evolvedSkills": [
-        {
-          "new": 103101111,
-          "old": 201281
-        },
-        {
-          "new": 103101211,
-          "old": 202131
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 103102,
+      "characterId": 1031,
+      "characterName": "Ines Fujin",
+      "characterNameJp": "アイネスフウジン",
+      "outfitTitle": "[Melt Your Heart]",
+      "variant": "valentine",
+      "rarity": 3,
+      "releaseGlobal": "2026-11-09",
+      "urlName": "103102-ines-fujin",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1031_103102.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1031_103102.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "A",
+        "A",
+        "C",
+        "A",
+        "C",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        102,
+        95,
+        72,
+        85,
+        96
+      ],
+      "fourStarStats": [
+        114,
+        106,
+        80,
+        95,
+        105
+      ],
+      "fiveStarStats": [
+        125,
+        116,
+        88,
+        104,
+        117
+      ],
+      "statBonuses": [
+        14,
+        0,
+        0,
+        8,
+        8
+      ],
+      "uniqueSkillIds": [
+        110311
+      ],
+      "innateSkillIds": [
+        201601,
+        200432,
+        201252
+      ],
+      "awakeningSkillIds": [
+        201522,
+        200431,
+        201082,
+        201253
+      ],
+      "eventSkillIds": [
+        201661,
+        201262,
+        200532,
+        201242,
+        202462,
+        201571,
+        201252,
+        200542
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103901,
@@ -2893,18 +3186,10 @@
       "eventSkillIds": [
         200582,
         200512,
-        200612
+        200612,
+        201581
       ],
-      "evolvedSkills": [
-        {
-          "new": 103901111,
-          "old": 200491
-        },
-        {
-          "new": 103901211,
-          "old": 200611
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106101,
@@ -2975,18 +3260,10 @@
       ],
       "eventSkillIds": [
         200612,
-        201432
+        201432,
+        200512
       ],
-      "evolvedSkills": [
-        {
-          "new": 106101111,
-          "old": 200671
-        },
-        {
-          "new": 106101211,
-          "old": 201431
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106102,
@@ -3058,18 +3335,10 @@
         200612,
         201432,
         202112,
-        201072
+        201072,
+        200512
       ],
-      "evolvedSkills": [
-        {
-          "new": 106102111,
-          "old": 200611
-        },
-        {
-          "new": 106102211,
-          "old": 200174
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106801,
@@ -3144,22 +3413,90 @@
         201142,
         201192,
         202462,
+        201282,
         200452
       ],
-      "evolvedSkills": [
-        {
-          "new": 106801111,
-          "old": 200531
-        },
-        {
-          "new": 106801211,
-          "old": 201173
-        },
-        {
-          "new": 106801221,
-          "old": 201173
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 106802,
+      "characterId": 1068,
+      "characterName": "Kitasan Black",
+      "characterNameJp": "キタサンブラック",
+      "outfitTitle": "[Crane's Ambition]",
+      "variant": "new_year",
+      "rarity": 3,
+      "releaseGlobal": "2026-10-20",
+      "urlName": "106802-kitasan-black",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1068_106802.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1068_106802.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "E",
+        "C",
+        "A",
+        "A",
+        "A",
+        "B",
+        "C",
+        "G"
+      ],
+      "baseStats": [
+        99,
+        85,
+        88,
+        82,
+        96
+      ],
+      "fourStarStats": [
+        111,
+        94,
+        98,
+        91,
+        106
+      ],
+      "fiveStarStats": [
+        122,
+        104,
+        108,
+        100,
+        116
+      ],
+      "statBonuses": [
+        10,
+        0,
+        10,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        110681
+      ],
+      "innateSkillIds": [
+        201262,
+        200532,
+        200542
+      ],
+      "awakeningSkillIds": [
+        200712,
+        200541,
+        201601,
+        200531
+      ],
+      "eventSkillIds": [
+        200332,
+        200352,
+        200172,
+        201142,
+        201272,
+        201102,
+        201192,
+        202462,
+        201282,
+        200452
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 102501,
@@ -3230,18 +3567,10 @@
       "eventSkillIds": [
         200602,
         201172,
-        201182
+        201182,
+        200612
       ],
-      "evolvedSkills": [
-        {
-          "new": 102501111,
-          "old": 201421
-        },
-        {
-          "new": 102501211,
-          "old": 201221
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100401,
@@ -3311,22 +3640,10 @@
       ],
       "eventSkillIds": [
         200982,
-        200742
+        200742,
+        200682
       ],
-      "evolvedSkills": [
-        {
-          "new": 100401111,
-          "old": 201051
-        },
-        {
-          "new": 100401211,
-          "old": 201061
-        },
-        {
-          "new": 100401221,
-          "old": 201061
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100402,
@@ -3397,22 +3714,10 @@
       "eventSkillIds": [
         200982,
         200742,
-        200542
+        200542,
+        200682
       ],
-      "evolvedSkills": [
-        {
-          "new": 100402111,
-          "old": 201281
-        },
-        {
-          "new": 100402121,
-          "old": 201281
-        },
-        {
-          "new": 100402211,
-          "old": 200681
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105601,
@@ -3483,18 +3788,10 @@
       ],
       "eventSkillIds": [
         200851,
-        200602
+        200602,
+        200752
       ],
-      "evolvedSkills": [
-        {
-          "new": 105601111,
-          "old": 201231
-        },
-        {
-          "new": 105601211,
-          "old": 201561
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105602,
@@ -3564,23 +3861,11 @@
       ],
       "eventSkillIds": [
         200851,
+        200602,
         201562,
-        200602
+        200752
       ],
-      "evolvedSkills": [
-        {
-          "new": 105602111,
-          "old": 201211
-        },
-        {
-          "new": 105602121,
-          "old": 201211
-        },
-        {
-          "new": 105602211,
-          "old": 200751
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106201,
@@ -3653,19 +3938,11 @@
         200472,
         201042,
         200752,
+        200742,
         200702,
         201702
       ],
-      "evolvedSkills": [
-        {
-          "new": 106201111,
-          "old": 200481
-        },
-        {
-          "new": 106201211,
-          "old": 201211
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102401,
@@ -3739,18 +4016,10 @@
         200552,
         201902,
         200602,
-        200642
+        200642,
+        200592
       ],
-      "evolvedSkills": [
-        {
-          "new": 102401111,
-          "old": 200381
-        },
-        {
-          "new": 102401211,
-          "old": 200491
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102402,
@@ -3820,23 +4089,15 @@
       ],
       "eventSkillIds": [
         200362,
-        200472,
-        200372,
         200552,
         201902,
         200602,
-        200642
+        200642,
+        200472,
+        200372,
+        200592
       ],
-      "evolvedSkills": [
-        {
-          "new": 102402111,
-          "old": 201161
-        },
-        {
-          "new": 102402211,
-          "old": 200351
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105801,
@@ -3906,19 +4167,87 @@
       ],
       "eventSkillIds": [
         201362,
+        200732,
         200582,
         200722
       ],
-      "evolvedSkills": [
-        {
-          "new": 105801111,
-          "old": 200581
-        },
-        {
-          "new": 105801211,
-          "old": 200471
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 105802,
+      "characterId": 1058,
+      "characterName": "Meisho Doto",
+      "characterNameJp": "メイショウドトウ",
+      "outfitTitle": "[Dot-o'-Lantern]",
+      "variant": "halloween",
+      "rarity": 3,
+      "releaseGlobal": "2026-08-18",
+      "urlName": "105802-meisho-doto",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1058_105802.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1058_105802.png",
+      "aptitudes": [
+        "A",
+        "E",
+        "G",
+        "F",
+        "A",
+        "A",
+        "F",
+        "A",
+        "B",
+        "E"
+      ],
+      "baseStats": [
+        89,
+        89,
+        75,
+        103,
+        94
+      ],
+      "fourStarStats": [
+        99,
+        99,
+        83,
+        115,
+        104
+      ],
+      "fiveStarStats": [
+        109,
+        109,
+        92,
+        126,
+        114
+      ],
+      "statBonuses": [
+        0,
+        0,
+        15,
+        0,
+        15
+      ],
+      "uniqueSkillIds": [
+        110581
+      ],
+      "innateSkillIds": [
+        200352,
+        201902,
+        201102
+      ],
+      "awakeningSkillIds": [
+        202372,
+        201901,
+        200012,
+        200351
+      ],
+      "eventSkillIds": [
+        201362,
+        201702,
+        201112,
+        200732,
+        200582,
+        200722
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 107101,
@@ -3995,16 +4324,7 @@
         200462,
         200352
       ],
-      "evolvedSkills": [
-        {
-          "new": 107101111,
-          "old": 200571
-        },
-        {
-          "new": 107101211,
-          "old": 201701
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 107401,
@@ -4074,6 +4394,7 @@
       ],
       "eventSkillIds": [
         200162,
+        200062,
         200752,
         200732,
         200142,
@@ -4081,16 +4402,7 @@
         201202,
         201232
       ],
-      "evolvedSkills": [
-        {
-          "new": 107401111,
-          "old": 200471
-        },
-        {
-          "new": 107401211,
-          "old": 202071
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105901,
@@ -4160,23 +4472,11 @@
       ],
       "eventSkillIds": [
         200192,
+        201542,
         201072,
         201702
       ],
-      "evolvedSkills": [
-        {
-          "new": 105901111,
-          "old": 201441
-        },
-        {
-          "new": 105901121,
-          "old": 201441
-        },
-        {
-          "new": 105901211,
-          "old": 200064
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105902,
@@ -4248,23 +4548,11 @@
         200192,
         200702,
         202172,
+        201542,
         201072,
         201702
       ],
-      "evolvedSkills": [
-        {
-          "new": 105902111,
-          "old": 202121
-        },
-        {
-          "new": 105902121,
-          "old": 202121
-        },
-        {
-          "new": 105902211,
-          "old": 202081
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101301,
@@ -4330,21 +4618,15 @@
         201182,
         201191,
         201352,
-        200561
+        200561,
+        204262,
+        202481
       ],
       "eventSkillIds": [
-        200532
+        200532,
+        201352
       ],
-      "evolvedSkills": [
-        {
-          "new": 101301111,
-          "old": 201191
-        },
-        {
-          "new": 101301211,
-          "old": 200561
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101302,
@@ -4415,18 +4697,10 @@
       "eventSkillIds": [
         200532,
         200482,
-        200452
+        200452,
+        201352
       ],
-      "evolvedSkills": [
-        {
-          "new": 101302111,
-          "old": 200741
-        },
-        {
-          "new": 101302211,
-          "old": 200361
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101303,
@@ -4497,18 +4771,10 @@
       "eventSkillIds": [
         200532,
         201661,
-        200182
+        200182,
+        201352
       ],
-      "evolvedSkills": [
-        {
-          "new": 101303111,
-          "old": 202011
-        },
-        {
-          "new": 101303211,
-          "old": 202191
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106401,
@@ -4581,20 +4847,7 @@
         201631,
         202051
       ],
-      "evolvedSkills": [
-        {
-          "new": 106401111,
-          "old": 201662
-        },
-        {
-          "new": 106401211,
-          "old": 201191
-        },
-        {
-          "new": 106401221,
-          "old": 201191
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102701,
@@ -4665,18 +4918,85 @@
       ],
       "eventSkillIds": [
         200162,
-        200602
+        200602,
+        200282
       ],
-      "evolvedSkills": [
-        {
-          "new": 102701111,
-          "old": 200721
-        },
-        {
-          "new": 102701211,
-          "old": 200611
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 102702,
+      "characterId": 1027,
+      "characterName": "Mejiro Ryan",
+      "characterNameJp": "メジロライアン",
+      "outfitTitle": "[Marguerite Latte]",
+      "variant": "valentine",
+      "rarity": 3,
+      "releaseGlobal": "2026-11-09",
+      "urlName": "102702-mejiro-ryan",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1027_102702.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1027_102702.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "E",
+        "C",
+        "A",
+        "B",
+        "F",
+        "A",
+        "A",
+        "F"
+      ],
+      "baseStats": [
+        102,
+        74,
+        100,
+        90,
+        84
+      ],
+      "fourStarStats": [
+        113,
+        82,
+        111,
+        101,
+        93
+      ],
+      "fiveStarStats": [
+        125,
+        91,
+        122,
+        111,
+        101
+      ],
+      "statBonuses": [
+        20,
+        0,
+        0,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        110271
+      ],
+      "innateSkillIds": [
+        202172,
+        201342,
+        200292
+      ],
+      "awakeningSkillIds": [
+        201112,
+        201341,
+        201322,
+        202171
+      ],
+      "eventSkillIds": [
+        200162,
+        200602,
+        200722,
+        201702,
+        200282
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 102601,
@@ -4742,23 +5062,16 @@
         201242,
         200531,
         201252,
-        200711
+        200711,
+        204262,
+        202391
       ],
       "eventSkillIds": [
         200162,
         200552,
         200372
       ],
-      "evolvedSkills": [
-        {
-          "new": 102601111,
-          "old": 200531
-        },
-        {
-          "new": 102601211,
-          "old": 200711
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102602,
@@ -4833,20 +5146,158 @@
         200552,
         200372
       ],
-      "evolvedSkills": [
-        {
-          "new": 102602111,
-          "old": 200541
-        },
-        {
-          "new": 102602121,
-          "old": 200541
-        },
-        {
-          "new": 102602211,
-          "old": 200431
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 105701,
+      "characterId": 1057,
+      "characterName": "Mr. C.B.",
+      "characterNameJp": "ミスターシービー",
+      "outfitTitle": "[Clear Bliss]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-12-01",
+      "urlName": "105701-mr-cb",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1057_105701.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1057_105701.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "B",
+        "A",
+        "A",
+        "G",
+        "E",
+        "A",
+        "A"
+      ],
+      "baseStats": [
+        101,
+        86,
+        92,
+        83,
+        88
+      ],
+      "fourStarStats": [
+        112,
+        95,
+        103,
+        92,
+        98
+      ],
+      "fiveStarStats": [
+        123,
+        105,
+        113,
+        102,
+        107
+      ],
+      "statBonuses": [
+        10,
+        10,
+        0,
+        0,
+        10
+      ],
+      "uniqueSkillIds": [
+        100571
+      ],
+      "innateSkillIds": [
+        201142,
+        202522,
+        200642
+      ],
+      "awakeningSkillIds": [
+        200232,
+        202521,
+        201591,
+        200641
+      ],
+      "eventSkillIds": [
+        201611,
+        201482,
+        202382,
+        200462,
+        201462
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 104901,
+      "characterId": 1049,
+      "characterName": "Nakayama Festa",
+      "characterNameJp": "ナカヤマフェスタ",
+      "outfitTitle": "[Desperate Measures]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-09-15",
+      "urlName": "104901-nakayama-festa",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1049_104901.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1049_104901.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "C",
+        "A",
+        "B",
+        "G",
+        "A",
+        "A",
+        "D"
+      ],
+      "baseStats": [
+        97,
+        92,
+        99,
+        75,
+        87
+      ],
+      "fourStarStats": [
+        108,
+        102,
+        110,
+        84,
+        96
+      ],
+      "fiveStarStats": [
+        119,
+        113,
+        121,
+        92,
+        105
+      ],
+      "statBonuses": [
+        10,
+        10,
+        10,
+        0,
+        0
+      ],
+      "uniqueSkillIds": [
+        100491
+      ],
+      "innateSkillIds": [
+        202442,
+        202032,
+        201702
+      ],
+      "awakeningSkillIds": [
+        201382,
+        202031,
+        201102,
+        202441,
+        204262,
+        202651
+      ],
+      "eventSkillIds": [
+        200302,
+        200492,
+        201692,
+        200602
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 101601,
@@ -4915,18 +5366,90 @@
         200511
       ],
       "eventSkillIds": [
-        201202
+        201202,
+        201352,
+        200492,
+        200612,
+        200362
       ],
-      "evolvedSkills": [
-        {
-          "new": 101601111,
-          "old": 200361
-        },
-        {
-          "new": 101601211,
-          "old": 200511
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 101602,
+      "characterId": 1016,
+      "characterName": "Narita Brian",
+      "characterNameJp": "ナリタブライアン",
+      "outfitTitle": "[Ravenous Wolf]",
+      "variant": "blaze",
+      "rarity": 3,
+      "releaseGlobal": "2026-10-14",
+      "urlName": "101602-narita-brian",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1016_101602.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1016_101602.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "F",
+        "B",
+        "A",
+        "A",
+        "G",
+        "A",
+        "A",
+        "D"
+      ],
+      "baseStats": [
+        93,
+        98,
+        82,
+        97,
+        80
+      ],
+      "fourStarStats": [
+        103,
+        109,
+        92,
+        108,
+        88
+      ],
+      "fiveStarStats": [
+        113,
+        120,
+        101,
+        118,
+        98
+      ],
+      "statBonuses": [
+        10,
+        10,
+        0,
+        10,
+        0
+      ],
+      "uniqueSkillIds": [
+        110161
+      ],
+      "innateSkillIds": [
+        200172,
+        202472,
+        202482
+      ],
+      "awakeningSkillIds": [
+        200742,
+        202471,
+        202192,
+        202481
+      ],
+      "eventSkillIds": [
+        201202,
+        200562,
+        202012,
+        201352,
+        200492,
+        200612,
+        200362
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 105001,
@@ -4996,18 +5519,87 @@
       ],
       "eventSkillIds": [
         200622,
-        202022
+        202022,
+        201102
       ],
-      "evolvedSkills": [
-        {
-          "new": 105001111,
-          "old": 200621
-        },
-        {
-          "new": 105001211,
-          "old": 200641
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 105002,
+      "characterId": 1050,
+      "characterName": "Narita Taishin",
+      "characterNameJp": "ナリタタイシン",
+      "outfitTitle": "[Difference Engineer]",
+      "variant": "steampunk",
+      "rarity": 3,
+      "releaseGlobal": "2026-07-27",
+      "urlName": "105002-narita-taishin",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1050_105002.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1050_105002.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "F",
+        "D",
+        "A",
+        "A",
+        "G",
+        "F",
+        "B",
+        "A"
+      ],
+      "baseStats": [
+        90,
+        84,
+        93,
+        82,
+        101
+      ],
+      "fourStarStats": [
+        100,
+        94,
+        103,
+        91,
+        112
+      ],
+      "fiveStarStats": [
+        110,
+        103,
+        113,
+        100,
+        124
+      ],
+      "statBonuses": [
+        0,
+        8,
+        0,
+        8,
+        14
+      ],
+      "uniqueSkillIds": [
+        110501
+      ],
+      "innateSkillIds": [
+        200492,
+        202382,
+        202082
+      ],
+      "awakeningSkillIds": [
+        201552,
+        202381,
+        201452,
+        202081
+      ],
+      "eventSkillIds": [
+        200622,
+        202022,
+        201182,
+        201212,
+        201112,
+        202102,
+        201102
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 106001,
@@ -5078,18 +5670,10 @@
       ],
       "eventSkillIds": [
         201432,
-        200512
+        200512,
+        200142
       ],
-      "evolvedSkills": [
-        {
-          "new": 106001111,
-          "old": 201161
-        },
-        {
-          "new": 106001211,
-          "old": 201441
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106002,
@@ -5159,20 +5743,12 @@
       ],
       "eventSkillIds": [
         201432,
+        200512,
         201402,
         202122,
-        200512
+        200142
       ],
-      "evolvedSkills": [
-        {
-          "new": 106002111,
-          "old": 201151
-        },
-        {
-          "new": 106002211,
-          "old": 200491
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 105101,
@@ -5242,26 +5818,14 @@
       ],
       "eventSkillIds": [
         200152,
-        200332,
         200702,
         201052,
+        200332,
+        201322,
         200732,
         201902
       ],
-      "evolvedSkills": [
-        {
-          "new": 105101111,
-          "old": 200361
-        },
-        {
-          "new": 105101121,
-          "old": 200361
-        },
-        {
-          "new": 105101211,
-          "old": 201341
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100601,
@@ -5331,22 +5895,10 @@
       ],
       "eventSkillIds": [
         200042,
-        201352
+        201352,
+        201132
       ],
-      "evolvedSkills": [
-        {
-          "new": 100601111,
-          "old": 201351
-        },
-        {
-          "new": 100601121,
-          "old": 201351
-        },
-        {
-          "new": 100601211,
-          "old": 200341
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100602,
@@ -5417,18 +5969,10 @@
       "eventSkillIds": [
         200042,
         201352,
-        200202
+        200202,
+        201132
       ],
-      "evolvedSkills": [
-        {
-          "new": 100602111,
-          "old": 201351
-        },
-        {
-          "new": 100602211,
-          "old": 200751
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103001,
@@ -5500,16 +6044,7 @@
         200152,
         200062
       ],
-      "evolvedSkills": [
-        {
-          "new": 103001111,
-          "old": 201341
-        },
-        {
-          "new": 103001211,
-          "old": 200741
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 103002,
@@ -5579,20 +6114,11 @@
       ],
       "eventSkillIds": [
         200152,
+        200062,
         200742,
-        200801,
-        200062
+        200801
       ],
-      "evolvedSkills": [
-        {
-          "new": 103002111,
-          "old": 200561
-        },
-        {
-          "new": 103002211,
-          "old": 200772
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104101,
@@ -5666,16 +6192,7 @@
         201282,
         202042
       ],
-      "evolvedSkills": [
-        {
-          "new": 104101111,
-          "old": 200651
-        },
-        {
-          "new": 104101211,
-          "old": 200981
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106901,
@@ -5745,24 +6262,14 @@
       ],
       "eventSkillIds": [
         201532,
+        201052,
+        201062,
         200722,
+        201702,
         201902,
         202012
       ],
-      "evolvedSkills": [
-        {
-          "new": 106901111,
-          "old": 200581
-        },
-        {
-          "new": 106901121,
-          "old": 200581
-        },
-        {
-          "new": 106901211,
-          "old": 200174
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 106701,
@@ -5833,22 +6340,163 @@
       "eventSkillIds": [
         200362,
         200742,
-        200192
+        200192,
+        201172
       ],
-      "evolvedSkills": [
-        {
-          "new": 106701111,
-          "old": 201691
-        },
-        {
-          "new": 106701121,
-          "old": 201691
-        },
-        {
-          "new": 106701211,
-          "old": 200014
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 106702,
+      "characterId": 1067,
+      "characterName": "Satono Diamond",
+      "characterNameJp": "サトノダイヤモンド",
+      "outfitTitle": "[Jade's Prosperity]",
+      "variant": "new_year",
+      "rarity": 3,
+      "releaseGlobal": "2026-10-20",
+      "urlName": "106702-satono-diamond",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1067_106702.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1067_106702.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "C",
+        "A",
+        "A",
+        "G",
+        "B",
+        "A",
+        "D"
+      ],
+      "baseStats": [
+        88,
+        95,
+        82,
+        92,
+        93
+      ],
+      "fourStarStats": [
+        98,
+        106,
+        91,
+        102,
+        103
+      ],
+      "fiveStarStats": [
+        102,
+        118,
+        102,
+        113,
+        115
+      ],
+      "statBonuses": [
+        15,
+        15,
+        0,
+        0,
+        0
+      ],
+      "uniqueSkillIds": [
+        110671
+      ],
+      "innateSkillIds": [
+        202422,
+        201222,
+        202122
+      ],
+      "awakeningSkillIds": [
+        201382,
+        202421,
+        202452,
+        201221
+      ],
+      "eventSkillIds": [
+        200362,
+        200742,
+        200192,
+        201692,
+        200172,
+        201172
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 104201,
+      "characterId": 1042,
+      "characterName": "Seeking the Pearl",
+      "characterNameJp": "シーキングザパール",
+      "outfitTitle": "[Rocket☆Star]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-08-12",
+      "urlName": "104201-seeking-the-pearl",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1042_104201.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1042_104201.png",
+      "aptitudes": [
+        "A",
+        "F",
+        "A",
+        "A",
+        "E",
+        "G",
+        "C",
+        "A",
+        "A",
+        "B"
+      ],
+      "baseStats": [
+        99,
+        65,
+        104,
+        93,
+        89
+      ],
+      "fourStarStats": [
+        110,
+        72,
+        115,
+        104,
+        99
+      ],
+      "fiveStarStats": [
+        121,
+        79,
+        127,
+        114,
+        109
+      ],
+      "statBonuses": [
+        10,
+        0,
+        0,
+        0,
+        20
+      ],
+      "uniqueSkillIds": [
+        100421
+      ],
+      "innateSkillIds": [
+        200152,
+        200962,
+        201072
+      ],
+      "awakeningSkillIds": [
+        202042,
+        200963,
+        201902,
+        201071
+      ],
+      "eventSkillIds": [
+        201591,
+        201112,
+        200722,
+        202102,
+        201032,
+        201042,
+        200022
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 102001,
@@ -5919,27 +6567,15 @@
       "eventSkillIds": [
         200891,
         200742,
+        200542,
         201242,
         201621,
         201581,
         200732,
         200911,
-        200542
+        201272
       ],
-      "evolvedSkills": [
-        {
-          "new": 102001111,
-          "old": 201191
-        },
-        {
-          "new": 102001121,
-          "old": 201191
-        },
-        {
-          "new": 102001211,
-          "old": 200541
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102002,
@@ -6010,28 +6646,90 @@
       "eventSkillIds": [
         200891,
         200742,
+        200542,
         201242,
         201621,
         201581,
         200732,
         200911,
         200012,
-        200542
+        201272
       ],
-      "evolvedSkills": [
-        {
-          "new": 102002111,
-          "old": 200541
-        },
-        {
-          "new": 102002121,
-          "old": 200541
-        },
-        {
-          "new": 102002211,
-          "old": 201271
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 104301,
+      "characterId": 1043,
+      "characterName": "Shinko Windy",
+      "characterNameJp": "シンコウウインディ",
+      "outfitTitle": "[Wicked Punk]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-11-21",
+      "urlName": "104301-shinko-windy",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1043_104301.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1043_104301.png",
+      "aptitudes": [
+        "F",
+        "A",
+        "C",
+        "A",
+        "B",
+        "G",
+        "G",
+        "A",
+        "B",
+        "F"
+      ],
+      "baseStats": [
+        99,
+        76,
+        107,
+        81,
+        87
+      ],
+      "fourStarStats": [
+        110,
+        85,
+        119,
+        90,
+        96
+      ],
+      "fiveStarStats": [
+        121,
+        93,
+        131,
+        98,
+        107
+      ],
+      "statBonuses": [
+        10,
+        0,
+        10,
+        10,
+        0
+      ],
+      "uniqueSkillIds": [
+        100431
+      ],
+      "innateSkillIds": [
+        202343,
+        200162,
+        202282
+      ],
+      "awakeningSkillIds": [
+        201052,
+        202281,
+        201072,
+        202341
+      ],
+      "eventSkillIds": [
+        202472,
+        201672,
+        201682,
+        201581
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 100201,
@@ -6097,23 +6795,16 @@
         200022,
         200431,
         200542,
-        200551
+        200551,
+        204262,
+        200024
       ],
       "eventSkillIds": [
         200022,
         202051,
         200532
       ],
-      "evolvedSkills": [
-        {
-          "new": 100201111,
-          "old": 200431
-        },
-        {
-          "new": 100201211,
-          "old": 200551
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104601,
@@ -6184,23 +6875,11 @@
       "eventSkillIds": [
         201272,
         201672,
+        200542,
         202202,
         202262
       ],
-      "evolvedSkills": [
-        {
-          "new": 104601111,
-          "old": 200451
-        },
-        {
-          "new": 104601121,
-          "old": 200451
-        },
-        {
-          "new": 104601211,
-          "old": 201671
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104602,
@@ -6270,26 +6949,14 @@
       ],
       "eventSkillIds": [
         201272,
+        201672,
         202282,
         200452,
-        201672,
+        200542,
         202202,
         202262
       ],
-      "evolvedSkills": [
-        {
-          "new": 104602111,
-          "old": 201671
-        },
-        {
-          "new": 104602121,
-          "old": 201671
-        },
-        {
-          "new": 104602211,
-          "old": 202311
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100101,
@@ -6361,27 +7028,15 @@
       ],
       "eventSkillIds": [
         200472,
+        200562,
+        200602,
         200512,
         200332,
         200032,
         200042,
-        200562,
-        200602
+        200132
       ],
-      "evolvedSkills": [
-        {
-          "new": 100101111,
-          "old": 201351
-        },
-        {
-          "new": 100101211,
-          "old": 200511
-        },
-        {
-          "new": 100101311,
-          "old": 204111
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100102,
@@ -6451,24 +7106,16 @@
       ],
       "eventSkillIds": [
         200472,
+        200562,
+        200602,
         200512,
         200332,
         200032,
         200042,
         201402,
-        200562,
-        200602
+        200132
       ],
-      "evolvedSkills": [
-        {
-          "new": 100102111,
-          "old": 200591
-        },
-        {
-          "new": 100102211,
-          "old": 200461
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100103,
@@ -6538,24 +7185,16 @@
       ],
       "eventSkillIds": [
         200472,
+        200562,
+        200602,
         200512,
         200332,
         200032,
         200042,
         200202,
-        200562,
-        200602
+        200132
       ],
-      "evolvedSkills": [
-        {
-          "new": 100103111,
-          "old": 201211
-        },
-        {
-          "new": 100103211,
-          "old": 202061
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104501,
@@ -6626,19 +7265,11 @@
       ],
       "eventSkillIds": [
         200352,
-        "201352",
-        200582
+        201352,
+        200582,
+        200762
       ],
-      "evolvedSkills": [
-        {
-          "new": 104501111,
-          "old": 201371
-        },
-        {
-          "new": 104501211,
-          "old": 200351
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104502,
@@ -6708,21 +7339,13 @@
       ],
       "eventSkillIds": [
         200352,
-        "201352",
+        201352,
+        200582,
         201432,
         200732,
-        200582
+        200762
       ],
-      "evolvedSkills": [
-        {
-          "new": 104502111,
-          "old": 200331
-        },
-        {
-          "new": 104502211,
-          "old": 201161
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104401,
@@ -6794,22 +7417,86 @@
         201651,
         201462,
         202141,
-        202161
+        202161,
+        200492
       ],
-      "evolvedSkills": [
-        {
-          "new": 104401111,
-          "old": 201481
-        },
-        {
-          "new": 104401211,
-          "old": 201511
-        },
-        {
-          "new": 104401221,
-          "old": 201511
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 108301,
+      "characterId": 1083,
+      "characterName": "Symboli Kris S",
+      "characterNameJp": "シンボリクリスエス",
+      "outfitTitle": "[Onyx Soldier]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-12-20",
+      "urlName": "108301-symboli-kris-s",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1083_108301.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1083_108301.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "E",
+        "A",
+        "A",
+        "G",
+        "A",
+        "A",
+        "D"
+      ],
+      "baseStats": [
+        85,
+        95,
+        102,
+        84,
+        84
+      ],
+      "fourStarStats": [
+        94,
+        106,
+        114,
+        93,
+        93
+      ],
+      "fiveStarStats": [
+        104,
+        117,
+        125,
+        102,
+        102
+      ],
+      "statBonuses": [
+        0,
+        15,
+        15,
+        0,
+        0
+      ],
+      "uniqueSkillIds": [
+        100831
+      ],
+      "innateSkillIds": [
+        200042,
+        202562,
+        202422
+      ],
+      "awakeningSkillIds": [
+        201692,
+        202421,
+        200592,
+        202561
+      ],
+      "eventSkillIds": [
+        201412,
+        201112,
+        201172,
+        200332,
+        200492,
+        200602
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 101701,
@@ -6879,22 +7566,10 @@
       ],
       "eventSkillIds": [
         200232,
-        201692
+        201692,
+        200502
       ],
-      "evolvedSkills": [
-        {
-          "new": 101701111,
-          "old": 201151
-        },
-        {
-          "new": 101701121,
-          "old": 201151
-        },
-        {
-          "new": 101701211,
-          "old": 200331
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101702,
@@ -6966,18 +7641,10 @@
         200232,
         200582,
         201322,
-        201692
+        201692,
+        200502
       ],
-      "evolvedSkills": [
-        {
-          "new": 101702111,
-          "old": 200561
-        },
-        {
-          "new": 101702211,
-          "old": 200194
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101001,
@@ -7049,18 +7716,10 @@
         200582,
         201702,
         202502,
-        201902
+        201902,
+        200232
       ],
-      "evolvedSkills": [
-        {
-          "new": 101001111,
-          "old": 201051
-        },
-        {
-          "new": 101001211,
-          "old": 200681
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101002,
@@ -7130,22 +7789,14 @@
       ],
       "eventSkillIds": [
         200582,
-        202042,
-        201052,
         201702,
         202502,
-        201902
+        201902,
+        202042,
+        201052,
+        200232
       ],
-      "evolvedSkills": [
-        {
-          "new": 101002111,
-          "old": 200681
-        },
-        {
-          "new": 101002211,
-          "old": 201901
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 102101,
@@ -7219,22 +7870,89 @@
         200062,
         200702,
         200042,
-        200722
+        200722,
+        201212
       ],
-      "evolvedSkills": [
-        {
-          "new": 102101111,
-          "old": 200591
-        },
-        {
-          "new": 102101121,
-          "old": 200591
-        },
-        {
-          "new": 102101211,
-          "old": 201612
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 102102,
+      "characterId": 1021,
+      "characterName": "Tamamo Cross",
+      "characterNameJp": "タマモクロス",
+      "outfitTitle": "[Raging Thunder]",
+      "variant": "fall_festival",
+      "rarity": 3,
+      "releaseGlobal": "2026-09-07",
+      "urlName": "102102-tamamo-cross",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1021_102102.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1021_102102.png",
+      "aptitudes": [
+        "A",
+        "F",
+        "G",
+        "E",
+        "A",
+        "A",
+        "G",
+        "A",
+        "A",
+        "A"
+      ],
+      "baseStats": [
+        92,
+        83,
+        94,
+        92,
+        89
+      ],
+      "fourStarStats": [
+        102,
+        92,
+        104,
+        102,
+        100
+      ],
+      "fiveStarStats": [
+        113,
+        101,
+        115,
+        113,
+        108
+      ],
+      "statBonuses": [
+        14,
+        8,
+        0,
+        8,
+        0
+      ],
+      "uniqueSkillIds": [
+        110211
+      ],
+      "innateSkillIds": [
+        200462,
+        200722,
+        201902
+      ],
+      "awakeningSkillIds": [
+        200162,
+        200721,
+        201611,
+        200461
+      ],
+      "eventSkillIds": [
+        200052,
+        201611,
+        200192,
+        201342,
+        200062,
+        200702,
+        200042,
+        200722,
+        201212
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 101501,
@@ -7305,16 +8023,7 @@
       "eventSkillIds": [
         200142
       ],
-      "evolvedSkills": [
-        {
-          "new": 101501111,
-          "old": 200581
-        },
-        {
-          "new": 101501211,
-          "old": 200721
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 101502,
@@ -7387,20 +8096,7 @@
         200582,
         201152
       ],
-      "evolvedSkills": [
-        {
-          "new": 101502111,
-          "old": 200351
-        },
-        {
-          "new": 101502121,
-          "old": 200351
-        },
-        {
-          "new": 101502211,
-          "old": 202011
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100301,
@@ -7473,22 +8169,10 @@
       "eventSkillIds": [
         200582,
         201352,
+        200492,
         201902
       ],
-      "evolvedSkills": [
-        {
-          "new": 100301111,
-          "old": 201331
-        },
-        {
-          "new": 100301211,
-          "old": 201131
-        },
-        {
-          "new": 100301311,
-          "old": 203441
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 100302,
@@ -7561,18 +8245,10 @@
         201352,
         200562,
         200342,
+        200492,
         201902
       ],
-      "evolvedSkills": [
-        {
-          "new": 100302111,
-          "old": 200571
-        },
-        {
-          "new": 100302211,
-          "old": 201141
-        }
-      ]
+      "evolvedSkills": []
     },
     {
       "cardId": 104801,
@@ -7642,18 +8318,91 @@
       ],
       "eventSkillIds": [
         200372,
-        201402
+        201402,
+        201801,
+        201382
       ],
-      "evolvedSkills": [
-        {
-          "new": 104801111,
-          "old": 200601
-        },
-        {
-          "new": 104801211,
-          "old": 200571
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 106601,
+      "characterId": 1066,
+      "characterName": "Twin Turbo",
+      "characterNameJp": "ツインターボ",
+      "outfitTitle": "[Turbo Engine! Full Throttle!]",
+      "variant": null,
+      "rarity": 1,
+      "releaseGlobal": "2026-12-01",
+      "urlName": "106601-twin-turbo",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1066_106601.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1066_106601.png",
+      "aptitudes": [
+        "A",
+        "F",
+        "G",
+        "A",
+        "A",
+        "E",
+        "A",
+        "G",
+        "G",
+        "G"
+      ],
+      "baseStats": [
+        99,
+        71,
+        78,
+        86,
+        66
+      ],
+      "fourStarStats": [
+        124,
+        89,
+        97,
+        108,
+        82
+      ],
+      "fiveStarStats": [
+        137,
+        98,
+        107,
+        119,
+        89
+      ],
+      "statBonuses": [
+        30,
+        0,
+        0,
+        0,
+        0
+      ],
+      "uniqueSkillIds": [
+        10661,
+        100661
+      ],
+      "innateSkillIds": [
+        202392,
+        201282,
+        200532
+      ],
+      "awakeningSkillIds": [
+        201252,
+        202391,
+        200432,
+        200531
+      ],
+      "eventSkillIds": [
+        201272,
+        201242,
+        200102,
+        200542,
+        200722,
+        200712,
+        202051,
+        200742,
+        200042
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 100801,
@@ -7729,16 +8478,85 @@
         202452,
         200492
       ],
-      "evolvedSkills": [
-        {
-          "new": 100801111,
-          "old": 200381
-        },
-        {
-          "new": 100801211,
-          "old": 200701
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 100802,
+      "characterId": 1008,
+      "characterName": "Vodka",
+      "characterNameJp": "ウオッカ",
+      "outfitTitle": "[Fiery Aqua Vitae]",
+      "variant": "christmas",
+      "rarity": 3,
+      "releaseGlobal": "2026-09-28",
+      "urlName": "100802-vodka",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1008_100802.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1008_100802.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "F",
+        "A",
+        "A",
+        "E",
+        "C",
+        "B",
+        "A",
+        "F"
+      ],
+      "baseStats": [
+        98,
+        82,
+        99,
+        81,
+        90
+      ],
+      "fourStarStats": [
+        109,
+        91,
+        111,
+        91,
+        98
+      ],
+      "fiveStarStats": [
+        120,
+        100,
+        122,
+        100,
+        108
+      ],
+      "statBonuses": [
+        20,
+        0,
+        0,
+        10,
+        0
+      ],
+      "uniqueSkillIds": [
+        110081
+      ],
+      "innateSkillIds": [
+        202452,
+        200492,
+        201112
+      ],
+      "awakeningSkillIds": [
+        202152,
+        200491,
+        201382,
+        202451
+      ],
+      "eventSkillIds": [
+        201052,
+        201702,
+        200602,
+        202452,
+        200352,
+        201392,
+        200202,
+        200492
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 103501,
@@ -7813,18 +8631,163 @@
         201392,
         200592,
         200602,
-        200612
+        200612,
+        200032
       ],
-      "evolvedSkills": [
-        {
-          "new": 103501111,
-          "old": 201401
-        },
-        {
-          "new": 103501211,
-          "old": 200591
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 103502,
+      "characterId": 1035,
+      "characterName": "Winning Ticket",
+      "characterNameJp": "ウイニングチケット",
+      "outfitTitle": "[Dream Deliverer]",
+      "variant": "steampunk",
+      "rarity": 3,
+      "releaseGlobal": "2026-07-27",
+      "urlName": "103502-winning-ticket",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1035_103502.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1035_103502.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "F",
+        "A",
+        "B",
+        "G",
+        "B",
+        "A",
+        "G"
+      ],
+      "baseStats": [
+        101,
+        73,
+        109,
+        87,
+        80
+      ],
+      "fourStarStats": [
+        112,
+        81,
+        121,
+        96,
+        90
+      ],
+      "fiveStarStats": [
+        123,
+        90,
+        133,
+        106,
+        98
+      ],
+      "statBonuses": [
+        8,
+        0,
+        14,
+        8,
+        0
+      ],
+      "uniqueSkillIds": [
+        110351
+      ],
+      "innateSkillIds": [
+        202172,
+        201412,
+        201702
+      ],
+      "awakeningSkillIds": [
+        200592,
+        201411,
+        202152,
+        201701
+      ],
+      "eventSkillIds": [
+        200492,
+        201382,
+        201392,
+        200592,
+        200602,
+        200612,
+        201112,
+        202082,
+        201172,
+        201202,
+        200032
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 110001,
+      "characterId": 1100,
+      "characterName": "Wonder Acute",
+      "characterNameJp": "ワンダーアキュート",
+      "outfitTitle": "[Butterfly Sting]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-09-24",
+      "urlName": "110001-wonder-acute",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1100_110001.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1100_110001.png",
+      "aptitudes": [
+        "G",
+        "A",
+        "D",
+        "A",
+        "A",
+        "E",
+        "C",
+        "A",
+        "C",
+        "E"
+      ],
+      "baseStats": [
+        84,
+        82,
+        84,
+        101,
+        99
+      ],
+      "fourStarStats": [
+        93,
+        91,
+        94,
+        112,
+        110
+      ],
+      "fiveStarStats": [
+        102,
+        100,
+        103,
+        123,
+        122
+      ],
+      "statBonuses": [
+        0,
+        0,
+        0,
+        15,
+        15
+      ],
+      "uniqueSkillIds": [
+        101001
+      ],
+      "innateSkillIds": [
+        202302,
+        201532,
+        201072
+      ],
+      "awakeningSkillIds": [
+        201032,
+        201071,
+        202332,
+        202301
+      ],
+      "eventSkillIds": [
+        202343,
+        201902
+      ],
+      "evolvedSkills": []
     },
     {
       "cardId": 107201,
@@ -7896,22 +8859,242 @@
         200132,
         201661,
         200462,
-        200512
+        200512,
+        200582
       ],
-      "evolvedSkills": [
-        {
-          "new": 107201111,
-          "old": 200461
-        },
-        {
-          "new": 107201211,
-          "old": 200731
-        },
-        {
-          "new": 107201221,
-          "old": 200731
-        }
-      ]
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 107801,
+      "characterId": 1078,
+      "characterName": "Yamanin Zephyr",
+      "characterNameJp": "ヤマニンゼファー",
+      "outfitTitle": "[Fluttertail Spirit]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-09-01",
+      "urlName": "107801-yamanin-zephyr",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1078_107801.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1078_107801.png",
+      "aptitudes": [
+        "A",
+        "D",
+        "B",
+        "A",
+        "A",
+        "G",
+        "E",
+        "A",
+        "C",
+        "G"
+      ],
+      "baseStats": [
+        97,
+        83,
+        81,
+        97,
+        92
+      ],
+      "fourStarStats": [
+        108,
+        92,
+        90,
+        107,
+        103
+      ],
+      "fiveStarStats": [
+        119,
+        101,
+        99,
+        118,
+        113
+      ],
+      "statBonuses": [
+        10,
+        0,
+        0,
+        10,
+        10
+      ],
+      "uniqueSkillIds": [
+        100781
+      ],
+      "innateSkillIds": [
+        200302,
+        201052,
+        202412
+      ],
+      "awakeningSkillIds": [
+        201042,
+        201051,
+        200342,
+        202411
+      ],
+      "eventSkillIds": [
+        201072,
+        200172,
+        200182,
+        200192,
+        200202,
+        201651,
+        201332
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 102901,
+      "characterId": 1029,
+      "characterName": "Yukino Bijin",
+      "characterNameJp": "ユキノビジン",
+      "outfitTitle": "[Darl'n Snowflake]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-08-05",
+      "urlName": "102901-yukino-bijin",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1029_102901.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1029_102901.png",
+      "aptitudes": [
+        "A",
+        "B",
+        "D",
+        "A",
+        "A",
+        "E",
+        "C",
+        "A",
+        "F",
+        "G"
+      ],
+      "baseStats": [
+        95,
+        86,
+        83,
+        95,
+        91
+      ],
+      "fourStarStats": [
+        106,
+        96,
+        93,
+        106,
+        99
+      ],
+      "fiveStarStats": [
+        117,
+        106,
+        102,
+        117,
+        108
+      ],
+      "statBonuses": [
+        10,
+        0,
+        0,
+        20,
+        0
+      ],
+      "uniqueSkillIds": [
+        100291
+      ],
+      "innateSkillIds": [
+        200492,
+        201102,
+        201342
+      ],
+      "awakeningSkillIds": [
+        200242,
+        200491,
+        201322,
+        201341
+      ],
+      "eventSkillIds": [
+        200202,
+        202172,
+        200342,
+        201902,
+        201112,
+        202222,
+        202282
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 104701,
+      "characterId": 1047,
+      "characterName": "Zenno Rob Roy",
+      "characterNameJp": "ゼンノロブロイ",
+      "outfitTitle": "[Heroic Author]",
+      "variant": null,
+      "rarity": 3,
+      "releaseGlobal": "2026-10-07",
+      "urlName": "104701-zenno-rob-roy",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1047_104701.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1047_104701.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "G",
+        "E",
+        "A",
+        "A",
+        "G",
+        "A",
+        "A",
+        "E"
+      ],
+      "baseStats": [
+        88,
+        97,
+        91,
+        74,
+        100
+      ],
+      "fourStarStats": [
+        98,
+        108,
+        101,
+        82,
+        111
+      ],
+      "fiveStarStats": [
+        108,
+        118,
+        111,
+        91,
+        122
+      ],
+      "statBonuses": [
+        0,
+        10,
+        0,
+        0,
+        20
+      ],
+      "uniqueSkillIds": [
+        100471
+      ],
+      "innateSkillIds": [
+        200192,
+        200572,
+        201112
+      ],
+      "awakeningSkillIds": [
+        201322,
+        200571,
+        201172,
+        201113
+      ],
+      "eventSkillIds": [
+        200012,
+        200022,
+        202412,
+        201611,
+        201102,
+        201182,
+        202482,
+        200202
+      ],
+      "evolvedSkills": []
     }
   ]
 }

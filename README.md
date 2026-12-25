@@ -290,15 +290,30 @@ The current default is `v3`. Browser testing can select a version with
 conversion before mood for all five displayed build stats. V3 additionally isolates
 the phase-aware target-speed, acceleration, Start Dash, and deceleration audit;
 `v1` and `v2` remain frozen.
-for baseline replays.
 
-To refresh Global data, run `npm run import:character-cards`, `npm run
-import:skills`, and `npm run import:tracks`, then review the generated JSON diff
-and run the validation suite. Re-importing is mechanically low risk because the
-scripts write only generated catalog files, but the resulting changes can be
-high impact: changed conditions/effects, new stat-cap rules, and mechanics
-changes require engine and regression-test work before the simulator can claim
-current behavior.
+To check for Global catalog changes or refresh the bundled data:
+
+```bash
+npm run refresh:global -- --check
+npm run refresh:global
+npm test
+npm run build
+```
+
+The check is read-only (exit 0: unchanged, 1: changes found, 2: check failed).
+The refresh stages and validates the GameTora character, skill, and track
+imports before replacing any files; a fetch or validation failure leaves the
+checkout alone. Timestamp-only differences are ignored. Review the generated
+diff before committing. The separate UmaPyoi character metadata import is not
+part of this command.
+
+The December 21, 2026 snapshot contains 120 Global character cards, 836 Global
+skills, and Global Champions Meetings through CM23 (Pisces Cup). The existing
+historical course geometry and v3 engine are unchanged. A catalog refresh is
+not a game-mechanics update. For example, the owner and inherited versions of
+Sunny Breeze are included in the catalog but v3 cannot apply their continued
+placement condition. Changes to skill logic, stat rules, or track rules need
+their own evidence and regression tests before claiming engine parity.
 
 Before implementing high-confidence race results, we need to answer:
 
