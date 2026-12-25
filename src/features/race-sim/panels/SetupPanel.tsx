@@ -6,7 +6,7 @@ export const batchRunCounts = [25, 100, 500] as const;
 export type BatchRunCount = (typeof batchRunCounts)[number];
 
 const tickRateOptions = [
-  { value: 0.5, label: "0.5s (current default)" },
+  { value: 0.5, label: "0.5s (default)" },
   { value: 0.1, label: "0.1s" },
   { value: 1 / 30, label: "1/30s" },
   { value: 1 / 60, label: "1/60s" },
@@ -33,7 +33,6 @@ export type SetupPanelProps = {
   onTickSecondsChange: (tickSeconds: number) => void;
   onTrackChange: (trackId: string) => void;
   onWeatherChange: (weather: Weather) => void;
-  racePresetCount: number;
   selectedPreset: {
     detail: string;
     imageAlt: string;
@@ -67,7 +66,6 @@ export function SetupPanel({
   onTickSecondsChange,
   onTrackChange,
   onWeatherChange,
-  racePresetCount,
   selectedPreset,
   seed,
   season,
@@ -97,7 +95,7 @@ export function SetupPanel({
       </div>
 
       <button className="course-card course-card-button" onClick={onOpenTrackDetails} type="button">
-        <span>Current course</span>
+        <span>Course</span>
         <strong>{track.name}</strong>
         <div className="course-profile" aria-label={`${track.name} course diagram`}>
           {track.segments.map((segment) => (
@@ -142,27 +140,24 @@ export function SetupPanel({
 
       <section className="preset-stubs" aria-labelledby="preset-stubs-heading">
         <div>
-          <span id="preset-stubs-heading">Preset setup</span>
-          <small>Apply a known race or Champions Meeting setup.</small>
+          <span id="preset-stubs-heading">Presets</span>
         </div>
         <div className="preset-stub-actions">
           <button className="preset-stub-button" onClick={onOpenRacePresets} type="button">
             <Route size={16} />
-            Choose race preset
-            <em>{racePresetCount} races</em>
+            Race Presets
           </button>
           <button className="preset-stub-button" onClick={onOpenChampionsMeetingPresets} type="button">
             <Medal size={16} />
-            Choose CM preset
-            <em>Global + JP archive</em>
+            CM Presets
           </button>
         </div>
       </section>
 
       <div className="analysis-controls">
-        <span>Analysis job</span>
+        <span>Analysis</span>
         <label className="field compact-field">
-          <span>Deterministic runs</span>
+          <span>Runs</span>
           <select
             value={batchRunCount}
             onChange={(event) => onBatchRunCountChange(Number(event.target.value) as BatchRunCount)}
@@ -173,17 +168,17 @@ export function SetupPanel({
           </select>
         </label>
         <label className="field compact-field">
-          <span>Simulation tick</span>
+          <span>Tick interval</span>
           <select value={tickSeconds} onChange={(event) => onTickSecondsChange(Number(event.target.value))}>
             {tickRateOptions.map((option) => (
               <option key={option.label} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <small className="field-note">Finer ticks increase batch runtime.</small>
+          <small className="field-note">Finer ticks take longer.</small>
         </label>
         <button className="primary-button analysis-run-button" disabled={isSimulating} onClick={() => void onRunAnalysis()} type="button">
           {isSimulating ? <LoaderCircle className="simulation-spinner" size={16} /> : <BarChart3 size={16} />}
-          {isSimulating ? "Running analysis…" : `Run ${batchRunCount}-race analysis`}
+          {isSimulating ? "Running…" : `Run ${batchRunCount} races`}
         </button>
       </div>
 
@@ -222,8 +217,8 @@ export function SetupPanel({
       </div>
 
       <details className="replay-seed-control">
-        <summary>Seed &amp; single replay</summary>
-        <p>Use this seed as the analysis family, or replay it once for a detailed trace.</p>
+        <summary>Seed &amp; replay</summary>
+        <p>Set the seed for analysis or replay.</p>
         <label className="field">
           <span>Seed</span>
           <div className="input-action-row">
@@ -241,9 +236,9 @@ export function SetupPanel({
         </label>
         <button className="ghost-button replay-seed-button" disabled={isSimulating} onClick={() => void onRunReplay()} type="button">
           {isSimulating ? <LoaderCircle className="simulation-spinner" size={16} /> : <Play size={16} />}
-          {isSimulating ? "Simulating replay…" : "Replay one seed"}
+          {isSimulating ? "Replaying…" : "Replay seed"}
         </button>
-        {isSimulating ? <p className="simulation-progress" role="status">Simulating the current setup…</p> : null}
+        {isSimulating ? <p className="simulation-progress" role="status">Simulating…</p> : null}
       </details>
     </div>
   );

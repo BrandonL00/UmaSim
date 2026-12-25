@@ -90,13 +90,13 @@ export function AnalysisPanel({
     >
       <div className="panel-heading">
         <Medal size={18} />
-        <h2>{batchActive ? "Analysis - batch" : "Analysis - single run"}</h2>
+        <h2>{batchActive ? "Batch analysis" : "Single-run analysis"}</h2>
         <span className="simulation-badge">Approximate model</span>
       </div>
 
       <div className="simulation-coverage">
         <strong>{simulationCoverage.modeledCount}/{simulationCoverage.equippedCount}</strong>
-        <span>equipped skills simulated</span>
+        <span>equipped skills modeled</span>
       </div>
 
       <details className="accuracy-ledger">
@@ -104,7 +104,7 @@ export function AnalysisPanel({
           Model accuracy: {accuracyStatusCounts.verified} verified, {accuracyStatusCounts.approximation} approximate
         </summary>
         <p>
-          This simulator reports approximations explicitly. See each area below before using a result for theorycrafting.
+          Review model limitations before theorycrafting.
         </p>
         <div className="catalog-coverage-summary">
           <div>
@@ -133,7 +133,7 @@ export function AnalysisPanel({
             </div>
           </details>
         ) : (
-          <p className="unique-coverage-complete">All imported owner and inherited unique skills are modeled.</p>
+          <p className="unique-coverage-complete">All owner and inherited uniques modeled.</p>
         )}
         <div className="accuracy-ledger-list">
           {accuracyLedger.map((entry) => (
@@ -186,9 +186,9 @@ export function AnalysisPanel({
         </div>
       ) : (
         <div className="analysis-empty-state">
-          <strong>Ready for a single-run analysis</strong>
+          <strong>Ready to race</strong>
           <p>
-            Choose a seed and select <em>Replay one seed</em> to inspect this field, or run a batch analysis for aggregate results.
+            Replay a seed for a detailed trace, or run a batch for aggregate results.
           </p>
         </div>
       )}
@@ -206,8 +206,8 @@ export function AnalysisPanel({
           <div className="analysis-loading-orbit" aria-hidden="true">
             <span />
           </div>
-          <strong>{simulationProgress ? "Running batch analysis" : "Simulating race data"}</strong>
-          {simulationProgress ? <SimulationProgress progress={simulationProgress} /> : <p>Calculating placements, pace, stamina, and skill activations.</p>}
+          <strong>{simulationProgress ? "Running analysis" : "Simulating race"}</strong>
+          {simulationProgress ? <SimulationProgress progress={simulationProgress} /> : <p>Calculating results…</p>}
         </div>
       ) : null}
     </div>
@@ -222,7 +222,7 @@ function SimulationProgress({ progress }: { progress: BatchSimulationProgress })
       <div aria-hidden="true" className="simulation-progress-track">
         <i style={{ width: `${percent}%` }} />
       </div>
-      <p>{progress.completedRuns} / {progress.totalRuns} races simulated ({Math.round(percent)}%)</p>
+      <p>{progress.completedRuns} / {progress.totalRuns} races ({Math.round(percent)}%)</p>
     </div>
   );
 }
@@ -253,7 +253,7 @@ function RunHistory({
     <div className="run-history">
       <div className="run-history-heading">
         <div>
-          <span>Saved simulations</span>
+          <span>History</span>
           <strong>{logs.length ? `${logs.length} saved ${logs.length === 1 ? "run" : "runs"}` : "No saved runs"}</strong>
         </div>
         <div className="run-history-actions">
@@ -267,7 +267,7 @@ function RunHistory({
       </div>
 
       {logs.length === 0 ? (
-        <p className="run-history-empty">Replay a seed to save its exact course, roster, builds, and result. Load any entry to restore that setup.</p>
+        <p className="run-history-empty">Replay a seed to save it. Load an entry to restore its setup.</p>
       ) : (
         <div className="run-history-list">
           {logs.slice(0, 6).map((log) => {
@@ -342,7 +342,7 @@ function DebugLogDirectory({ onLoadSetup }: { onLoadSetup: (setup: RaceSetup) =>
       {status === "unavailable" ? (
         <p className="run-history-empty">Available in development when Vite can read <code>race-logs/debug/race-debug.ndjson</code>.</p>
       ) : entries.length === 0 && status === "ready" ? (
-        <p className="run-history-empty">No replay or batch setup entries have been logged yet.</p>
+        <p className="run-history-empty">No logged setups.</p>
       ) : entries.length ? (
         <div className="run-history-list">
           {entries.map((entry) => (
@@ -393,7 +393,7 @@ function BatchAnalysis({
         {result.runCount} deterministic runs from seed <code>{result.baseSeed}</code>. Detailed replays are regenerated from the selected run&apos;s exact seed.
       </p>
       <button className="batch-export-button" onClick={onExport} type="button">
-        <Download size={14} /> Save batch log
+        <Download size={14} /> Save batch
       </button>
       <div className="batch-tabs" role="tablist" aria-label="Batch analysis views">
         {(["overview", "runs", "skills"] as const).map((tab) => (
@@ -411,7 +411,7 @@ function BatchAnalysis({
       </div>
       {activeReplayRunIndex !== null ? (
         <div className="batch-replay-context">
-          <span>Viewing replay: Run {activeReplayRunIndex} of {result.runCount}</span>
+          <span>Replay: Run {activeReplayRunIndex} of {result.runCount}</span>
           <button onClick={onBackToBatch} type="button">Back to batch</button>
         </div>
       ) : null}
@@ -498,7 +498,7 @@ function BatchDistributions({
   return (
     <section className="batch-distributions" aria-label={`${runner.runnerName} distributions`}>
       <div className="batch-distribution-heading">
-        <span>Distribution detail</span>
+        <span>Distributions</span>
         <strong>{runner.runnerName}</strong>
       </div>
       <div className="batch-distribution-grid">
@@ -528,7 +528,7 @@ function BatchDistributions({
         </div>
       </div>
       <div className="batch-outlier-shortcuts">
-        <span>Replay shortcuts</span>
+        <span>Replays</span>
         {outliers.map(({ label, run }) => (
           <button key={label} onClick={() => onOpenReplay(run.runIndex)} type="button">
             <strong>{label}</strong>
@@ -578,7 +578,7 @@ function BatchRuns({ result, onOpenReplay }: Pick<BatchAnalysisProps, "result" |
             <span>Run {run.index}</span>
             <strong>{winner?.runnerName ?? "No winner"}</strong>
             <small>{winner?.finishTime.toFixed(2) ?? "--"}s · {run.skillEvents.length} skills</small>
-            <button onClick={() => onOpenReplay(run.index)} type="button">Open replay</button>
+            <button onClick={() => onOpenReplay(run.index)} type="button">Replay</button>
           </div>
         );
       })}
@@ -603,8 +603,8 @@ function BatchSkills({ result, inspectedRunner, onInspect }: Pick<BatchAnalysisP
       </div>
       {inspectedRunner ? (
         <>
-          <div><span>Aggregate skills</span><strong>{inspectedRunner.runnerName}</strong></div>
-          <small>Average remaining stamina: {inspectedRunner.averageRemainingStamina.toFixed(0)}</small>
+          <div><span>Skills</span><strong>{inspectedRunner.runnerName}</strong></div>
+          <small>Avg. stamina left: {inspectedRunner.averageRemainingStamina.toFixed(0)}</small>
           {inspectedRunner.skills.length ? (
             <div className="batch-skill-list">
               {inspectedRunner.skills.map((skill) => (
@@ -614,7 +614,7 @@ function BatchSkills({ result, inspectedRunner, onInspect }: Pick<BatchAnalysisP
                 </div>
               ))}
             </div>
-          ) : <p>No equipped skills were available for this runner.</p>}
+          ) : <p>No equipped skills.</p>}
         </>
       ) : null}
     </section>

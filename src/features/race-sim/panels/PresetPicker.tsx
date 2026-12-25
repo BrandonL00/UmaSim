@@ -24,7 +24,7 @@ export function RacePresetPicker({ onApply, onClose, presets, tracks }: PickerSh
   }, [presets, query, trackById]);
 
   return (
-    <PresetDialog icon={<Route size={19} />} onClose={onClose} title="Race presets">
+    <PresetDialog icon={<Route size={19} />} onClose={onClose} title="Race Presets">
       <label className="preset-search">
         <Search size={16} />
         <input autoFocus onChange={(event) => setQuery(event.target.value)} placeholder="Search race or venue" value={query} />
@@ -72,7 +72,7 @@ export function ChampionsMeetingPresetPicker({ onApply, onClose, presets, tracks
   }, [presets, query, server, trackById]);
 
   return (
-    <PresetDialog icon={<Medal size={19} />} onClose={onClose} title="Champions Meeting presets">
+    <PresetDialog icon={<Medal size={19} />} onClose={onClose} title="CM Presets">
       <div className="preset-picker-controls">
         <label className="preset-search">
           <Search size={16} />
@@ -96,7 +96,7 @@ export function ChampionsMeetingPresetPicker({ onApply, onClose, presets, tracks
               type="button"
             >
               <strong>{formatChampionsMeetingPresetName(preset)}</strong>
-              <span>{track?.name ?? "Course not in the imported Global catalog"}</span>
+              <span>{track?.name ?? "Course unavailable in Global catalog"}</span>
               <small>{formatDate(preset.start)} · {preset.distanceMeters}m · {toTitle(preset.groundCondition)} · {toTitle(preset.weather)}</small>
             </button>
           );

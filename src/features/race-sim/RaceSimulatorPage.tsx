@@ -897,24 +897,21 @@ export function RaceSimulatorPage() {
       ) : null}
       <section className="toolbar">
         <div>
-          <p className="eyebrow">UmaSim race lab</p>
+          <p className="eyebrow">UmaSim</p>
           <h1>Race simulator</h1>
-          <p className="toolbar-subtitle">
-            Tune the course, runners, and seed, then inspect the pace state and skill calls.
-          </p>
           <p
             className="data-provenance"
             title={`GameTora Global snapshots — characters ${characterDataMeta.generatedAt}, skills ${globalSkillDataMeta.generatedAt}, tracks ${simulationProvenance.datasets.tracks.generatedAt}.`}
           >
             <Database aria-hidden="true" size={14} />
-            Global data snapshot: {formatSnapshotDate(simulationProvenance.snapshotGeneratedAt)} via GameTora
+            Global data: {formatSnapshotDate(simulationProvenance.snapshotGeneratedAt)} via GameTora
             <span>Engine {simulationProvenance.engineVersion}</span>
           </p>
         </div>
         <div className="toolbar-actions">
           <button className="ghost-button roster-toolbar-button" onClick={() => setIsFieldDrawerOpen(true)} type="button">
             <Users size={16} />
-            Race roster
+            Roster
             <span>{selectedRunnerIds.length}/{targetRunnerCount}</span>
           </button>
           <button className="ghost-button" onClick={resetSample} type="button">
@@ -954,7 +951,6 @@ export function RaceSimulatorPage() {
             setSelectedSetupPreset(null);
             setWeather(value);
           }}
-          racePresetCount={racePresets.length}
           selectedPreset={getSetupPresetDisplay(selectedSetupPreset)}
           seed={seed}
           season={season}
@@ -1062,7 +1058,7 @@ export function RaceSimulatorPage() {
 
           <div className="builder-intro">
             <label className="field">
-              <span>Character card ({characterDataMeta.count} Global)</span>
+              <span>Character ({characterDataMeta.count} Global)</span>
               <select value={selectedCharacterId} onChange={(event) => applyCharacterTemplate(event.target.value)}>
                 {characterTemplates.map((character) => (
                   <option key={character.id} value={character.id}>
@@ -1098,15 +1094,15 @@ export function RaceSimulatorPage() {
                 {selectedUniqueGlobalSkill?.tags.join(", ") ?? "unique"}
                 {selectedUniqueGlobalSkill
                   ? canModelGlobalSkill(selectedUniqueGlobalSkill)
-                    ? " - imported and simulated"
-                    : " - imported as data only"
+                    ? " · simulated"
+                    : " · data only"
                   : ""}
               </small>
               {selectedCharacter.inheritedUniqueSkillName ? (
                 <small>Inherited: {selectedCharacter.inheritedUniqueSkillName}</small>
               ) : null}
               {selectedCharacter.uniqueSkillCandidateIds.length > 1 ? (
-                <small>{selectedCharacter.uniqueSkillCandidateIds.length} owner-unique candidates resolved</small>
+                <small>{selectedCharacter.uniqueSkillCandidateIds.length} owner-unique candidates</small>
               ) : null}
               <label className="unique-level">
                 <span>Level</span>
@@ -1264,11 +1260,11 @@ export function RaceSimulatorPage() {
             </div>
 
             <div className="builder-block">
-              <h3>Skills ({globalSkillDataMeta.count} Global imported)</h3>
+              <h3>Skills ({globalSkillDataMeta.count} Global)</h3>
               <label className="field skill-search">
                 <span>Search skills</span>
                 <input
-                  placeholder="Name, tag, or effect text"
+                  placeholder="Name, tag, or effect"
                   value={skillSearch}
                   onChange={(event) => setSkillSearch(event.target.value)}
                 />
@@ -1316,9 +1312,9 @@ export function RaceSimulatorPage() {
                       <span>{skill.name}</span>
                       <small>
                         {isSelectedUnique
-                          ? "unique, locked to character"
+                          ? "character unique (locked)"
                           : isNativeUnique
-                            ? "unique, belongs to another character"
+                            ? "other character unique"
                           : isPrerequisiteLocked
                             ? `required by ${lockOwnerNames.join(", ")}`
                           : `${skill.modeled ? "modeled" : "data"} - ${skill.tags.join(", ")}`}
@@ -1330,7 +1326,7 @@ export function RaceSimulatorPage() {
 
               <button className="primary-button builder-submit" type="submit">
                 <Plus size={16} />
-                Add Uma to race
+                Add to race
               </button>
             </div>
           </div>
@@ -1373,7 +1369,7 @@ export function RaceSimulatorPage() {
               <section className="library-section">
                 <h3>Saved Umas</h3>
                 {savedUmas.length === 0 ? (
-                  <p className="empty-state">Your saved Uma library is empty.</p>
+                  <p className="empty-state">No saved Umas.</p>
                 ) : (
                   <div className="library-list">
                     {savedUmas.map((runner) => (
@@ -1406,7 +1402,7 @@ export function RaceSimulatorPage() {
               </section>
 
               <section className="library-section">
-                <h3>Import Raw JSON</h3>
+                <h3>Import JSON</h3>
                 <textarea
                   aria-label="Raw Uma JSON"
                   placeholder={'{\n  "character": "Taiki Shuttle",\n  "variant": "camping",\n  "buildName": "Mile Leader Build",\n  "stats": { "speed": 1000, "stamina": 800, "power": 900, "guts": 500, "wit": 700 },\n  "aptitudes": {\n    "surface": { "turf": "A", "dirt": "B" },\n    "distance": { "sprint": "A", "mile": "A", "medium": "E", "long": "G" },\n    "strategy": { "front": "C", "pace": "A", "late": "E", "end": "G" }\n  },\n  "strategy": "Pace Chaser",\n  "uniqueSkillLevel": 3,\n  "skills": ["Swinging Maestro", "Homestretch Haste"]\n}'}
@@ -1458,7 +1454,7 @@ export function RaceSimulatorPage() {
             <div className="modal-heading">
               <div className="panel-heading">
                 <Sparkles size={18} />
-                <h2 id="character-choice-title">Which Uma is this?</h2>
+                <h2 id="character-choice-title">Choose Uma</h2>
               </div>
               <button
                 className="icon-button modal-close"
@@ -1471,7 +1467,7 @@ export function RaceSimulatorPage() {
             </div>
 
             <p className="choice-query">
-              <strong>{pendingCharacterChoice.query}</strong> matched more than one outfit.
+              <strong>{pendingCharacterChoice.query}</strong> matched multiple outfits.
             </p>
 
             <div className="character-choice-list">
@@ -1510,7 +1506,7 @@ export function RaceSimulatorPage() {
             <div className="modal-heading">
               <div className="panel-heading">
                 <Sparkles size={18} />
-                <h2 id="skill-choice-title">Which skill is this?</h2>
+                <h2 id="skill-choice-title">Choose skill</h2>
               </div>
               <button
                 className="icon-button modal-close"
@@ -1523,7 +1519,7 @@ export function RaceSimulatorPage() {
             </div>
 
             <p className="choice-query">
-              <strong>{pendingSkillChoice.query}</strong> matched more than one skill tier.
+              <strong>{pendingSkillChoice.query}</strong> matched multiple tiers.
             </p>
 
             <div className="character-choice-list">
@@ -1559,10 +1555,10 @@ export function RaceSimulatorPage() {
         <section aria-labelledby="build-name-title" aria-modal="true" className="modal-backdrop character-choice-backdrop" role="dialog">
           <div className="panel modal-panel character-choice-panel build-name-panel">
             <div className="modal-heading">
-              <div className="panel-heading"><Sparkles size={18} /><h2 id="build-name-title">Name imported builds</h2></div>
+              <div className="panel-heading"><Sparkles size={18} /><h2 id="build-name-title">Name builds</h2></div>
               <button className="icon-button modal-close" onClick={() => setPendingBuildNames(null)} title="Close" type="button"><X size={16} /></button>
             </div>
-            <p className="choice-query">Name all {pendingBuildNames.length} build{pendingBuildNames.length === 1 ? "" : "s"} before the rest of the import review continues.</p>
+            <p className="choice-query">Name all {pendingBuildNames.length} build{pendingBuildNames.length === 1 ? "" : "s"} to continue.</p>
             <div className="batch-build-name-list">
               {pendingBuildNames.map((build, index) => (
                 <label className="field" key={build.candidateIndex}>
@@ -1668,7 +1664,7 @@ export function RaceSimulatorPage() {
                       />
                       <div className="runner-event-timeline">
                         {inspectedRunnerEvents.length === 0 ? (
-                          <p className="runner-trace-empty">No simulated skill activations on this run.</p>
+                          <p className="runner-trace-empty">No simulated activations.</p>
                         ) : (
                           inspectedRunnerEvents.map((event) => (
                             <div className="runner-event-row" key={`${event.skillId}-${event.second}`}>
@@ -1800,7 +1796,7 @@ export function RaceSimulatorPage() {
                   <RaceTriggerTimeline debugEntries={inspectedSkillDebug} events={inspectedRunnerEvents} />
                   <div className="runner-event-timeline">
                     {inspectedRunnerEvents.length === 0 ? (
-                      <p className="runner-trace-empty">No simulated skill activations on this run.</p>
+                      <p className="runner-trace-empty">No simulated activations.</p>
                     ) : (
                       inspectedRunnerEvents.map((event) => (
                         <div className="runner-event-row" key={`${event.skillId}-${event.second}`}>
@@ -1817,7 +1813,7 @@ export function RaceSimulatorPage() {
                   </div>
                   <div className="runner-skill-debug-list">
                     {inspectedSkillDebug.length === 0 ? (
-                      <p className="runner-trace-empty">No skill debug data for this runner.</p>
+                      <p className="runner-trace-empty">No skill debug data.</p>
                     ) : (
                       inspectedSkillDebug.map((entry) => (
                         <details className={`runner-skill-debug-row is-${entry.status}`} key={entry.skillId}>

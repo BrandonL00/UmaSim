@@ -53,7 +53,7 @@ export function RaceDetailsPanel({
       <div className="panel-heading">
         <Flag size={18} />
         <h2 id="race-details-title">Race details</h2>
-        <span className="simulation-badge">Single-run analysis</span>
+        <span className="simulation-badge">Single run</span>
       </div>
 
       <div className="race-details-layout">
@@ -61,7 +61,7 @@ export function RaceDetailsPanel({
           <div className="race-details-section-heading">
             <div>
               <span>Final race state</span>
-              <h3 id="final-state-title">Finish, pace, and stamina</h3>
+              <h3 id="final-state-title">Finish, pace &amp; stamina</h3>
             </div>
             <small>{track.name}</small>
           </div>
@@ -128,12 +128,12 @@ export function RaceDetailsPanel({
           </div>
 
           <p className="skill-log-resolution">
-            <Timer size={14} /> Activation time is recorded at this run&apos;s {formatTickSeconds(result.tickSeconds)} evaluation tick.
+            <Timer size={14} /> Activation times use {formatTickSeconds(result.tickSeconds)} ticks.
           </p>
 
           {simulationCoverage.ignoredSkills.length ? (
             <details className="coverage-warning">
-              <summary>{simulationCoverage.ignoredSkills.length} imported skills not simulated yet</summary>
+              <summary>{simulationCoverage.ignoredSkills.length} skills not simulated</summary>
               <p>{simulationCoverage.ignoredSkills.join(", ")}</p>
             </details>
           ) : null}

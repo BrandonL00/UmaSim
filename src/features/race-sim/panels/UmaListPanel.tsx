@@ -265,7 +265,7 @@ export function UmaListPanel({
             type="number"
             value={targetRunnerCount}
           />
-          <small>Max {maxRunnerCount} for this course</small>
+          <small>Max {maxRunnerCount}</small>
         </label>
         <button className="ghost-button" disabled={selectedRunnerIds.length >= targetRunnerCount} onClick={onFillRaceField} type="button">
           <Dices size={16} /> Fill roster
@@ -295,7 +295,7 @@ export function UmaListPanel({
           </div>
           <div className="field-runner-list">
             {availableRunners.length ? availableRunners.map((runner) => renderRunner(runner, false)) : (
-              <p className="runner-lane-empty">Every saved build is in the field.</p>
+              <p className="runner-lane-empty">All builds entered.</p>
             )}
           </div>
         </section>
