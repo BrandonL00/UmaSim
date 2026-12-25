@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, ChevronDown, Upload } from "lucide-react";
 import {
   emptyScreenshotDraft, mergeScreenshotDraft, screenshotAptitudes, screenshotDraftJson,
   screenshotDraftMissing, screenshotRankChoices, screenshotStats, type ScreenshotDraft,
 } from "../../../data/screenshotImport";
+import { characterTemplates } from "../../../data/characters";
 import "./screenshotImport.css";
 
 const labels: Record<string, string> = {
@@ -11,6 +12,7 @@ const labels: Record<string, string> = {
   turf: "Turf", dirt: "Dirt", sprint: "Sprint", mile: "Mile", medium: "Medium", long: "Long",
   front: "Front Runner", pace: "Pace Chaser", late: "Late Surger", end: "End Closer",
 };
+const styles = ["front", "pace", "late", "end"] as const;
 const grades = ["G", "F", "E", "D", "C", "B", "A", "S"];
 const maxFileBytes = 12 * 1024 * 1024;
 const maxFiles = 8;
@@ -34,9 +36,12 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
   const [coverageComplete, setCoverageComplete] = useState<boolean | undefined>();
   const [rawText, setRawText] = useState("");
   const [confidence, setConfidence] = useState<number | null>(null);
-  const [reviewed, setReviewed] = useState(false);
   const [complete, setComplete] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [skillsExpanded, setSkillsExpanded] = useState(false);
+  const [styleExpanded, setStyleExpanded] = useState(false);
+  const stylePanel = useId();
+  const styleButton = useRef<HTMLButtonElement>(null);
   const active = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => { active.current?.abort(); }, []);
@@ -50,7 +55,6 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
 
   function update<K extends keyof ScreenshotDraft>(key: K, value: ScreenshotDraft[K]) {
     setDraft(current => ({ ...current, [key]: value }));
-    setReviewed(false);
   }
 
   function cancel() {
@@ -58,7 +62,6 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
     active.current = null;
     setBusy(false);
     setProgress("");
-    setReviewed(false);
   }
 
   function clear() {
@@ -66,7 +69,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
     setFiles([]); setRetryFiles([]); setComposite(null);
     setDraft(emptyScreenshotDraft()); setScanned(emptyScreenshotDraft());
     setRawText(""); setConfidence(null); setWarnings([]); setUnresolvedSkills([]);
-    setCoverageComplete(undefined); setComplete(false); setExpanded(false); setError("");
+    setCoverageComplete(undefined); setComplete(false); setExpanded(false); setSkillsExpanded(false); setStyleExpanded(false); setError("");
   }
 
   async function scan(next: File[]) {
@@ -78,7 +81,6 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
     const append = complete;
     const previous = draft;
     const previousScan = scanned;
-    setReviewed(false);
     setError(""); setBusy(false);
     if (next.length > maxFiles) { setError(`Choose up to ${maxFiles} screenshots.`); return; }
     if (next.some(file => !["image/png", "image/jpeg", "image/webp"].includes(file.type) || !file.size || file.size > maxFileBytes)) {
@@ -126,12 +128,12 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
           parsed.skills = [...new Set([...skillNames(previous.skills), ...skillNames(recognized.skills).filter(skill => !priorDetected.has(skill))])].join("\n");
         }
       }
-      setFiles(next); setComposite(result.composite);
+      setFiles(next); setComposite(result.composite); setRetryFiles([]);
       setRawText(result.rawText); setConfidence(result.confidence);
       setWarnings(result.warnings); setUnresolvedSkills(result.unresolvedSkills);
       setCoverageComplete(result.coverageComplete);
       setScanned(append ? mergeScreenshotDraft(previousScan, recognized).draft : recognized); setDraft(parsed); setComplete(true);
-      setExpanded(screenshotDraftMissing(parsed).some(field => field !== "Build name" && field !== "Strategy") || result.unresolvedSkills.length > 0);
+      setExpanded(screenshotDraftMissing(parsed).some(field => field !== "Build name" && field !== "Strategy"));
       if (!result.rawText.trim() && !parsed.character && !parsed.skills) setError("No readable text. Fill the fields manually or try clearer screenshots.");
     } catch (err) {
       if (!current()) return;
@@ -146,52 +148,50 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
 
   const missing = screenshotDraftMissing(draft);
   const needsFields = missing.some(field => field !== "Build name" && field !== "Strategy");
-  const skillsNeedReview = coverageComplete !== true || unresolvedSkills.length > 0;
+  const skillCount = skillNames(draft.skills).length;
+  const exactCards = characterTemplates.filter(card =>
+    card.name.toLowerCase() === draft.character.trim().toLowerCase() &&
+    (card.variant ?? card.outfitTitle).toLowerCase() === draft.variant.trim().toLowerCase());
+  const outfit = exactCards.length === 1 ? exactCards[0].outfitTitle : draft.variant;
+  const missingDetails = missing.filter(field => field !== "Build name" && field !== "Strategy");
   return (
     <section className="screenshot-import" aria-label="Screenshot import">
-      <h3><ImagePlus size={17} aria-hidden="true" /> Import Screenshot</h3>
-      <label className="screenshot-file-label">
-        <span>{complete ? "Add screenshots of the same build" : "Choose Uma screenshots"}</span>
-        <input ref={fileInput} type="file" multiple disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={event => {
+      <div className="screenshot-upload">
+        <input ref={fileInput} type="file" multiple hidden disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={event => {
           const selected = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
           if (selected.length) void scan([...files, ...selected]);
         }} />
-      </label>
-      <small>PNG/JPEG/WebP · Select overlapping skill-list screenshots · Images stay in your browser.</small>
-      {files.length > 0 && <small>{files.length} screenshot{files.length === 1 ? "" : "s"} scanned</small>}
-      {busy && <p role="status">{progress}</p>}
+        <div className="screenshot-upload-buttons">
+          <button type="button" className={complete ? "ghost-button" : "primary-button"} disabled={busy || files.length >= maxFiles}
+            onClick={() => fileInput.current?.click()}><Upload size={17} aria-hidden="true" />
+            {complete ? "Add Screenshots" : "Choose Screenshots"}</button>
+          {complete && !busy && <button className="ghost-button" onClick={clear} type="button">New Import</button>}
+        </div>
+        <small>{files.length > 0 ? `${files.length} of ${maxFiles} screenshots · Same build only` : "PNG, JPEG or WebP · Up to 8 images"}</small>
+        {!complete && <small>Upload the detail and overlapping skill screens. Images stay on your device.</small>}
+        {files.length >= maxFiles && <small>Image limit reached.</small>}
+      </div>
+      {busy && <p className="screenshot-progress" role="status">{progress}</p>}
       {error && <p role="alert" className="form-message error">{error}</p>}
-      {(retryFiles.length > 0 || files.length > 0 || busy || complete || error) && <div className="screenshot-actions">
-        {retryFiles.length > 0 && !busy && <button className="ghost-button" onClick={() => void scan(retryFiles)} type="button">Retry OCR</button>}
-        {busy ? <button className="ghost-button" onClick={cancel} type="button">Cancel</button> : <button className="ghost-button" onClick={clear} type="button">New import</button>}
+      {(retryFiles.length > 0 || busy || (!complete && error)) && <div className="screenshot-actions">
+        {retryFiles.length > 0 && !busy && <button className="ghost-button" onClick={() => void scan(retryFiles)} type="button">Retry Scan</button>}
+        {busy ? <button className="ghost-button" onClick={cancel} type="button">Cancel</button> : !complete && <button className="ghost-button" onClick={clear} type="button">New Import</button>}
       </div>}
       {complete && !busy && <div className="screenshot-review">
-        <h4>Review Screenshot{files.length > 1 ? "s" : ""}</h4>
         <div className="screenshot-summary">
-          <strong>{draft.character || "Character unread"}{draft.variant ? ` · ${draft.variant}` : ""}</strong>
-          <span>{screenshotStats.map(key => `${labels[key]} ${draft.stats[key] || "?"}`).join(" · ")}</span>
-          <span>{skillNames(draft.skills).length} detected/entered skills{draft.uniqueSkillLevel ? ` · Unique Lv ${draft.uniqueSkillLevel}` : ""}</span>
+          <strong>{draft.character || "Character unread"}</strong>
+          {outfit && <small>{outfit}</small>}
+          <div className="screenshot-stat-grid">
+            {screenshotStats.map(key => <div key={key}><span>{labels[key]}</span><b>{draft.stats[key] || "?"}</b></div>)}
+          </div>
+          <small>{draft.uniqueSkillLevel ? `Unique Lv ${draft.uniqueSkillLevel}` : "Unique level unread"} · {skillCount} skills</small>
         </div>
-        {warnings.length > 0 && <ul className="screenshot-warnings">{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
-        {unresolvedSkills.length > 0 && <div className="screenshot-warnings"><strong>Review unmatched skills</strong><ul>{unresolvedSkills.map((skill, i) => {
-          const choices = screenshotRankChoices(skill);
-          const addName = (name: string) => {
-            const base = (value: string) => value.replace(/\s*[○◎]$/,"").trim().toLocaleLowerCase();
-            const current = choices.length ? skillNames(draft.skills).filter(s => base(s)!==base(name)) : skillNames(draft.skills);
-            update("skills", [...new Set([...current,name])].join("\n"));
-            setUnresolvedSkills(current => current.filter((_, index) => index !== i));
-          };
-          return <li key={i}>{skill}{choices.length ? <span className="screenshot-actions">{choices.map(choice => <button key={choice} type="button" className="ghost-button" onClick={() => addName(choice)}>{choice}</button>)}</span> : !/^Unread tile|^Rank uncertain:/i.test(skill) && <button type="button" className="ghost-button" onClick={() => addName(skill)}>Use name</button>}</li>;
-        })}</ul><small>Choose the visible rank or correct the name. Unknown names stay in the build but do not affect races.</small></div>}
-        {preview && <details><summary>{composite ? "Stitched screenshot preview" : "Screenshot preview"}</summary><img className="screenshot-preview" src={preview} alt={composite ? "Combined screenshot regions" : "Selected Uma screenshot"} /></details>}
-        <div className="screenshot-fields">
-          <label>Build name<input value={draft.buildName} onChange={e => update("buildName", e.target.value)} placeholder="Name this build" /></label>
-          <label>Strategy<select value={draft.strategy} onChange={e => update("strategy", e.target.value)}><option value="">Select</option>{["front", "pace", "late", "end"].map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></label>
-        </div>
-        <details open={expanded || needsFields} onToggle={event => setExpanded(event.currentTarget.open)}>
-          <summary>{needsFields ? "Complete missing fields" : "Review / edit recognized fields"}</summary>
-          <div className="screenshot-review">
+        <details className="screenshot-disclosure" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+          <summary><span>Details {needsFields ? <small className="screenshot-alert-tag">Needs attention</small> : warnings.length > 0 && <small className="screenshot-alert-tag">Review suggested</small>}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="screenshot-disclosure-body">
+            {needsFields && <p className="screenshot-missing" role="status">Missing or invalid: {missingDetails.join(", ")}</p>}
+            {warnings.length > 0 && <ul className="screenshot-warnings">{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
             <div className="screenshot-fields">
               <label>Character<input value={draft.character} onChange={e => update("character", e.target.value)} placeholder="Character name" /></label>
               <label>Outfit / variant<input placeholder="Exact outfit if multiple cards" value={draft.variant} onChange={e => update("variant", e.target.value)} /></label>
@@ -205,22 +205,46 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
             <div className="screenshot-fields">
               {screenshotAptitudes.map(key => <label key={key}>{labels[key]} aptitude<select value={draft.aptitudes[key]} onChange={e => update("aptitudes", { ...draft.aptitudes, [key]: e.target.value })}><option value="">Unread</option>{grades.map(grade => <option key={grade}>{grade}</option>)}</select></label>)}
             </div>
+            {preview && <details className="screenshot-preview-disclosure"><summary>{composite ? "Stitched screenshot preview" : "Screenshot preview"}</summary><img className="screenshot-preview" src={preview} alt={composite ? "Combined screenshot regions" : "Selected Uma screenshot"} /></details>}
+            {rawText && <details className="screenshot-preview-disclosure"><summary>OCR text{confidence !== null ? ` · ${Math.round(confidence)}% confidence` : ""}</summary><pre>{rawText}</pre></details>}
           </div>
         </details>
-        {coverageComplete !== true && <div className="screenshot-coverage" role="status">
-          <strong>Skill list may be incomplete</strong>
-          <span>Some skills may be missing. Add overlapping screenshots or enter the missing skills below.</span>
-          {files.length < maxFiles ? <button type="button" className="ghost-button" onClick={() => fileInput.current?.click()}>Add Screenshots</button>
-            : <small>8-image limit reached. Complete the list below.</small>}
+        {(coverageComplete !== true || unresolvedSkills.length > 0) && <div className="screenshot-coverage" role="status">
+          {coverageComplete !== true && <strong>Skill list may be incomplete</strong>}
+          {unresolvedSkills.length > 0 && <strong>{unresolvedSkills.length} unmatched or uncertain skill{unresolvedSkills.length === 1 ? "" : "s"}</strong>}
+          <span>Review Skills or add overlapping screenshots. Unmapped skills won't affect races.</span>
         </div>}
-        <label>Skills (one name per line)
-          <textarea rows={Math.min(12, Math.max(4, skillNames(draft.skills).length))} value={draft.skills} onChange={e => update("skills", e.target.value)} placeholder="Enter missing skills from your screenshots." />
-        </label>
-        {rawText && <details><summary>OCR text{confidence !== null ? ` · ${Math.round(confidence)}% overall confidence` : ""}</summary><pre>{rawText}</pre></details>}
-        <p className="screenshot-missing" role="status">{missing.length ? `Missing or invalid: ${missing.join(", ")}` : "Required fields complete."}</p>
-        <label className="screenshot-confirm"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> {skillsNeedReview ? "I checked the full in-game skill list and added any missing skills." : "I checked the build and skill list."}</label>
+        <details className="screenshot-disclosure" open={skillsExpanded} onToggle={event => setSkillsExpanded(event.currentTarget.open)}>
+          <summary><span>Review Skills <small>· Optional · {skillCount}</small></span><ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="screenshot-disclosure-body">
+            {unresolvedSkills.length > 0 && <div className="screenshot-warnings"><strong>Unmatched skills</strong><ul>{unresolvedSkills.map((skill, i) => {
+              const choices = screenshotRankChoices(skill);
+              const addName = (name: string) => {
+                const base = (value: string) => value.replace(/\s*[○◎]$/,"").trim().toLocaleLowerCase();
+                const current = choices.length ? skillNames(draft.skills).filter(s => base(s)!==base(name)) : skillNames(draft.skills);
+                update("skills", [...new Set([...current,name])].join("\n"));
+                setUnresolvedSkills(current => current.filter((_, index) => index !== i));
+              };
+              return <li key={i}>{skill}{choices.length ? <span className="screenshot-actions">{choices.map(choice => <button key={choice} type="button" className="ghost-button" onClick={() => addName(choice)}>{choice}</button>)}</span> : !/^Unread tile|^Rank uncertain:/i.test(skill) && <button type="button" className="ghost-button" onClick={() => addName(skill)}>Use name</button>}</li>;
+            })}</ul><small>Choose the visible rank or correct the name. Unknown names stay in the build but do not affect races.</small></div>}
+            <label>Skills (one name per line)
+              <textarea rows={Math.min(10, Math.max(3, skillCount))} value={draft.skills} onChange={e => update("skills", e.target.value)} placeholder="Enter missing skills." />
+            </label>
+          </div>
+        </details>
+        <label>Build name<input value={draft.buildName} onChange={e => update("buildName", e.target.value)} placeholder="Name this build" /></label>
+        <button ref={styleButton} type="button" className="ghost-button screenshot-style-toggle" aria-expanded={styleExpanded} aria-controls={stylePanel}
+          onClick={() => setStyleExpanded(open => !open)}>
+          <span>{draft.strategy ? labels[draft.strategy] : "Select Style"}</span>
+          {draft.strategy ? <Check size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        </button>
+        <div id={stylePanel} className="screenshot-style-panel" role="group" aria-label="Running style" hidden={!styleExpanded}>
+          {styles.map(style => <button key={style} type="button" className="ghost-button" aria-pressed={draft.strategy === style} aria-label={labels[style]}
+            onClick={() => { update("strategy", style); setStyleExpanded(false); styleButton.current?.focus(); }}>{style[0].toUpperCase() + style.slice(1)}</button>)}
+        </div>
+        {missing.length > 0 && <p className="screenshot-missing" role="status">{needsFields ? "Complete the missing Details" : [!draft.buildName.trim() && "Enter a build name", !draft.strategy && "select a style"].filter(Boolean).join(" and ")}.</p>}
         {hasRawJson && <small>Saving this build replaces the current JSON draft.</small>}
-        <button className="primary-button" type="button" disabled={missing.length > 0 || !reviewed} onClick={() => { if (onImportJson(screenshotDraftJson(draft))) clear(); }}>Save Uma</button>
+        <button className="primary-button screenshot-save" type="button" disabled={missing.length > 0} onClick={() => { if (onImportJson(screenshotDraftJson(draft))) clear(); }}>Save Uma</button>
       </div>}
     </section>
   );

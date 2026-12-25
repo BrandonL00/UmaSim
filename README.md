@@ -475,7 +475,9 @@ The UI should feel like a dense but friendly strategy tool: fast selectors, read
 
 ### Screenshot import
 
-Open **Roster → Uma Library → Import Screenshot**. Select one or more English Global
+Open **Roster → Add Uma → Screenshot** (or use **Add Uma** in the Uma
+Library). Manual entry, JSON import, and screenshot import are separate
+methods in the same Add Uma flow. Select one or more English Global
 Umamusume Details screenshots of the same build. For a long skill list, capture
 the top (including the owner unique level), then scroll down with overlapping
 rows until the bottom. Up to eight PNG, JPEG or WebP images are supported (12 MB
@@ -491,11 +493,12 @@ the Global catalog and a separately documented scenario-name vocabulary. It retr
 The first scan loads the worker, WASM core and English model from the app itself.
 Images stay in the browser; no server or API key is required.
 
-Review the build, skill coverage and any unmatched entries, enter a build name,
-choose the intended race strategy (it is not visible on the details screen),
-and select **Save Uma**. If glyphs or skills are uncertain, correct them
-before saving. A confirmed skill without a catalog ID is retained as an unmapped
-name, not a simulated effect. Manual and JSON import remain available.
+Review the compact build summary. Open Details if any required fields need
+correction, or open Skills to review detections and unmatched entries. Enter a
+build name, choose the intended race style (not visible on the details screen),
+and select **Save Uma**. Skill review is optional, but coverage and uncertain
+recognition warnings remain visible. A confirmed skill without a catalog ID
+is retained as an unmapped name, not a simulated effect.
 
 Coverage detection describes which scroll regions are captured, not whether
 every skill was decoded. If screenshots lack verified overlap, the top or the
