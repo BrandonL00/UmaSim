@@ -1,6 +1,10 @@
 import { ScreenshotImport } from "./import/ScreenshotImport";
 import {
+  ChevronLeft,
   ChevronRight,
+  FileJson,
+  ImagePlus,
+  PenLine,
   Database,
   Download,
   Plus,
@@ -189,9 +193,11 @@ export function RaceSimulatorPage() {
   const [selectedCharacterId, setSelectedCharacterId] = useState(defaultCharacterTemplate.id);
   const [customDraft, setCustomDraft] = useState<RunnerBuild>(defaultCustomRunner);
   const [skillSearch, setSkillSearch] = useState("");
-  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [umaPanel, setUmaPanel] = useState<"library" | "hub" | "manual" | "json" | "screenshot" | null>(null);
+  const [addFromLibrary, setAddFromLibrary] = useState(false);
   const [rawUmaJson, setRawUmaJson] = useState("");
+  const [pendingImport, setPendingImport] = useState<{ json: string; source: "json" | "screenshot" } | null>(null);
+  const [screenshotImportVersion, setScreenshotImportVersion] = useState(0);
   const [importMessage, setImportMessage] = useState("");
   const [importError, setImportError] = useState("");
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
@@ -527,8 +533,10 @@ export function RaceSimulatorPage() {
     setSelectedCharacterId(defaultCharacterTemplate.id);
     setCustomDraft(defaultCustomRunner);
     setSkillSearch("");
-    setIsBuilderOpen(false);
-    setIsLibraryOpen(false);
+    setUmaPanel(null);
+    setAddFromLibrary(false);
+    setPendingBuildNames(null);
+    setPendingImport(null);
     setPendingCharacterChoice(null);
     setPendingSkillChoice(null);
     setInspectedUmaId(null);
@@ -679,7 +687,7 @@ export function RaceSimulatorPage() {
       id: "custom-draft",
       buildName: `${runner.buildName} Copy`,
     });
-    setIsBuilderOpen(false);
+    setUmaPanel(addFromLibrary ? "library" : null);
   }
 
   function applyCharacterTemplate(characterId: string) {
@@ -773,6 +781,7 @@ export function RaceSimulatorPage() {
     skillSelections = importSkillSelections,
     buildNameSelections = importBuildNameSelections,
     json = rawUmaJson,
+    source: "json" | "screenshot" = "json",
   ): boolean {
     setImportError("");
     setImportMessage("");
@@ -782,7 +791,7 @@ export function RaceSimulatorPage() {
       const missingNames = getMissingBuildNameRequests(json, buildNameSelections);
       if (missingNames.length) {
         setPendingBuildNames(missingNames.map((request) => ({ ...request, value: request.suggestedName })));
-        setIsLibraryOpen(false);
+        setPendingImport({ json, source });
         return false;
       }
       const importResult = parseHarvestedUmaJsonWithReport(json, { cardSelections, skillSelections, buildNameSelections });
@@ -792,7 +801,9 @@ export function RaceSimulatorPage() {
       setImportWarnings(importResult.warnings.map((warning) =>
         `${warning.retained ? "Imported but not simulated" : warning.nameRetained ? "Name saved; not simulated" : "Not added"}: ${warning.skillName}. ${warning.reason}`,
       ));
-      setRawUmaJson("");
+      if (source === "json") setRawUmaJson("");
+      else setScreenshotImportVersion((current) => current + 1);
+      setPendingImport(null);
       setPendingCharacterChoice(null);
       setPendingSkillChoice(null);
       setPendingBuildNames(null);
@@ -807,7 +818,7 @@ export function RaceSimulatorPage() {
           query: error.query,
           choices: error.choices,
         });
-        setIsLibraryOpen(false);
+        setPendingImport({ json, source });
         return false;
       }
       if (error instanceof SkillAmbiguityError) {
@@ -817,9 +828,10 @@ export function RaceSimulatorPage() {
           query: error.query,
           choices: error.choices,
         });
-        setIsLibraryOpen(false);
+        setPendingImport({ json, source });
         return false;
       }
+      setPendingImport(null);
       console.error("Uma import failed", error);
       setImportError(error instanceof Error ? error.message : "Could not import Uma JSON.");
       return false;
@@ -835,7 +847,7 @@ export function RaceSimulatorPage() {
     };
     setImportCardSelections(nextSelections);
     setPendingCharacterChoice(null);
-    importRawUmas(nextSelections, importSkillSelections, importBuildNameSelections);
+    importRawUmas(nextSelections, importSkillSelections, importBuildNameSelections, pendingImport?.json ?? rawUmaJson, pendingImport?.source ?? "json");
   }
 
   function chooseImportedSkill(skillId: string) {
@@ -851,7 +863,7 @@ export function RaceSimulatorPage() {
     };
     setImportSkillSelections(nextSelections);
     setPendingSkillChoice(null);
-    importRawUmas(importCardSelections, nextSelections, importBuildNameSelections);
+    importRawUmas(importCardSelections, nextSelections, importBuildNameSelections, pendingImport?.json ?? rawUmaJson, pendingImport?.source ?? "json");
   }
 
   function chooseImportedBuildNames() {
@@ -867,7 +879,59 @@ export function RaceSimulatorPage() {
     };
     setImportBuildNameSelections(nextSelections);
     setPendingBuildNames(null);
-    importRawUmas(importCardSelections, importSkillSelections, nextSelections);
+    importRawUmas(importCardSelections, importSkillSelections, nextSelections, pendingImport?.json ?? rawUmaJson, pendingImport?.source ?? "json");
+  }
+
+  const isResolvingImport = Boolean(pendingCharacterChoice || pendingSkillChoice || pendingBuildNames);
+
+  function cancelImportResolution() {
+    setPendingCharacterChoice(null);
+    setPendingSkillChoice(null);
+    setPendingBuildNames(null);
+    setPendingImport(null);
+    setImportError("");
+    setImportCardSelections({});
+    setImportSkillSelections({});
+    setImportBuildNameSelections({});
+  }
+
+  function openAddUma(fromLibrary: boolean) {
+    setImportError("");
+    setImportMessage("");
+    setImportWarnings([]);
+    setAddFromLibrary(fromLibrary);
+    setUmaPanel("hub");
+  }
+
+  function openUmaMethod(method: "manual" | "json" | "screenshot") {
+    cancelImportResolution();
+    setImportMessage("");
+    setImportWarnings([]);
+    setUmaPanel(method);
+  }
+
+  function backFromAddHub() {
+    setUmaPanel(addFromLibrary ? "library" : null);
+  }
+
+  function importDiagnostics(showLink = true) {
+    return (
+      <>
+        {importError ? <p className="form-message error" role="alert">{importError}</p> : null}
+        {importMessage ? (
+          <div className="uma-import-success">
+            <p className="form-message success" role="status">{importMessage}</p>
+            {showLink ? <button className="ghost-button" onClick={() => setUmaPanel("library")} type="button"><Database size={16} /> View Library</button> : null}
+          </div>
+        ) : null}
+        {importWarnings.length ? (
+          <div className="form-message warning" role="status">
+            <strong>Import notes</strong>
+            <ul>{importWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+          </div>
+        ) : null}
+      </>
+    );
   }
 
   function exportUmaLibrary() {
@@ -884,13 +948,13 @@ export function RaceSimulatorPage() {
   return (
     <main className="app-shell">
       <div className="backdrop-grid" aria-hidden="true" />
-      {importError ? (
+      {importError && umaPanel !== "json" && umaPanel !== "screenshot" && umaPanel !== "library" ? (
         <div className="import-diagnostic" role="alert">
           <strong>Import failed</strong>
           <span>{importError}</span>
         </div>
       ) : null}
-      {importWarnings.length ? (
+      {importWarnings.length && umaPanel !== "json" && umaPanel !== "screenshot" && umaPanel !== "library" ? (
         <div className="import-diagnostic warning" role="status">
           <strong>Import notes</strong>
           <span>{importWarnings.join(" ")}</span>
@@ -981,14 +1045,8 @@ export function RaceSimulatorPage() {
           onToggle={() => setIsFieldDrawerOpen((current) => !current)}
           onInspectRunner={setInspectedUmaId}
           onMoveRunnerToField={moveRunnerToField}
-          onOpenBuilder={() => {
-            setIsBuilderOpen(true);
-            setIsLibraryOpen(false);
-          }}
-          onOpenLibrary={() => {
-            setIsLibraryOpen(true);
-            setIsBuilderOpen(false);
-          }}
+          onOpenBuilder={() => openAddUma(false)}
+          onOpenLibrary={() => setUmaPanel("library")}
           onRemoveRunnerFromField={removeRunnerFromField}
           onRemoveTeam={removeRaceTeam}
           placements={result.placements}
@@ -1031,7 +1089,25 @@ export function RaceSimulatorPage() {
         />
       </section>
 
-      {isBuilderOpen ? (
+      {umaPanel === "hub" ? (
+        <section aria-labelledby="add-uma-hub-title" aria-modal="true" className="modal-backdrop" role="dialog"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setUmaPanel(null); }}>
+          <div className="panel modal-panel add-uma-hub-panel">
+            <div className="modal-heading">
+              <div className="panel-heading"><Plus size={18} /><h2 id="add-uma-hub-title">Add Uma</h2></div>
+              <button className="icon-button modal-close" onClick={() => setUmaPanel(null)} title="Close" type="button"><X size={16} /></button>
+            </div>
+            <div className="add-uma-methods">
+              <button className="add-uma-method" type="button" onClick={() => openUmaMethod("manual")}><PenLine size={20} aria-hidden="true" /><strong>Manual</strong><ChevronRight size={18} aria-hidden="true" /></button>
+              <button className="add-uma-method" type="button" onClick={() => openUmaMethod("json")}><FileJson size={20} aria-hidden="true" /><strong>JSON</strong><ChevronRight size={18} aria-hidden="true" /></button>
+              <button className="add-uma-method" type="button" onClick={() => openUmaMethod("screenshot")}><ImagePlus size={20} aria-hidden="true" /><strong>Screenshot</strong><ChevronRight size={18} aria-hidden="true" /></button>
+            </div>
+            {addFromLibrary ? <button className="ghost-button add-uma-back" type="button" onClick={backFromAddHub}><ChevronLeft size={16} /> Uma Library</button> : null}
+          </div>
+        </section>
+      ) : null}
+
+      {umaPanel === "manual" ? (
         <section
           aria-labelledby="add-uma-title"
           aria-modal="true"
@@ -1039,7 +1115,7 @@ export function RaceSimulatorPage() {
           role="dialog"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setIsBuilderOpen(false);
+              setUmaPanel(null);
             }
           }}
         >
@@ -1053,9 +1129,10 @@ export function RaceSimulatorPage() {
           <div className="modal-heading">
             <div className="panel-heading">
               <Plus size={18} />
-              <h2 id="add-uma-title">Add Uma</h2>
+              <h2 id="add-uma-title">Manual</h2>
             </div>
-            <button className="icon-button modal-close" onClick={() => setIsBuilderOpen(false)} title="Close" type="button">
+            <button className="ghost-button add-uma-back" onClick={() => setUmaPanel("hub")} type="button"><ChevronLeft size={16} /> Back</button>
+            <button className="icon-button modal-close" onClick={() => setUmaPanel(null)} title="Close" type="button">
               <X size={16} />
             </button>
           </div>
@@ -1330,7 +1407,7 @@ export function RaceSimulatorPage() {
 
               <button className="primary-button builder-submit" type="submit">
                 <Plus size={16} />
-                Add to race
+                Save Uma
               </button>
             </div>
           </div>
@@ -1338,7 +1415,7 @@ export function RaceSimulatorPage() {
         </section>
       ) : null}
 
-      {isLibraryOpen ? (
+      {umaPanel === "library" ? (
         <section
           aria-labelledby="uma-library-title"
           aria-modal="true"
@@ -1346,7 +1423,7 @@ export function RaceSimulatorPage() {
           role="dialog"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setIsLibraryOpen(false);
+              setUmaPanel(null);
             }
           }}
         >
@@ -1356,20 +1433,23 @@ export function RaceSimulatorPage() {
                 <Database size={18} />
                 <h2 id="uma-library-title">Uma Library</h2>
               </div>
-              <button className="icon-button modal-close" onClick={() => setIsLibraryOpen(false)} title="Close" type="button">
+              <button className="icon-button modal-close" onClick={() => setUmaPanel(null)} title="Close" type="button">
                 <X size={16} />
               </button>
             </div>
 
             <div className="library-toolbar">
               <span>{savedUmas.length} saved</span>
-              <button className="ghost-button" disabled={savedUmas.length === 0} onClick={exportUmaLibrary} type="button">
-                <Download size={16} />
-                Export JSON
-              </button>
+              <div className="library-toolbar-actions">
+                <button className="ghost-button" disabled={savedUmas.length === 0} onClick={exportUmaLibrary} type="button">
+                  <Download size={16} /> Export JSON
+                </button>
+                <button className="primary-button" onClick={() => openAddUma(true)} type="button"><Plus size={16} /> Add Uma</button>
+              </div>
             </div>
 
-            <div className="library-layout">
+            {importDiagnostics(false)}
+            <div className="library-layout library-layout-list">
               <section className="library-section">
                 <h3>Saved Umas</h3>
                 {savedUmas.length === 0 ? (
@@ -1406,11 +1486,30 @@ export function RaceSimulatorPage() {
                 )}
               </section>
 
-              <section className="library-section">
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {umaPanel === "json" || umaPanel === "screenshot" ? (
+        <section aria-labelledby="uma-import-title" aria-modal={isResolvingImport ? undefined : true} aria-hidden={isResolvingImport || undefined}
+          className="modal-backdrop uma-method-backdrop" hidden={isResolvingImport} role={isResolvingImport ? undefined : "dialog"}
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setUmaPanel(null); }}>
+          <div className="panel modal-panel uma-import-panel">
+            <div className="modal-heading">
+              <div className="panel-heading">
+                {umaPanel === "json" ? <FileJson size={18} /> : <ImagePlus size={18} />}
+                <h2 id="uma-import-title">{umaPanel === "json" ? "Import JSON" : "Screenshot"}</h2>
+              </div>
+              <button className="ghost-button add-uma-back" onClick={() => setUmaPanel("hub")} type="button"><ChevronLeft size={16} /> Back</button>
+              <button className="icon-button modal-close" onClick={() => setUmaPanel(null)} title="Close" type="button"><X size={16} /></button>
+            </div>
+            {umaPanel === "screenshot" ? (
+              <>
                 <ScreenshotImport
-                  hasRawJson={Boolean(rawUmaJson.trim())}
+                  key={screenshotImportVersion}
+                  hasRawJson={false}
                   onImportJson={(json) => {
-                    setRawUmaJson(json);
                     setImportError("");
                     setImportMessage("");
                     setImportWarnings([]);
@@ -1420,10 +1519,13 @@ export function RaceSimulatorPage() {
                     setImportCardSelections({});
                     setImportSkillSelections({});
                     setImportBuildNameSelections({});
-                    return importRawUmas({}, {}, {}, json);
+                    return importRawUmas({}, {}, {}, json, "screenshot");
                   }}
                 />
-                <h3>Import JSON</h3>
+                {importDiagnostics()}
+              </>
+            ) : (
+              <section className="library-section uma-json-section">
                 <textarea
                   aria-label="Raw Uma JSON"
                   placeholder={'{\n  "character": "Taiki Shuttle",\n  "variant": "camping",\n  "buildName": "Mile Leader Build",\n  "stats": { "speed": 1000, "stamina": 800, "power": 900, "guts": 500, "wit": 700 },\n  "aptitudes": {\n    "surface": { "turf": "A", "dirt": "B" },\n    "distance": { "sprint": "A", "mile": "A", "medium": "E", "long": "G" },\n    "strategy": { "front": "C", "pace": "A", "late": "E", "end": "G" }\n  },\n  "strategy": "Pace Chaser",\n  "uniqueSkillLevel": 3,\n  "skills": ["Swinging Maestro", "Homestretch Haste"]\n}'}
@@ -1441,14 +1543,7 @@ export function RaceSimulatorPage() {
                     setImportBuildNameSelections({});
                   }}
                 />
-                {importError ? <p className="form-message error">{importError}</p> : null}
-                {importMessage ? <p className="form-message success">{importMessage}</p> : null}
-                {importWarnings.length ? (
-                  <div className="form-message warning" role="status">
-                    <strong>Import notes</strong>
-                    <ul>{importWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
-                  </div>
-                ) : null}
+                {importDiagnostics()}
                 <button
                   className="primary-button import-button"
                   disabled={!rawUmaJson.trim()}
@@ -1459,7 +1554,7 @@ export function RaceSimulatorPage() {
                   Import JSON
                 </button>
               </section>
-            </div>
+            )}
           </div>
         </section>
       ) : null}
@@ -1479,7 +1574,7 @@ export function RaceSimulatorPage() {
               </div>
               <button
                 className="icon-button modal-close"
-                onClick={() => setPendingCharacterChoice(null)}
+                onClick={cancelImportResolution}
                 title="Close"
                 type="button"
               >
@@ -1531,7 +1626,7 @@ export function RaceSimulatorPage() {
               </div>
               <button
                 className="icon-button modal-close"
-                onClick={() => setPendingSkillChoice(null)}
+                onClick={cancelImportResolution}
                 title="Close"
                 type="button"
               >
@@ -1577,7 +1672,7 @@ export function RaceSimulatorPage() {
           <div className="panel modal-panel character-choice-panel build-name-panel">
             <div className="modal-heading">
               <div className="panel-heading"><Sparkles size={18} /><h2 id="build-name-title">Name builds</h2></div>
-              <button className="icon-button modal-close" onClick={() => setPendingBuildNames(null)} title="Close" type="button"><X size={16} /></button>
+              <button className="icon-button modal-close" onClick={cancelImportResolution} title="Close" type="button"><X size={16} /></button>
             </div>
             <p className="choice-query">Name all {pendingBuildNames.length} build{pendingBuildNames.length === 1 ? "" : "s"} to continue.</p>
             <div className="batch-build-name-list">
@@ -1594,6 +1689,7 @@ export function RaceSimulatorPage() {
                 </label>
               ))}
             </div>
+            {importError ? <p className="form-message error" role="alert">{importError}</p> : null}
             <button className="primary-button" onClick={chooseImportedBuildNames} type="button">Continue import</button>
           </div>
         </section>

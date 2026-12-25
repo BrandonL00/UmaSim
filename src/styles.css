@@ -3968,3 +3968,49 @@ select:disabled {
 .detailed-placement-row.has-portrait:has(img[hidden]) {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* One Add Uma hub, then a single focused method panel. */
+.uma-method-backdrop[hidden] { display: none !important; }
+.add-uma-hub-panel { max-width: 460px; }
+.uma-import-panel { max-width: 680px; }
+.add-uma-methods { display: grid; gap: 10px; margin: 16px 0; }
+.add-uma-method {
+  align-items: center;
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid #40534d;
+  border-radius: 10px;
+  color: #f5f8f2;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 56px;
+  padding: 12px 14px;
+  text-align: left;
+  width: 100%;
+}
+.add-uma-method > svg:first-child { color: #d8be79; }
+.add-uma-method > svg:last-child { color: #aeb9aa; }
+.add-uma-method:hover { background: rgb(88 160 139 / 14%); border-color: #6eac98; }
+.add-uma-method:focus-visible { outline: 2px solid #e8c87d; outline-offset: 2px; }
+.add-uma-back { flex-shrink: 0; justify-content: center; }
+.library-layout.library-layout-list { grid-template-columns: minmax(0, 1fr); }
+.library-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.uma-json-section { margin-top: 12px; }
+.uma-method-backdrop .modal-panel { min-width: 0; }
+@media (max-width: 600px) {
+  .add-uma-hub-panel { align-self: center; }
+  .library-toolbar { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .library-toolbar-actions { justify-content: flex-start; }
+  .library-toolbar-actions button, .add-uma-back { min-height: 44px; }
+  .uma-import-panel .modal-heading, .builder-panel .modal-heading { gap: 7px; }
+}
+.uma-import-success { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.library-layout-list .library-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .library-layout-list .library-row { grid-template-columns: minmax(0, 1fr) 44px; }
+  .library-layout-list .library-row > .icon-button,
+  .add-uma-hub-panel .modal-close,
+  .uma-import-panel .modal-close,
+  .library-panel .modal-close,
+  .builder-panel .modal-close { min-width: 44px; min-height: 44px; }
+}
