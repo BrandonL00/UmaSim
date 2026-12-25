@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseScreenshotText, screenshotDraftJson, screenshotDraftMissing, screenshotAptitudes, screenshotRankChoices } from "../data/screenshotImport";
 import { parseHarvestedUmaJsonWithReport } from "../data/umaImport";
+import { characterTemplates, matchExactCharacterOutfit } from "../data/characters";
 
 describe("screenshot import", () => {
   it("offers both exact catalog ranks for an uncertain circle without choosing", () => {
@@ -47,6 +48,21 @@ describe("screenshot import", () => {
     expect(result.runners[0].unmappedSkillNames).toEqual(["Burning Spirit SPD","Radiant Star","Earth's Blessing"]);
     expect(result.runners[0].skillIds).not.toContain("gt-202091");
     expect(result.warnings).toContainEqual(expect.objectContaining({skillName:"Burning Spirit SPD",nameRetained:true,retained:false}));
+  });
+  it("saves every uniquely identified catalog outfit directly, without re-asking", () => {
+    const draft = parseScreenshotText("Speed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");
+    draft.buildName = "Exact card regression"; draft.strategy = "pace"; draft.uniqueSkillLevel = "3";
+    for (const key of screenshotAptitudes) draft.aptitudes[key] = "A";
+    for (const card of characterTemplates) {
+      for (const variant of new Set([card.outfitTitle, card.variant ?? card.outfitTitle])) {
+        draft.character = card.name;
+        draft.variant = variant;
+        const result = parseHarvestedUmaJsonWithReport(screenshotDraftJson(draft));
+        expect(result.runners[0].cardId, `${card.name} ${variant}`).toBe(card.cardId);
+      }
+    }
+    expect(matchExactCharacterOutfit("Gold Ship", "made-up outfit")).toBeNull();
+    expect(matchExactCharacterOutfit("Gold Ship", "")).toBeNull();
   });
   it("requires explicit complete fields, then delegates to existing import validation", () => {
     const draft = parseScreenshotText("Character: Taiki Shuttle\nVariant: camping\nSpeed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");

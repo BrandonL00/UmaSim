@@ -1448,7 +1448,7 @@ export function RaceSimulatorPage() {
               </div>
             </div>
 
-            {importDiagnostics(false)}
+            {importMessage ? importDiagnostics(false) : null}
             <div className="library-layout library-layout-list">
               <section className="library-section">
                 <h3>Saved Umas</h3>

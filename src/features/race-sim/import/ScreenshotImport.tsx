@@ -4,7 +4,7 @@ import {
   emptyScreenshotDraft, mergeScreenshotDraft, screenshotAptitudes, screenshotDraftJson,
   screenshotDraftMissing, screenshotRankChoices, screenshotStats, type ScreenshotDraft,
 } from "../../../data/screenshotImport";
-import { characterTemplates } from "../../../data/characters";
+import { matchExactCharacterOutfit } from "../../../data/characters";
 import "./screenshotImport.css";
 
 const labels: Record<string, string> = {
@@ -149,10 +149,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
   const missing = screenshotDraftMissing(draft);
   const needsFields = missing.some(field => field !== "Build name" && field !== "Strategy");
   const skillCount = skillNames(draft.skills).length;
-  const exactCards = characterTemplates.filter(card =>
-    card.name.toLowerCase() === draft.character.trim().toLowerCase() &&
-    (card.variant ?? card.outfitTitle).toLowerCase() === draft.variant.trim().toLowerCase());
-  const outfit = exactCards.length === 1 ? exactCards[0].outfitTitle : draft.variant;
+  const outfit = matchExactCharacterOutfit(draft.character, draft.variant)?.outfitTitle ?? draft.variant;
   const missingDetails = missing.filter(field => field !== "Build name" && field !== "Strategy");
   return (
     <section className="screenshot-import" aria-label="Screenshot import">
@@ -242,7 +239,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
           {styles.map(style => <button key={style} type="button" className="ghost-button" aria-pressed={draft.strategy === style} aria-label={labels[style]}
             onClick={() => { update("strategy", style); setStyleExpanded(false); styleButton.current?.focus(); }}>{style[0].toUpperCase() + style.slice(1)}</button>)}
         </div>
-        {missing.length > 0 && <p className="screenshot-missing" role="status">{needsFields ? "Complete the missing Details" : [!draft.buildName.trim() && "Enter a build name", !draft.strategy && "select a style"].filter(Boolean).join(" and ")}.</p>}
+        {missing.length > 0 && <p className="screenshot-missing" role="status">{needsFields ? "Complete the missing details." : !draft.buildName.trim() && !draft.strategy ? "Enter a build name and select a style." : !draft.buildName.trim() ? "Enter a build name." : "Select a style."}</p>}
         {hasRawJson && <small>Saving this build replaces the current JSON draft.</small>}
         <button className="primary-button screenshot-save" type="button" disabled={missing.length > 0} onClick={() => { if (onImportJson(screenshotDraftJson(draft))) clear(); }}>Save Uma</button>
       </div>}

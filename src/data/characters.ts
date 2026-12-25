@@ -204,3 +204,20 @@ export const characterDataMeta = {
   server: generatedCharacterCards.server,
   source: generatedCharacterCards.source,
 };
+
+/** A known character and outfit identify a card without fuzzy matching.
+ * Return null if either field is absent or the pair is not unique. Display
+ * titles may include surrounding UI brackets; preserve all other punctuation.
+ */
+export function matchExactCharacterOutfit(name: string, outfit: string): CharacterTemplate | null {
+  const key = (value: string) => value.normalize("NFC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  const titleKey = (value: string) => key(value).replace(/^\[(.*)\]$/, "$1").trim();
+  const nameKey = key(name);
+  const outfitKey = key(outfit);
+  if (!nameKey || !outfitKey) return null;
+  const matches = characterTemplates.filter(card =>
+    [card.name, card.nameJp].some(candidate => key(candidate) === nameKey) &&
+    ((card.variant !== null && key(card.variant) === outfitKey) || titleKey(card.outfitTitle) === titleKey(outfit)),
+  );
+  return matches.length === 1 ? matches[0] : null;
+}

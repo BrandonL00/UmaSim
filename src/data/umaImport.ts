@@ -1,4 +1,4 @@
-import { characterTemplates, type CharacterTemplate } from "./characters";
+import { characterTemplates, matchExactCharacterOutfit, type CharacterTemplate } from "./characters";
 import { skills as modeledSkills } from "./fixtures";
 import { globalSkillOptions, globalSkills, unmodeledSourceSkillOptions } from "./skills";
 import { selectSkillWithPrerequisites } from "../domain/skills/selection";
@@ -346,6 +346,14 @@ function resolveCharacterCard(
       throw new Error(`No Global character card matched cardId ${cardId}.`);
     }
     return exactCard;
+  }
+
+  // Recognition has already identified an exact Global character/outfit
+  // pair. The generic fuzzy matcher can prefer a bare character alias or
+  // ask the user to choose again; preserve the unique exact card instead.
+  if (characterQuery && variantQuery) {
+    const exact = matchExactCharacterOutfit(characterQuery, variantQuery);
+    if (exact) return exact;
   }
 
   const query = [variantQuery, characterQuery].filter(Boolean).join(" ");
