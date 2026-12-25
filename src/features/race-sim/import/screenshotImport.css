@@ -13,3 +13,7 @@
 .screenshot-review .screenshot-confirm input { width:auto; }
 .screenshot-review pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:180px; overflow:auto; }
 .screenshot-missing { font-size:.8rem; overflow-wrap:anywhere; }
+.screenshot-summary { display:grid; gap:.3rem; font-size:.85rem; line-height:1.4; border:1px solid rgb(255 255 255 / 16%); border-radius:.5rem; padding:.6rem; overflow-wrap:anywhere; }
+.screenshot-warnings { margin:0; padding-left:1rem; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
+.screenshot-review details > summary { cursor:pointer; font-size:.85rem; margin-bottom:.5rem; }
+.screenshot-review details > .screenshot-preview { max-height:460px; }

@@ -144,6 +144,7 @@ function normalizeRunner(candidate: unknown, index: number): StoredUma {
   const distance = requiredRecord(aptitudes.distance, `${buildName} distance aptitudes`);
   const strategyAptitudes = requiredRecord(aptitudes.strategy, `${buildName} strategy aptitudes`);
   const rawSkillIds = normalizeSkillIds(candidate.skillIds, name);
+  const unmappedSkillNames = candidate.unmappedSkillNames === undefined ? [] : normalizeSkillIds(candidate.unmappedSkillNames, name).map(skill => skill.trim()).filter(Boolean);
   const legacyUniqueSkillId = rawSkillIds.find(isUniqueSkillId);
   const uniqueSkillId =
     optionalString(candidate.uniqueSkillId) ?? legacyUniqueSkillId ?? "unique-template-placeholder";
@@ -175,6 +176,7 @@ function normalizeRunner(candidate: unknown, index: number): StoredUma {
     uniqueSkillId,
     uniqueSkillLevel: normalizeUniqueSkillLevel(candidate.uniqueSkillLevel),
     skillIds: rawSkillIds.filter((skillId) => skillId !== uniqueSkillId && !isUniqueSkillId(skillId)),
+    ...(unmappedSkillNames.length ? { unmappedSkillNames: [...new Set(unmappedSkillNames)] } : {}),
   };
 }
 

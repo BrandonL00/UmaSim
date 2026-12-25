@@ -1,5 +1,6 @@
 import { characterTemplates } from "./characters";
-import { globalSkillOptions, unmodeledSourceSkillOptions } from "./skills";
+import { globalSkillOptions, unmodeledSourceSkillOptions, inheritedUniqueSkillOptions } from "./skills";
+import { skills as modeledSkills } from "./fixtures";
 /** Conservative text heuristics for English Global screenshots. Never infer
  * numbers from unrelated text, and discard conflicting candidates. */
 export const screenshotStats = ["speed", "stamina", "power", "guts", "wit"] as const;
@@ -137,6 +138,18 @@ export function screenshotDraftMissing(draft: ScreenshotDraft): string[] {
 
 export function screenshotDraftJson(draft: ScreenshotDraft): string {
   if (screenshotDraftMissing(draft).length) throw new Error("Complete all required screenshot fields.");
+  // Screenshot review uses exact catalog names. In particular, an unknown
+  // scenario skill must never be mapped to a shorter, unrelated fuzzy alias.
+  const normalized = (name: string) => name.normalize("NFC").trim().toLocaleLowerCase();
+  const catalogNames = new Map([...globalSkillOptions, ...inheritedUniqueSkillOptions,
+    ...unmodeledSourceSkillOptions, ...modeledSkills].map(skill => [normalized(skill.name), skill.name]));
+  const reviewedNames = [...new Set(draft.skills.split(/\r?\n/).map(skill => skill.trim()).filter(Boolean))];
+  const skills: string[] = [], unmappedSkillNames: string[] = [];
+  for (const name of reviewedNames) {
+    const exact = catalogNames.get(normalized(name));
+    if (exact) skills.push(exact);
+    else unmappedSkillNames.push(name);
+  }
   return JSON.stringify({
     character: draft.character.trim(), ...(draft.variant.trim() ? { variant: draft.variant.trim() } : {}),
     buildName: draft.buildName.trim(),
@@ -147,8 +160,20 @@ export function screenshotDraftJson(draft: ScreenshotDraft): string {
       strategy: { front: draft.aptitudes.front, pace: draft.aptitudes.pace, late: draft.aptitudes.late, end: draft.aptitudes.end },
     },
     strategy: draft.strategy, uniqueSkillLevel: Number(draft.uniqueSkillLevel),
-    skills: [...new Set(draft.skills.split(/\r?\n/).map(skill => skill.trim()).filter(Boolean))],
+    skills: [...new Set(skills)],
+    ...(unmappedSkillNames.length ? { unmappedSkillNames } : {}),
   }, null, 2);
+}
+
+/** Present exact base-name rank alternatives to the reviewer, never choose
+ * between them from garbled OCR. Unknown names get no invented suggestions. */
+export function screenshotRankChoices(raw: string): string[] {
+  const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase().replace(/\s+/g," ").trim();
+  const plain = raw.trim().replace(/\s+[○◎◯©®0OCo°_=]+$/i,"").trim();
+  const target = normalize(plain);
+  if (!target) return [];
+  return [...new Set([...globalSkillOptions, ...unmodeledSourceSkillOptions].map(skill => skill.name)
+    .filter(name => /[○◎]$/.test(name) && normalize(name.slice(0,-1))===target))];
 }
 
 /** Same-build screenshots may show different skill scroll positions. Existing

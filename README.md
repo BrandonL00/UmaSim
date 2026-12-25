@@ -473,22 +473,61 @@ The UI should feel like a dense but friendly strategy tool: fast selectors, read
 - [Uma Musume: Pretty Derby overview](https://en.wikipedia.org/wiki/Umamusume%3A_Pretty_Derby)
 - [PC Gamer build guide](https://www.pcgamer.com/games/sim/umamusume-build-strategy/)
 
-### Screenshot import (experimental)
+### Screenshot import
 
-Open **Uma Library → Import Screenshot** and choose a PNG, JPEG or WebP of an English
-Global Uma screen (up to 12 MB / 24 MP). Tesseract.js runs OCR locally in a web
-worker; the first scan loads the worker, WASM core and English recognition model
-from the app itself. The image is not uploaded.
+Open **Roster → Uma Library → Import Screenshot**. Select one or more English Global
+Umamusume Details screenshots of the same build. For a long skill list, capture
+the top (including the owner unique level), then scroll down with overlapping
+rows until the bottom. Up to eight PNG, JPEG or WebP images are supported (12 MB
+and 24 MP each, 48 MP combined).
 
-The parser only fills conservative candidates from clearly labeled stats,
-five-number stat rows, aptitude labels and explicitly labeled fields. It does
-not identify outfits or skills from artwork, train on game screenshots, or
-guarantee any field's accuracy. Review and complete every required field,
-enter the full skill list (or add another screenshot of the same build), check the confirmation, then select **Use in JSON**
-and **Import JSON**. Existing import validation and ambiguous card/skill
-selection still apply. Existing manual and JSON imports remain available.
+The importer uses the repeated card/stat header to check that the images are the
+same build, combines detected skill tiles into a stitched preview, and recognizes
+each tile in a browser-local worker. The trained aptitude classifier uses visual
+glyph features instead of relying on OCR to distinguish colored grades. OCR
+reads localized stats and card names; a second calibrated radial-occupancy glyph
+model distinguishes single and double circle skill ranks. The skill matcher uses
+the Global catalog and retains exact visually verified unmapped names.
+The first scan loads the worker, WASM core and English model from the app itself.
+Images stay in the browser; no server or API key is required.
 
-A game-specific model would require representative, labeled Global screenshots
-covering screen types, resolutions, stat/aptitude combinations and skill lists,
-plus separate held-out screenshots for field-level accuracy testing. No custom
-model has been trained and real-game screenshot accuracy is not established.
+Review the build, skill coverage and any unmatched entries, enter a build name,
+choose the intended race strategy (it is not visible on the details screen),
+and select **Save Uma**. If glyphs or skills are uncertain, correct them
+before saving. A confirmed skill without a catalog ID is retained as an unmapped
+name, not a simulated effect. Manual and JSON import remain available.
+
+Coverage detection describes which scroll regions are captured, not whether
+every skill was decoded. If screenshots lack verified overlap, the top or the
+bottom, or if text is unreadable, the importer warns instead of guaranteeing
+completeness. Screens from a different build are rejected.
+
+#### Aptitude model training
+
+The lightweight trained classifier is stored as weights and aggregate centroids
+in `src/features/race-sim/import/aptitudeModel.json` (no training screenshots).
+It was fitted locally on screenshot grade crops. For future retraining, provide a
+private JSON array with one record per build group, including a stable
+`groupKey` shared by duplicate screenshots of a build, an `id`, local image paths
+in `images`, and visually checked grades in `labels.aptitudes.surface`,
+`labels.aptitudes.distance`, and `labels.aptitudes.strategy`. Use Python with
+NumPy, Pillow and scikit-learn:
+
+```bash
+python scripts/train-aptitudes.py /path/to/private-manifest.json /tmp/aptitudeModel.json
+```
+
+For the skill-rank model, supply a private JSONL of visually verified ring
+crops using the format documented by `scripts/train-rank-model.py`:
+
+```bash
+python scripts/train-rank-model.py /path/to/private-rank-crops.jsonl
+```
+
+The trainer prints fitted thresholds and grouped cross-validation counts; use
+only the thresholds in `src/features/race-sim/import/ringModel.ts`.
+
+Never commit screenshots or per-build labels. Validate on separate builds,
+not another scroll image of a training build, and review precision, recall
+and abstentions before replacing the model. This is a specialized classifier
+plus pretrained OCR, not an end-to-end custom vision model.

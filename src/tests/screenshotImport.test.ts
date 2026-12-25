@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseScreenshotText, screenshotDraftJson, screenshotDraftMissing, screenshotAptitudes } from "../data/screenshotImport";
+import { parseScreenshotText, screenshotDraftJson, screenshotDraftMissing, screenshotAptitudes, screenshotRankChoices } from "../data/screenshotImport";
 import { parseHarvestedUmaJsonWithReport } from "../data/umaImport";
 
 describe("screenshot import", () => {
+  it("offers both exact catalog ranks for an uncertain circle without choosing", () => {
+    expect(screenshotRankChoices("Medium Straightaways ©")).toEqual(expect.arrayContaining(["Medium Straightaways ○","Medium Straightaways ◎"]));
+    expect(screenshotRankChoices("Corner Adept")).toEqual(["Corner Adept ○"]);
+    expect(screenshotRankChoices("Unrelated fake skill C")).toEqual([]);
+  });
   it("parses explicit numbers and labels without guessing missing values", () => {
     const draft = parseScreenshotText("Character: Taiki Shuttle\nOutfit: camping\nSpeed: 1347\nStamina 768 Power 1225 Guts 1222 Wit 955\nTurf A Dirt G\nSprint E Mile C Medium S Long A\nFront Runner A Pace Chaser B Late Surger C End Closer G\nUnique skill level: 4\nSkill: Swinging Maestro");
     expect(draft.stats).toEqual({ speed:"1347", stamina:"768", power:"1225", guts:"1222", wit:"955" });
@@ -26,6 +31,19 @@ describe("screenshot import", () => {
     expect(draft.uniqueSkillLevel).toBe("");
     expect(draft.skills).toBe("");
     expect(() => screenshotDraftJson(draft)).toThrow();
+  });
+  it("retains screenshot-confirmed unknown names without fuzzy-matching a conflicting catalog alias", () => {
+    const draft = parseScreenshotText("Character: Taiki Shuttle\nVariant: camping\nSpeed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");
+    draft.buildName = "OCR unmapped fixture"; draft.strategy = "pace"; draft.uniqueSkillLevel = "3";
+    for (const key of screenshotAptitudes) draft.aptitudes[key] = "A";
+    draft.skills = "Focus\nBurning Spirit SPD";
+    const raw = screenshotDraftJson(draft);
+    expect(JSON.parse(raw).skills).toEqual(["Focus"]);
+    expect(JSON.parse(raw).unmappedSkillNames).toEqual(["Burning Spirit SPD"]);
+    const result = parseHarvestedUmaJsonWithReport(raw);
+    expect(result.runners[0].unmappedSkillNames).toEqual(["Burning Spirit SPD"]);
+    expect(result.runners[0].skillIds).not.toContain("gt-202091");
+    expect(result.warnings).toContainEqual(expect.objectContaining({skillName:"Burning Spirit SPD",nameRetained:true,retained:false}));
   });
   it("requires explicit complete fields, then delegates to existing import validation", () => {
     const draft = parseScreenshotText("Character: Taiki Shuttle\nVariant: camping\nSpeed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");

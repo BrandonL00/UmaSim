@@ -29,6 +29,8 @@ export type RunnerBuild = {
   uniqueSkillId: string;
   uniqueSkillLevel: number;
   skillIds: string[];
+  /** Confirmed names without a catalog ID; never used by the race engine. */
+  unmappedSkillNames?: string[];
 };
 
 export type StoredUma = Omit<RunnerBuild, "mood">;

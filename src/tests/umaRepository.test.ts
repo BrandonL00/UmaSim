@@ -46,6 +46,12 @@ describe("Uma repository", () => {
     expect(createUmaLibraryDocument([parsed]).umas[0]).not.toHaveProperty("mood");
   });
 
+  it("round-trips confirmed unmapped names without inventing skill IDs", () => {
+    const [parsed] = parseUmaJson(JSON.stringify(createUmaLibraryDocument([{...validUma,unmappedSkillNames:["Unknown Skill"]}])));
+    expect(parsed.unmappedSkillNames).toEqual(["Unknown Skill"]);
+    expect(parsed.skillIds).toEqual(validUma.skillIds);
+  });
+
   it("rejects malformed runner data", () => {
     expect(() => parseUmaJson('{"name":"Broken"}')).toThrow("characterName");
   });

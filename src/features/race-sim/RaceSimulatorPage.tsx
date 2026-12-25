@@ -772,24 +772,25 @@ export function RaceSimulatorPage() {
     cardSelections = importCardSelections,
     skillSelections = importSkillSelections,
     buildNameSelections = importBuildNameSelections,
-  ) {
+    json = rawUmaJson,
+  ): boolean {
     setImportError("");
     setImportMessage("");
     setImportWarnings([]);
 
     try {
-      const missingNames = getMissingBuildNameRequests(rawUmaJson, buildNameSelections);
+      const missingNames = getMissingBuildNameRequests(json, buildNameSelections);
       if (missingNames.length) {
         setPendingBuildNames(missingNames.map((request) => ({ ...request, value: request.suggestedName })));
         setIsLibraryOpen(false);
-        return;
+        return false;
       }
-      const importResult = parseHarvestedUmaJsonWithReport(rawUmaJson, { cardSelections, skillSelections, buildNameSelections });
+      const importResult = parseHarvestedUmaJsonWithReport(json, { cardSelections, skillSelections, buildNameSelections });
       setSavedUmas((current) => mergeUmaLibrary(current, importResult.runners));
       setSelectedRunnerIds((current) => addRunnerIdsWithinCapacity(current, importResult.runners.map((runner) => runner.id), targetRunnerCount));
       setImportMessage(`Imported ${importResult.runners.length} Uma${importResult.runners.length === 1 ? "" : "s"}.`);
       setImportWarnings(importResult.warnings.map((warning) =>
-        `${warning.retained ? "Imported but not simulated" : "Not added"}: ${warning.skillName}. ${warning.reason}`,
+        `${warning.retained ? "Imported but not simulated" : warning.nameRetained ? "Name saved; not simulated" : "Not added"}: ${warning.skillName}. ${warning.reason}`,
       ));
       setRawUmaJson("");
       setPendingCharacterChoice(null);
@@ -798,6 +799,7 @@ export function RaceSimulatorPage() {
       setImportCardSelections({});
       setImportSkillSelections({});
       setImportBuildNameSelections({});
+      return true;
     } catch (error) {
       if (error instanceof CharacterCardAmbiguityError) {
         setPendingCharacterChoice({
@@ -806,7 +808,7 @@ export function RaceSimulatorPage() {
           choices: error.choices,
         });
         setIsLibraryOpen(false);
-        return;
+        return false;
       }
       if (error instanceof SkillAmbiguityError) {
         setPendingSkillChoice({
@@ -816,10 +818,11 @@ export function RaceSimulatorPage() {
           choices: error.choices,
         });
         setIsLibraryOpen(false);
-        return;
+        return false;
       }
       console.error("Uma import failed", error);
       setImportError(error instanceof Error ? error.message : "Could not import Uma JSON.");
+      return false;
     }
   }
 
@@ -1382,6 +1385,7 @@ export function RaceSimulatorPage() {
                           <span>
                             {runner.strategy} - unique Lv {runner.uniqueSkillLevel} - {runner.skillIds.length} skills
                           </span>
+                          {runner.unmappedSkillNames?.length ? <small>Unmapped (not simulated): {runner.unmappedSkillNames.join(", ")}</small> : null}
                         </div>
                         <div className="stat-strip">
                           <span>Spd {runner.stats.speed}</span>
@@ -1405,7 +1409,7 @@ export function RaceSimulatorPage() {
               <section className="library-section">
                 <ScreenshotImport
                   hasRawJson={Boolean(rawUmaJson.trim())}
-                  onUseJson={(json) => {
+                  onImportJson={(json) => {
                     setRawUmaJson(json);
                     setImportError("");
                     setImportMessage("");
@@ -1416,6 +1420,7 @@ export function RaceSimulatorPage() {
                     setImportCardSelections({});
                     setImportSkillSelections({});
                     setImportBuildNameSelections({});
+                    return importRawUmas({}, {}, {}, json);
                   }}
                 />
                 <h3>Import JSON</h3>

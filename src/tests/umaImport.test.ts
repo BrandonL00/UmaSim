@@ -177,6 +177,7 @@ describe("harvested Uma import", () => {
     }));
 
     expect(result.runners[0]?.skillIds).toContain("gt-200351");
+    expect(result.runners[0]?.unmappedSkillNames).toEqual(["Not A Real Skill"]);
     expect(result.warnings).toEqual([expect.objectContaining({
       candidateIndex: 0,
       skillName: "Not A Real Skill",

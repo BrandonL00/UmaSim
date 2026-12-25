@@ -73,6 +73,8 @@ export type UmaImportWarning = {
   skillName: string;
   reason: string;
   retained: boolean;
+  /** Unknown names retained for reference, never assigned a simulated skill ID. */
+  nameRetained?: boolean;
 };
 
 export type UmaImportResult = {
@@ -252,6 +254,19 @@ function adaptHarvestedRunner(
   const strategy = resolveStrategy(candidate.strategy, character.defaultStrategy);
   const skillInputs = extractSkillInputs(candidate.skills ?? candidate.skillNames);
   const warnings: UmaImportWarning[] = [];
+  // Explicitly unmapped names have already been reviewed. Keep them as data
+  // and never submit them to the fuzzy catalog resolver.
+  if (candidate.unmappedSkillNames !== undefined &&
+    (!Array.isArray(candidate.unmappedSkillNames) ||
+      candidate.unmappedSkillNames.some(name => typeof name !== "string"))) {
+    throw new Error("unmappedSkillNames must be an array of strings.");
+  }
+  const unmappedSkillNames: string[] = Array.isArray(candidate.unmappedSkillNames)
+    ? [...new Set(candidate.unmappedSkillNames.map(name => String(name).trim()).filter(Boolean))] : [];
+  for (const name of unmappedSkillNames) warnings.push({
+    candidateIndex: index, skillName: name,
+    reason: getUnsupportedSkillReason(name), retained: false, nameRetained: true,
+  });
   const resolvedSkillIds = skillInputs.flatMap((skill, skillIndex) => {
     try {
       const skillId = resolveSkillId(
@@ -272,11 +287,13 @@ function adaptHarvestedRunner(
       return [skillId];
     } catch (error) {
       if (isUnknownSkillError(error)) {
+        unmappedSkillNames.push(skill.name);
         warnings.push({
           candidateIndex: index,
           skillName: skill.name,
           reason: getUnsupportedSkillReason(skill.name),
           retained: false,
+          nameRetained: true,
         });
         return [];
       }
@@ -303,6 +320,7 @@ function adaptHarvestedRunner(
     uniqueSkillId: character.uniqueSkillId,
     uniqueSkillLevel: candidate.uniqueSkillLevel ?? 1,
     skillIds: selectedSkillIds,
+    ...(unmappedSkillNames.length ? { unmappedSkillNames: [...new Set(unmappedSkillNames)] } : {}),
   };
 
   return { runner: parseUmaJson(JSON.stringify(storedCandidate))[0], warnings };
@@ -313,7 +331,7 @@ function isUnknownSkillError(error: unknown) {
 }
 
 function getUnsupportedSkillReason(skillName: string) {
-  return "It is not in the simulator's skill dictionary, so it was not added to avoid inventing its behavior.";
+  return "It is not in the simulator's skill dictionary; its name was saved for reference, but it will not affect races.";
 }
 
 function resolveCharacterCard(
