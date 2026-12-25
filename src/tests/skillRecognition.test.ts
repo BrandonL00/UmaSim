@@ -12,6 +12,13 @@ describe("skill tile catalog matching",()=>{
     expect(matchSkillTile("Right-Handed O",95,undefined,false,"○")?.name).toBe("Right-Handed ○");
     expect(matchSkillTile("Right-Handed ×",95)?.name).toBe("Right-Handed ×");
   });
+  it("uses a confirmed rank to interpret broken-ring OCR, never a guess",()=>{
+    expect(matchSkillTile("Pace Chaser Corners CT",83)).toBeNull();
+    expect(matchSkillTile("Pace Chaser Corners CT",83,undefined,false,"◎")?.name).toBe("Pace Chaser Corners ◎");
+    expect(matchSkillTile("Pace Chaser Corners T",83,undefined,false,"◎")?.name).toBe("Pace Chaser Corners ◎");
+    expect(matchSkillTile("Pace Chaser Corners T",50,undefined,false,"◎")).toBeNull();
+    expect(matchSkillTile("Pace Chaser Cornerz T",90,undefined,false,"◎")).toBeNull();
+  });
   it("distinguishes owner unique from inherited unique",()=>{
     expect(matchSkillTile("Shooting for Victory! Lvl 4",95,"Shooting for Victory!",true)).toEqual({name:"Shooting for Victory!",level:"4",isOwner:true});
     expect(matchSkillTile("Shooting for Victory!",95,"Genius x Bakushin = Victory",false)?.isOwner).toBe(false);
@@ -26,6 +33,10 @@ describe("skill tile catalog matching",()=>{
     expect(matchSkillTile("Earth’s Blessing",84)).toBeNull();
     expect(matchSkillTile("Earth’s Blessinx",95)).toBeNull();
     expect(matchSkillTile("Burning Spir1t SPD",95)).toBeNull();
+  });
+  it("requires exact identity on a fallback OCR pass",()=>{
+    expect(matchSkillTile("Protessor ot Curvature",95,undefined,false,undefined,true)).toBeNull();
+    expect(matchSkillTile("Professor of Curvature",95,undefined,false,undefined,true)?.name).toBe("Professor of Curvature");
   });
   it("abstains for unknown or low-quality OCR",()=>{
     expect(matchSkillTile("Completely fictitious skill",99)).toBeNull();

@@ -7,6 +7,9 @@ describe("screenshot import", () => {
     expect(screenshotRankChoices("Medium Straightaways ©")).toEqual(expect.arrayContaining(["Medium Straightaways ○","Medium Straightaways ◎"]));
     expect(screenshotRankChoices("Corner Adept")).toEqual(["Corner Adept ○"]);
     expect(screenshotRankChoices("Unrelated fake skill C")).toEqual([]);
+    expect(screenshotRankChoices("Tokyo Racecourse O°")).toEqual(expect.arrayContaining(["Tokyo Racecourse ○","Tokyo Racecourse ◎"]));
+    expect(screenshotRankChoices("End Closer Savvy ©)")).toEqual(expect.arrayContaining(["End Closer Savvy ○","End Closer Savvy ◎"]));
+    expect(screenshotRankChoices("Pace Chaser Corners CT")).toEqual(expect.arrayContaining(["Pace Chaser Corners ○","Pace Chaser Corners ◎"]));
   });
   it("parses explicit numbers and labels without guessing missing values", () => {
     const draft = parseScreenshotText("Character: Taiki Shuttle\nOutfit: camping\nSpeed: 1347\nStamina 768 Power 1225 Guts 1222 Wit 955\nTurf A Dirt G\nSprint E Mile C Medium S Long A\nFront Runner A Pace Chaser B Late Surger C End Closer G\nUnique skill level: 4\nSkill: Swinging Maestro");
@@ -36,12 +39,12 @@ describe("screenshot import", () => {
     const draft = parseScreenshotText("Character: Taiki Shuttle\nVariant: camping\nSpeed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");
     draft.buildName = "OCR unmapped fixture"; draft.strategy = "pace"; draft.uniqueSkillLevel = "3";
     for (const key of screenshotAptitudes) draft.aptitudes[key] = "A";
-    draft.skills = "Focus\nBurning Spirit SPD";
+    draft.skills = "Focus\nBurning Spirit SPD\nRadiant Star\nEarth's Blessing";
     const raw = screenshotDraftJson(draft);
     expect(JSON.parse(raw).skills).toEqual(["Focus"]);
-    expect(JSON.parse(raw).unmappedSkillNames).toEqual(["Burning Spirit SPD"]);
+    expect(JSON.parse(raw).unmappedSkillNames).toEqual(["Burning Spirit SPD","Radiant Star","Earth's Blessing"]);
     const result = parseHarvestedUmaJsonWithReport(raw);
-    expect(result.runners[0].unmappedSkillNames).toEqual(["Burning Spirit SPD"]);
+    expect(result.runners[0].unmappedSkillNames).toEqual(["Burning Spirit SPD","Radiant Star","Earth's Blessing"]);
     expect(result.runners[0].skillIds).not.toContain("gt-202091");
     expect(result.warnings).toContainEqual(expect.objectContaining({skillName:"Burning Spirit SPD",nameRetained:true,retained:false}));
   });

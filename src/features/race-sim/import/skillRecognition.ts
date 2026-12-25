@@ -30,6 +30,25 @@ function inkMask(source: HTMLCanvasElement) {
   ctx.putImageData(img, 0, 0);
   return c;
 }
+/** Preserve soft strokes for compressed or reduced-size captures. The
+ * primary mask is deliberately binary; a secondary luminance/chroma ramp
+ * gives OCR a second view without changing the original screenshot. */
+function softInk(tile:SkillTile) {
+  const source=tile.canvas;
+  const c=crop(source,source.width*.14,0,source.width*.85,source.height,4);
+  const ctx=c.getContext("2d",{willReadFrequently:true})!;
+  const pixels=ctx.getImageData(0,0,c.width,c.height);
+  for(let i=0;i<pixels.data.length;i+=4){
+    const [r,g,b]=[pixels.data[i],pixels.data[i+1],pixels.data[i+2]];
+    // Brown text has low green/blue and positive red chroma, while the
+    // purple and gold tile backgrounds are substantially brighter.
+    const strength=Math.min((235-r)/75,(200-g)/85,(185-b)/85,(r-b-5)/27,(r-g-2)/15);
+    const value=Math.round(255*(1-Math.max(0,Math.min(1,strength))));
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  return c;
+}
 function fingerprint(canvas: HTMLCanvasElement) {
   const c = crop(canvas, 0, 0, canvas.width, canvas.height);
   c.width = 96; c.height = 24;
@@ -219,7 +238,7 @@ export function classifyRank(ink:HTMLCanvasElement): "○"|"◎"|undefined {
   if(inner<=ringModel.singleMax)return "○";
   if(inner>=ringModel.doubleMin)return "◎";
 }
-export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:string, ownerTile=false,rank?:"○"|"◎"): Answer|null {
+export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:string, ownerTile=false,rank?:"○"|"◎",exactOnly=false): Answer|null {
   const levelMatch=text.match(/\b(?:Lvl?|Lvi|LvI)\s*[:.]?\s*([1-6])\b/i);
   const cleaned=text.replace(/\b(?:Lvl?|Lvi|LvI)\s*[:.]?\s*[1-6]\b/gi,"").trim().replace(/\s+/g," ");
   const query=normalize(cleaned);
@@ -231,7 +250,11 @@ export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:
   const sourceKey=nameKey(cleaned).replace(/^[|1l] /,"i ");
   const observed=observedUnmappedNames.find(name=>nameKey(name)===sourceKey);
   if(observed)return confidence>=85?{name:observed,level:"",isOwner:false}:null;
-  const ringBase=cleaned.replace(/\s+(?:[○◎©®0oOcC_uU]+)$/,"").trim();
+  // An incomplete ring is sometimes OCR'd as T or CT. Only discard this
+  // extra token when the independent glyph model saw a ring and the base
+  // is an exact catalog name; never fuzzy-match a ranked skill.
+  const rankSuffix=rank&&confidence>=65?/\s+(?:[○◎©®0oOcC_uUTt]{1,3})$/:/\s+(?:[○◎©®0oOcC_uU]+)$/;
+  const ringBase=cleaned.replace(rankSuffix,"").trim();
   const ringCandidates=lexicon.filter(n=>/[○◎]$/.test(n)&&(normalize(n.slice(0,-1))===normalize(ringBase)||normalize(n.slice(0,-1))===query));
   if(ringCandidates.length){
     if(!rank&&!/[○◎]$/.test(cleaned))return null;
@@ -246,6 +269,7 @@ export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:
   const candidates=[...new Set([...lexicon,...(ownerUniqueName?[ownerUniqueName]:[])])];
   const exact=candidates.filter(name=>normalize(name)===query);
   if(exact.length===1) return {name:exact[0],level:levelMatch?.[1]??"",isOwner:(ownerTile||!!levelMatch)&&(!ownerUniqueName||normalize(ownerUniqueName)===query)};
+  if(exactOnly)return null;
   // Do not guess a circle rank from OCR O/0/copyright lookalikes.
   const ranked=candidates.map(name=>({name,edit:distance(query,normalize(name))})).sort((a,b)=>a.edit-b.edit);
   const best=ranked[0], second=ranked[1];
@@ -317,7 +341,14 @@ export async function recognizeSkillPanels(canvases: HTMLCanvasElement[], worker
     signal.throwIfAborted();
     onProgress(`Reading skill ${i+1} of ${unique.length}`);
     const {data}=await worker.recognize(tile.ink);
-    let answer=matchSkillTile(data.text,data.confidence,ownerUniqueName,tile.owner,classifyRank(tile.ink));
+    const rank=classifyRank(tile.ink);
+    let answer=matchSkillTile(data.text,data.confidence,ownerUniqueName,tile.owner,rank);
+    if(!answer&&!tile.partial){
+      signal.throwIfAborted();
+      const {data:retry}=await worker.recognize(softInk(tile));
+      const candidate=retry.confidence>=70?matchSkillTile(retry.text,retry.confidence,ownerUniqueName,tile.owner,rank,true):null;
+      if(candidate)answer=candidate;
+    }
     if(tile.owner&&(!answer?.isOwner||!answer.level)){
       const recovered=await readOwnerLevel(tile,worker,signal,ownerUniqueName);
       if(recovered)answer=recovered;

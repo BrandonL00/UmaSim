@@ -169,7 +169,7 @@ export function screenshotDraftJson(draft: ScreenshotDraft): string {
  * between them from garbled OCR. Unknown names get no invented suggestions. */
 export function screenshotRankChoices(raw: string): string[] {
   const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase().replace(/\s+/g," ").trim();
-  const plain = raw.trim().replace(/\s+[○◎◯©®0OCo°_=]+$/i,"").trim();
+  const plain = raw.trim().replace(/\s+[○◎◯©®0OCo°_=Tt()|]+$/i,"").trim();
   const target = normalize(plain);
   if (!target) return [];
   return [...new Set([...globalSkillOptions, ...unmodeledSourceSkillOptions].map(skill => skill.name)
