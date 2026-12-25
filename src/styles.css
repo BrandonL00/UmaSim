@@ -55,22 +55,22 @@ button {
 
 .app-shell {
   background:
-    linear-gradient(135deg, rgb(8 9 8 / 96%), rgb(18 12 20 / 94%) 42%, rgb(9 22 19 / 96%)),
-    #080908;
+    radial-gradient(ellipse at 12% 0%, rgb(42 103 88 / 17%), transparent 46rem),
+    #0b1111;
   isolation: isolate;
   min-height: 100vh;
   overflow-x: hidden;
-  padding: 28px;
+  padding: 24px;
   position: relative;
 }
 
 .backdrop-grid {
   background-image:
-    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px);
   background-size: 42px 42px;
   inset: 0;
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 65%), transparent 76%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 45%), transparent 28rem);
   pointer-events: none;
   position: absolute;
   z-index: -1;
@@ -81,7 +81,7 @@ button {
   display: flex;
   gap: 18px;
   justify-content: space-between;
-  margin: 0 auto 22px;
+  margin: 0 auto 16px;
   max-width: 1380px;
 }
 
@@ -102,8 +102,9 @@ p {
 
 h1 {
   color: #fbfff7;
-  font-size: 42px;
-  line-height: 1;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }
 
 h2 {
@@ -121,7 +122,7 @@ h2 {
 
 .data-provenance {
   align-items: center;
-  color: #82958a;
+  color: #a6b7ac;
   display: flex;
   flex-wrap: wrap;
   font-size: 11px;
@@ -172,7 +173,7 @@ h2 {
 .primary-button {
   background: #d6a944;
   border-color: #f2cc71;
-  box-shadow: 0 12px 30px rgb(214 169 68 / 24%);
+  box-shadow: 0 4px 14px rgb(214 169 68 / 18%);
   color: #151109;
 }
 
@@ -197,7 +198,7 @@ h2 {
 
 .workspace-grid {
   align-items: start;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: minmax(292px, 320px) minmax(0, 1fr);
 }
 
 .workspace-grid.is-analysis .analysis-result-panel {
@@ -468,12 +469,10 @@ h2 {
 }
 
 .panel {
-  background: linear-gradient(180deg, rgb(27 31 30 / 88%), rgb(14 17 18 / 92%));
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 8px;
-  box-shadow:
-    0 22px 60px rgb(0 0 0 / 34%),
-    inset 0 1px 0 rgb(255 255 255 / 6%);
+  background: #141d1c;
+  border: 1px solid #2d3d39;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
   padding: 16px;
 }
 
@@ -671,8 +670,8 @@ h2 {
   border-bottom: 1px solid rgb(255 255 255 / 8%);
   color: #c7a962;
   gap: 8px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 9px;
 }
 
 .simulation-badge {
@@ -711,8 +710,17 @@ h2 {
 .analysis-controls {
   border-top: 1px solid rgb(255 255 255 / 8%);
   display: grid;
-  gap: 12px;
-  padding-top: 15px;
+  align-items: start;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.analysis-controls select { min-width: 0; font-size: 14px; }
+
+.analysis-controls > span,
+.analysis-controls .analysis-run-button {
+  grid-column: 1 / -1;
 }
 
 .analysis-run-button {
@@ -1124,14 +1132,14 @@ h2 {
 
 .course-card {
   background:
-    linear-gradient(135deg, rgb(214 169 68 / 18%), transparent 55%),
-    rgb(255 255 255 / 5%);
-  border: 1px solid rgb(214 169 68 / 22%);
-  border-radius: 8px;
+    repeating-linear-gradient(115deg, transparent 0 24px, rgb(118 199 169 / 4%) 24px 26px),
+    linear-gradient(120deg, #273f36, #182c27);
+  border: 1px solid #48685b;
+  border-radius: 11px;
   display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 12px;
+  gap: 7px;
+  margin: 0;
+  padding: 11px;
 }
 
 .course-card-button {
@@ -1157,11 +1165,12 @@ h2 {
 
 .course-card strong {
   color: #fff9e8;
-  font-size: 17px;
+  font-size: 19px;
+  letter-spacing: -0.02em;
 }
 
 .course-card small {
-  color: #8f9d94;
+  color: #b4c6ba;
   font-size: 11px;
   line-height: 1.35;
 }
@@ -1174,7 +1183,7 @@ h2 {
   display: grid;
   gap: 11px;
   grid-template-columns: 96px minmax(0, 1fr);
-  margin: -4px 0 14px;
+  margin: 0;
   overflow: hidden;
   padding: 8px;
 }
@@ -1232,6 +1241,7 @@ h2 {
 .course-profile {
   display: flex;
   gap: 0;
+  height: 14px;
   padding: 2px;
 }
 
@@ -1391,6 +1401,7 @@ select:disabled {
   border-radius: 0;
   box-shadow: -24px 0 60px rgb(0 0 0 / 46%);
   height: 100vh;
+  height: 100dvh;
   max-width: min(900px, 94vw);
   overflow: auto;
   padding: 22px;
@@ -1491,7 +1502,8 @@ select:disabled {
 
 .setup-panel {
   display: grid;
-  gap: 15px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .setup-panel .panel-heading,
@@ -1506,12 +1518,8 @@ select:disabled {
 .setup-panel .compact-grid.two { gap: 12px; }
 
 .preset-stubs {
-  background: rgb(255 255 255 / 3%);
-  border: 1px solid rgb(255 255 255 / 9%);
-  border-radius: 8px;
   display: grid;
-  gap: 10px;
-  padding: 11px;
+  gap: 7px;
 }
 
 .preset-stubs > div:first-child {
@@ -1539,33 +1547,38 @@ select:disabled {
 
 .preset-stub-button {
   align-items: center;
-  background: rgb(45 140 120 / 8%);
-  border: 1px solid rgb(45 140 120 / 23%);
-  border-radius: 7px;
-  color: #aec4bc;
-  display: grid;
-  font-size: 11px;
-  gap: 5px;
-  justify-items: start;
-  min-height: 62px;
-  padding: 9px;
-  text-align: left;
+  background: #1e3831;
+  border: 1px solid #42675a;
+  border-radius: 9px;
+  color: #d6f3e8;
+  display: flex;
+  font-size: 12px;
+  font-weight: 750;
+  gap: 6px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px;
+  white-space: nowrap;
 }
 
-.preset-stub-button em {
-  color: #78847d;
-  font-size: 10px;
-  font-style: normal;
+.preset-stub-button:hover {
+  background: #2b4a40;
+  border-color: #78b6a0;
+}
+
+.preset-stub-button svg {
+  flex-shrink: 0;
 }
 
 .analysis-empty-state {
-  background: rgb(255 255 255 / 3%);
-  border: 1px dashed rgb(255 255 255 / 15%);
-  border-radius: 8px;
-  display: grid;
-  gap: 5px;
-  margin-bottom: 12px;
-  padding: 16px;
+  align-items: center;
+  background: linear-gradient(110deg, #203730, #182724);
+  border: 1px solid #37594c;
+  border-radius: 10px;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 11px;
 }
 
 .result-panel.is-simulating {
@@ -1625,6 +1638,12 @@ select:disabled {
 @keyframes analysis-loading-orbit {
   to { transform: rotate(360deg); }
 }
+
+.analysis-empty-state > svg {
+  color: #dbbd75;
+  flex: none;
+}
+.analysis-empty-state > div { display: grid; gap: 3px; min-width: 0; }
 
 .analysis-empty-state strong { color: #e8eee5; font-size: 13px; }
 .analysis-empty-state p { color: #9eaaa2; font-size: 12px; line-height: 1.45; margin: 0; }
@@ -1936,7 +1955,9 @@ select:disabled {
     padding: 14px;
     width: 100vw;
   }
-  .field-drawer-actions { position: sticky; top: 0; z-index: 2; }
+  .field-drawer .panel-heading { background: #141d1c; }
+  .field-drawer-actions { position: static; }
+  .field-drawer-actions .ghost-button { min-height: 44px; }
   .field-roster-controls { align-items: center; }
   .available-runner-lane { max-height: none; }
   .runner-drag-handle { display: none; }
@@ -3679,6 +3700,17 @@ select:disabled {
     grid-template-columns: 1fr;
   }
 
+  .workspace-grid.is-analysis .analysis-result-panel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .workspace-grid > .panel,
+  .batch-analysis,
+  .batch-analysis-table {
+    min-width: 0;
+  }
+
   .runner-row {
     grid-template-columns: repeat(2, minmax(0, 1fr)) 34px;
   }
@@ -3698,8 +3730,39 @@ select:disabled {
 
 @media (max-width: 720px) {
   .app-shell {
-    padding: 16px;
+    padding: 12px;
   }
+
+  .panel { padding: 12px; }
+  .workspace-grid { gap: 10px; }
+  .toolbar { gap: 10px; margin-bottom: 12px; }
+
+  .setup-panel > .compact-grid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .setup-panel select {
+    min-width: 0;
+    padding-inline: 7px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+
+  .analysis-run-button { min-height: 44px; }
+
+  .batch-overview-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .batch-overview-hero > div:first-child { grid-column: 1 / -1; }
+
+  .batch-run-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    overflow-wrap: anywhere;
+  }
+
+  .batch-run-row > * { min-width: 0; }
 
   .modal-backdrop {
     align-items: stretch;
@@ -3710,11 +3773,20 @@ select:disabled {
     max-height: calc(100vh - 20px);
   }
 
-  .toolbar,
-  .toolbar-actions {
+  .toolbar {
     align-items: stretch;
     flex-direction: column;
   }
+
+  .toolbar-actions {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .toolbar-actions .roster-toolbar-button { flex: 1; }
+  .toolbar-actions .ghost-button { justify-content: center; min-height: 44px; }
+
+  .modal-panel { max-height: calc(100dvh - 20px); }
 
   .timeline-copy,
   .placement-row {
@@ -3751,7 +3823,7 @@ select:disabled {
   .skill-log-event p { grid-column: 2; }
 
   h1 {
-    font-size: 34px;
+    font-size: 30px;
   }
 
   .runner-row {
@@ -3850,4 +3922,49 @@ select:disabled {
   .stat-editor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Keep dashboard data in view while permitting large data tables to scroll internally. */
+.workspace-grid > .panel,
+.batch-overview-hero > div {
+  min-width: 0;
+}
+.batch-overview-hero strong { overflow-wrap: anywhere; }
+.detailed-placement-row.has-portrait {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.placement-portrait {
+  background: #203730;
+  border-radius: 9px;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+.detailed-placement-row .placement-copy { overflow-wrap: anywhere; }
+
+:where(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #e8c66e;
+  outline-offset: 2px;
+}
+
+.placement-button:focus-visible {
+  outline: 2px solid #e8c66e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Preset details and placement names remain usable if hosted artwork is unavailable. */
+.selected-preset img[hidden],
+.placement-portrait[hidden] { display: none; }
+.selected-preset:has(img[hidden]),
+.detailed-placement-row.has-portrait:has(img[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
 }

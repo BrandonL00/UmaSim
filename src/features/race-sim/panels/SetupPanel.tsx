@@ -114,7 +114,12 @@ export function SetupPanel({
 
       {selectedPreset ? (
         <section className="selected-preset" aria-label={`Selected ${selectedPreset.type}`}>
-          <img alt={selectedPreset.imageAlt} src={selectedPreset.imageUrl} />
+          <img
+            alt={selectedPreset.imageAlt}
+            key={selectedPreset.imageUrl}
+            onError={(event) => { event.currentTarget.hidden = true; }}
+            src={selectedPreset.imageUrl}
+          />
           <div>
             <span>{selectedPreset.type}</span>
             <strong>{selectedPreset.name}</strong>

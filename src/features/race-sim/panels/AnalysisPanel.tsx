@@ -1,4 +1,4 @@
-import { Clock, Download, Medal, RefreshCw, Trash2 } from "lucide-react";
+import { Clock, Download, Flag, Medal, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { characterTemplates } from "../../../data/characters";
@@ -165,14 +165,25 @@ export function AnalysisPanel({
           {result.placements.map((placement) => {
             const summary = resultByRunnerId.get(placement.runnerId);
             const runner = selectedRunners.find((candidate) => candidate.id === placement.runnerId);
+            const portrait = characterTemplates.find((character) => character.cardId === runner?.cardId)?.thumbImg;
 
             return (
               <button
-                className="placement-row detailed-placement-row placement-button"
+                className={`placement-row detailed-placement-row placement-button${portrait ? " has-portrait" : ""}`}
                 key={placement.runnerId}
                 onClick={() => onInspectRunner(placement.runnerId)}
                 type="button"
               >
+                {portrait ? (
+                  <img
+                    alt=""
+                    className="placement-portrait"
+                    key={portrait}
+                    loading="lazy"
+                    onError={(event) => { event.currentTarget.hidden = true; }}
+                    src={portrait}
+                  />
+                ) : null}
                 <div className="placement-copy">
                   <span>#{placement.place} {runner?.characterName ?? placement.runnerName}</span>
                   <small>
@@ -186,10 +197,11 @@ export function AnalysisPanel({
         </div>
       ) : (
         <div className="analysis-empty-state">
-          <strong>Ready to race</strong>
-          <p>
-            Replay a seed for a detailed trace, or run a batch for aggregate results.
-          </p>
+          <Flag aria-hidden="true" size={30} strokeWidth={1.7} />
+          <div>
+            <strong>Ready to race</strong>
+            <p>Replay a seed for a detailed trace, or run a batch for aggregate results.</p>
+          </div>
         </div>
       )}
 
