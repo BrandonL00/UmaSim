@@ -17,3 +17,6 @@
 .screenshot-warnings { margin:0; padding-left:1rem; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
 .screenshot-review details > summary { cursor:pointer; font-size:.85rem; margin-bottom:.5rem; }
 .screenshot-review details > .screenshot-preview { max-height:460px; }
+.screenshot-coverage { display:grid; gap:.4rem; border:1px solid #e4b54a; border-radius:.5rem; padding:.65rem; background:rgb(228 181 74 / 10%); color:inherit; font-size:.85rem; line-height:1.4; }
+.screenshot-coverage strong { font-size:.95rem; }
+.screenshot-coverage .ghost-button { justify-self:start; }

@@ -19,7 +19,12 @@ describe("skill tile catalog matching",()=>{
   it("preserves only exact verified unmapped display names",()=>{
     expect(matchSkillTile("Burning Spirit SPD",95)?.name).toBe("Burning Spirit SPD");
     expect(matchSkillTile("Burning Spirit WIT",95)?.name).toBe("Burning Spirit WIT");
-    expect(matchSkillTile("Burning Spirit PWR",95)).toBeNull();
+    expect(matchSkillTile("Burning Spirit PWR",95)?.name).toBe("Burning Spirit PWR");
+    expect(matchSkillTile("Radiant Star",95)?.name).toBe("Radiant Star");
+    expect(matchSkillTile("Earth’s Blessing",95)?.name).toBe("Earth's Blessing");
+    expect(matchSkillTile("| Wanna Win with You",95)?.name).toBe("I Wanna Win with You");
+    expect(matchSkillTile("Earth’s Blessing",84)).toBeNull();
+    expect(matchSkillTile("Earth’s Blessinx",95)).toBeNull();
     expect(matchSkillTile("Burning Spir1t SPD",95)).toBeNull();
   });
   it("abstains for unknown or low-quality OCR",()=>{

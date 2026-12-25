@@ -1,6 +1,7 @@
 import type { Worker } from "tesseract.js";
 import { PSM } from "tesseract.js";
 import { globalSkillOptions, unmodeledSourceSkillOptions } from "../../../data/skills";
+import { screenshotScenarioSkillNames } from "../../../data/screenshotSkillVocabulary";
 import { locateStatHeader } from "./statCrop";
 import { ringModel } from "./ringModel";
 
@@ -73,7 +74,9 @@ export function extractSkillTiles(canvas: HTMLCanvasElement): SkillTile[] {
     return yes >= 3;
   }
   const scanStart = Math.max(0,Math.round(bottom + width*.36));
-  const scanEnd = Math.min(h,Math.round(h-width*.13));
+  // A user-supplied stitched/cropped panel can end immediately after its
+  // last skill row. Do not reserve a fixed-height footer that may not exist.
+  const scanEnd = Math.max(scanStart,Math.round(h-width*.015));
   const bands: Band[] = [];
   let start = -1, last = -1;
   for (let y=scanStart;y<=scanEnd;y++) {
@@ -128,7 +131,10 @@ export function skillScrollPosition(canvas:HTMLCanvasElement):ScrollPosition|und
   if(!bounds)return;
   const {left,width,bottom}=bounds;
   const start=Math.max(0,Math.round(bottom+width*.355));
-  const end=Math.min(canvas.height,Math.round(bottom+width*1.18));
+  // Inspect the full rail, not a fixed viewport-height slice. A stitched
+  // list may have a rail extending beyond the standard panel dimensions;
+  // truncating that rail could incorrectly certify top/bottom coverage.
+  const end=canvas.height;
   let best:{position:ScrollPosition;score:number}|undefined;
   for(let x=Math.max(0,Math.round(left+width*.985));x<Math.min(canvas.width,left+width*1.023);x++){
     const pixels=Array.from({length:end-start},(_,i)=>{
@@ -149,6 +155,7 @@ export function skillScrollPosition(canvas:HTMLCanvasElement):ScrollPosition|und
     }
     for(const rail of runs){
       const length=rail.last-rail.first+1;
+      if(rail.last>=pixels.length-4)continue;
       if(length<width*.65||length>width*.80||Math.abs(start+rail.first-(bottom+width*.405))>width*.045)continue;
       let thumbFirst=-1,thumbLast=-1,count=0;
       for(let i=rail.first;i<=rail.last;i++)if(pixels[i]===2){if(thumbFirst<0)thumbFirst=i;thumbLast=i;count++;}
@@ -165,8 +172,8 @@ export function skillScrollPosition(canvas:HTMLCanvasElement):ScrollPosition|und
 }
 
 type Answer = { name:string; level:string; isOwner:boolean };
-const observedUnmappedNames = ["Burning Spirit SPD","Burning Spirit WIT"];
 const lexicon = [...new Set([...globalSkillOptions,...unmodeledSourceSkillOptions].map(s=>s.name))];
+const observedUnmappedNames = screenshotScenarioSkillNames.filter(name=>!lexicon.includes(name));
 function normalize(value:string){ return value.toLowerCase().normalize("NFKD").replace(/[’‘]/g,"'").replace(/[^a-z0-9○◎×]/g,""); }
 function distance(a:string,b:string){
   let previous=Array.from({length:b.length+1},(_,i)=>i);
@@ -217,8 +224,13 @@ export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:
   const cleaned=text.replace(/\b(?:Lvl?|Lvi|LvI)\s*[:.]?\s*[1-6]\b/gi,"").trim().replace(/\s+/g," ");
   const query=normalize(cleaned);
   if(query.length<3 || confidence<45) return null;
-  const observed=observedUnmappedNames.find(name=>name.toLowerCase()===cleaned.toLowerCase());
-  if(observed&&confidence>=85)return {name:observed,level:"",isOwner:false};
+  // Directly documented display names absent from the simulation catalog:
+  // retain only an exact reading, with a common isolated capital-I OCR
+  // confusion allowed. Never fuzzy-match these names or invent effects.
+  const nameKey=(value:string)=>value.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+  const sourceKey=nameKey(cleaned).replace(/^[|1l] /,"i ");
+  const observed=observedUnmappedNames.find(name=>nameKey(name)===sourceKey);
+  if(observed)return confidence>=85?{name:observed,level:"",isOwner:false}:null;
   const ringBase=cleaned.replace(/\s+(?:[○◎©®0oOcC_uU]+)$/,"").trim();
   const ringCandidates=lexicon.filter(n=>/[○◎]$/.test(n)&&(normalize(n.slice(0,-1))===normalize(ringBase)||normalize(n.slice(0,-1))===query));
   if(ringCandidates.length){

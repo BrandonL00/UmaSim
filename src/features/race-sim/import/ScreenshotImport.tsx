@@ -38,6 +38,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
   const [complete, setComplete] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const active = useRef<AbortController | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => { active.current?.abort(); }, []);
   useEffect(() => {
     const source = composite ?? files[0];
@@ -145,12 +146,13 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
 
   const missing = screenshotDraftMissing(draft);
   const needsFields = missing.some(field => field !== "Build name" && field !== "Strategy");
+  const skillsNeedReview = coverageComplete !== true || unresolvedSkills.length > 0;
   return (
     <section className="screenshot-import" aria-label="Screenshot import">
       <h3><ImagePlus size={17} aria-hidden="true" /> Import Screenshot</h3>
       <label className="screenshot-file-label">
         <span>{complete ? "Add screenshots of the same build" : "Choose Uma screenshots"}</span>
-        <input type="file" multiple disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={event => {
+        <input ref={fileInput} type="file" multiple disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={event => {
           const selected = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
           if (selected.length) void scan([...files, ...selected]);
@@ -171,7 +173,6 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
           <span>{screenshotStats.map(key => `${labels[key]} ${draft.stats[key] || "?"}`).join(" · ")}</span>
           <span>{skillNames(draft.skills).length} detected/entered skills{draft.uniqueSkillLevel ? ` · Unique Lv ${draft.uniqueSkillLevel}` : ""}</span>
         </div>
-        {coverageComplete !== true && <p className="screenshot-missing" role="status">Skill coverage is not verified. Add screenshots or review the skill list before saving.</p>}
         {warnings.length > 0 && <ul className="screenshot-warnings">{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
         {unresolvedSkills.length > 0 && <div className="screenshot-warnings"><strong>Review unmatched skills</strong><ul>{unresolvedSkills.map((skill, i) => {
           const choices = screenshotRankChoices(skill);
@@ -206,12 +207,18 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
             </div>
           </div>
         </details>
+        {coverageComplete !== true && <div className="screenshot-coverage" role="status">
+          <strong>Skill list may be incomplete</strong>
+          <span>Some skills may be missing. Add overlapping screenshots or enter the missing skills below.</span>
+          {files.length < maxFiles ? <button type="button" className="ghost-button" onClick={() => fileInput.current?.click()}>Add Screenshots</button>
+            : <small>8-image limit reached. Complete the list below.</small>}
+        </div>}
         <label>Skills (one name per line)
           <textarea rows={Math.min(12, Math.max(4, skillNames(draft.skills).length))} value={draft.skills} onChange={e => update("skills", e.target.value)} placeholder="Enter missing skills from your screenshots." />
         </label>
         {rawText && <details><summary>OCR text{confidence !== null ? ` · ${Math.round(confidence)}% overall confidence` : ""}</summary><pre>{rawText}</pre></details>}
         <p className="screenshot-missing" role="status">{missing.length ? `Missing or invalid: ${missing.join(", ")}` : "Required fields complete."}</p>
-        <label className="screenshot-confirm"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> I checked the build and skill list.</label>
+        <label className="screenshot-confirm"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> {skillsNeedReview ? "I checked the full in-game skill list and added any missing skills." : "I checked the build and skill list."}</label>
         {hasRawJson && <small>Saving this build replaces the current JSON draft.</small>}
         <button className="primary-button" type="button" disabled={missing.length > 0 || !reviewed} onClick={() => { if (onImportJson(screenshotDraftJson(draft))) clear(); }}>Save Uma</button>
       </div>}
