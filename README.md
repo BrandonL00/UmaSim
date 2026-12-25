@@ -472,3 +472,23 @@ The UI should feel like a dense but friendly strategy tool: fast selectors, read
 - [Lorenzoludke/Umamusume-Race-Simulator](https://github.com/Lorenzoludke/Umamusume-Race-Simulator)
 - [Uma Musume: Pretty Derby overview](https://en.wikipedia.org/wiki/Umamusume%3A_Pretty_Derby)
 - [PC Gamer build guide](https://www.pcgamer.com/games/sim/umamusume-build-strategy/)
+
+### Screenshot import (experimental)
+
+Open **Uma Library → Import Screenshot** and choose a PNG, JPEG or WebP of an English
+Global Uma screen (up to 12 MB / 24 MP). Tesseract.js runs OCR locally in a web
+worker; the first scan loads the worker, WASM core and English recognition model
+from the app itself. The image is not uploaded.
+
+The parser only fills conservative candidates from clearly labeled stats,
+five-number stat rows, aptitude labels and explicitly labeled fields. It does
+not identify outfits or skills from artwork, train on game screenshots, or
+guarantee any field's accuracy. Review and complete every required field,
+enter the full skill list (or add another screenshot of the same build), check the confirmation, then select **Use in JSON**
+and **Import JSON**. Existing import validation and ambiguous card/skill
+selection still apply. Existing manual and JSON imports remain available.
+
+A game-specific model would require representative, labeled Global screenshots
+covering screen types, resolutions, stat/aptitude combinations and skill lists,
+plus separate held-out screenshots for field-level accuracy testing. No custom
+model has been trained and real-game screenshot accuracy is not established.

@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import { defineConfig, type Plugin } from "vite";
@@ -189,7 +190,26 @@ function parseDebugLogEntry(line: string): DebugLogEntry | null {
   }
 }
 
+/** Emit only the English LSTM model; load it on demand, same-origin. */
+function screenshotOcrModelPlugin(): Plugin {
+  const require = createRequire(import.meta.url);
+  const modelPath = require.resolve("@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz");
+  const modelName = "ocr/eng.traineddata.gz";
+  return {
+    name: "umasim-screenshot-ocr-model",
+    configureServer(server) {
+      server.middlewares.use("/" + modelName, (_request, response) => {
+        response.setHeader("Content-Type", "application/octet-stream");
+        createReadStream(modelPath).pipe(response);
+      });
+    },
+    async generateBundle() {
+      this.emitFile({ type: "asset", fileName: modelName, source: await readFile(modelPath) });
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), localRaceDebugLogPlugin()],
+  plugins: [react(), localRaceDebugLogPlugin(), screenshotOcrModelPlugin()],
 });

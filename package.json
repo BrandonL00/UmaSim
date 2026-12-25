@@ -26,10 +26,13 @@
 		"preview": "vite preview"
 	},
 	"dependencies": {
+		"@tesseract.js-data/eng": "1.0.0",
 		"@vitejs/plugin-react": "^6.0.2",
 		"lucide-react": "^1.18.0",
 		"react": "^19.2.7",
 		"react-dom": "^19.2.7",
+		"tesseract.js": "7.0.0",
+		"tesseract.js-core": "7.0.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.0.16"
 	},

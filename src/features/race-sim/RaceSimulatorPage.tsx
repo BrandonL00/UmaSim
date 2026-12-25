@@ -1,3 +1,4 @@
+import { ScreenshotImport } from "./import/ScreenshotImport";
 import {
   ChevronRight,
   Database,
@@ -1402,6 +1403,21 @@ export function RaceSimulatorPage() {
               </section>
 
               <section className="library-section">
+                <ScreenshotImport
+                  hasRawJson={Boolean(rawUmaJson.trim())}
+                  onUseJson={(json) => {
+                    setRawUmaJson(json);
+                    setImportError("");
+                    setImportMessage("");
+                    setImportWarnings([]);
+                    setPendingCharacterChoice(null);
+                    setPendingSkillChoice(null);
+                    setPendingBuildNames(null);
+                    setImportCardSelections({});
+                    setImportSkillSelections({});
+                    setImportBuildNameSelections({});
+                  }}
+                />
                 <h3>Import JSON</h3>
                 <textarea
                   aria-label="Raw Uma JSON"
