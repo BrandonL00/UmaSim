@@ -12,7 +12,7 @@ activation rules, or odds are changed.
 |---|---|---|
 | Standard (default) | Fixed guide-informed training profile, varied course-appropriate builds and tactics | Compare your builds against an unchanged benchmark instead of automatic handicapping |
 | Strong | Higher training quality and a larger skill budget, with a higher chance of S distance | Stress-test against an illustrative stronger field |
-| Matched | Scale the standard stat target using the median displayed total of selected, course-compatible personal builds and a bounded median skill count | Compare lower-powered or experimental builds in a more comparable field; not historical or ranked matchmaking |
+| Matched | Blend median individual stats with course targets and tune generated stats against pilot race finish times | Compare lower-powered or experimental builds in a more comparable field; not historical or ranked matchmaking |
 
 The old template approach gave randomly chosen character cards an identical
 800/800/800/600/600 stat line, their default aptitudes and style, and two innate skills.
@@ -23,13 +23,30 @@ or archetype editor may be useful later, but it adds friction for routine testin
 Independent standard/strong fields and an optional matched field give distinct,
 reproducible comparisons without imposing an extra configuration screen.
 
-Matched only uses personal entrants with at least C surface and distance aptitude
-and valid displayed stats. Its overall stat scaling is clamped to 0.62–1.16, with a
-stamina factor floor of 0.8; selected skill-count target is 5–17. If no personal
-entrants fit the course, it uses the standard targets. There is no search against
-user win rates, no manipulation of results, and no hidden adjustment between races
-in a batch. Standard and Strong do not read player stats. Existing card identities
-may alter generated picks to minimize duplicate cards.
+Matched only references personal entrants with at least C surface and distance
+aptitude and valid displayed stats. The initial stat target blends 65% median
+per-stat values and 35% scaled course targets. Initial overall scaling is
+clamped to 0.25–1.25, and active skill count to 0–20. This allows low-stat,
+skill-light builds to encounter similarly modest opponents.
+
+Before filling, the simulator runs eight deterministic pilot races per round
+(up to four rounds), using the selected course, conditions, entry overrides,
+teams and actual race engine. It adjusts only the newly generated opponents'
+displayed stats within era caps, aiming for a spread of average finish times
+around the median personal entrant. Six additional independent races check the
+chosen field without tuning it further. Pilot and check seeds are separate
+from batch and replay seeds; pilots use at least a 0.5-second tick for speed.
+Matching may be limited by achievable training stats or engine behavior. With
+no eligible personal entrant, it falls back to Standard.
+
+The field is fixed for the actual batch, replay and skill-impact analysis.
+With auto-fill enabled, changing personal entrants, course, conditions or
+declared field size rematches generated opponents on the next run. Changing only
+the batch seed or run count does not. Disable auto-fill or choose Standard or
+Strong for a controlled benchmark. Standard and Strong do not read player stats
+or run pilots. Existing card identities may alter generated picks to minimize
+duplicate cards. There is no forced win rate, and no adjustment based on
+completed race results.
 
 ## Calibration and bounds
 
@@ -121,3 +138,30 @@ not a point estimate of strength or an ordering guarantee. All 78/78 current
 catalog courses produced full-capacity fields. The eight-opponent generation
 step took 13–68ms in the local Node benchmark; mobile latency was not measured
 by this script.
+
+### Performance-matched benchmark (v4)
+
+`node scripts/benchmark-matched-opponents.mjs 30 --legacy` compares the previous
+generator (commit 73ebf0c) with the revised initial field and the calibrated
+field, using 30 independent held-out race seeds per field, eight synthetic
+lineups across medium, sprint, long and dirt. Lower mean absolute difference in
+opponent average finish time relative to the median personal entrant is better.
+These are simulator results, not in-game validation or promised win rates.
+
+| Lineup | Previous gap (s) | Calibrated gap (s) |
+|---|---:|---:|
+| Medium guide pace | 0.319 | 0.188 |
+| Medium guide front | 0.154 | 0.148 |
+| Medium older pace | 0.195 | 0.180 |
+| Medium low-stat pace | 2.175 | 0.503 |
+| Medium mixed | 0.186 | 0.195 |
+| Sprint | 0.239 | 0.140 |
+| Long | 0.369 | 0.347 |
+| Dirt | 0.110 | 0.226 |
+| Mean across lineups | 0.468 | 0.241 |
+
+Six of eight fields improved on this metric; the weak build went from last in
+all 30 races to average place 3.2 of nine. The strong pace build moved from
+average place 2.8 to 4.3. Mixed and dirt gaps increased, reflecting sampling
+noise and nonlinear race interactions; matching is approximate. The smaller
+pilot budget is a tradeoff for browser usability.

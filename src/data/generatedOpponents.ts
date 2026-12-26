@@ -1,5 +1,5 @@
 import { characterTemplates, type CharacterTemplate } from "./characters";
-import { createGlobalSkillEngineMap, globalSkillOptions, type GlobalSkill, type GlobalSkillConditionGroup } from "./skills";
+import { createGlobalSkillEngineMap, globalSkillOptions, unmodeledSourceSkillOptions, type GlobalSkill, type GlobalSkillConditionGroup } from "./skills";
 import { defaultRaceEngine } from "../domain/race/engineRegistry";
 import { createSeededRandom } from "../domain/race/engines/v3/random";
 import type { GroundCondition, RaceSeason, Track, Weather } from "../domain/race/engines/v3/types";
@@ -11,7 +11,7 @@ export type OpponentStrength = "standard" | "strong" | "matched";
 export const opponentStrengthOptions: ReadonlyArray<{ value: OpponentStrength; label: string; description: string }> = [
   { value: "standard", label: "Standard", description: "Varied, course-fit builds with fixed training targets." },
   { value: "strong", label: "Strong", description: "Higher stat and skill targets for tougher tests." },
-  { value: "matched", label: "Matched", description: "Scale a course-fit field to your selected builds' median stat total." },
+  { value: "matched", label: "Matched", description: "Match the simulated pace of your selected builds." },
 ];
 
 export type GenerateOpponentsOptions = {
@@ -30,9 +30,9 @@ const strengths = new Set(opponentStrengthOptions.map(option => option.value));
 const strategies: Strategy[] = ["front", "pace", "late", "end"];
 const statKeys: StatKey[] = ["speed", "stamina", "power", "guts", "wit"];
 const ranks: AptitudeRank[] = ["G", "F", "E", "D", "C", "B", "A", "S"];
-const caps: StatBlock = { speed: 1500, stamina: 1400, power: 1500, guts: 1300, wit: 1300 };
+export const opponentStatCaps: StatBlock = { speed: 1500, stamina: 1400, power: 1500, guts: 1300, wit: 1300 };
 const skillById = createGlobalSkillEngineMap();
-const optionsById = new Map(globalSkillOptions.map(option => [option.id, option]));
+const optionsById = new Map([...globalSkillOptions,...unmodeledSourceSkillOptions].map(option => [option.id, option]));
 
 const ownerUniqueIds = new Set(characterTemplates.flatMap(card => card.uniqueSkillCandidateIds));
 const modeledUniques = new Set([...ownerUniqueIds].filter(id => {
@@ -83,20 +83,25 @@ export function opponentStatTarget(track: Track, strength: "standard" | "strong"
   };
 }
 
-function userReference(track: Track, selected: readonly RunnerBuild[]) {
-  const eligible = selected.filter(runner => !isGeneratedOpponent(runner)
+export function matchedReferenceRunners(track: Track, selected: readonly RunnerBuild[]) {
+  return selected.filter(runner => !isGeneratedOpponent(runner)
     // A course-mismatched build is not a useful power reference for the new field.
     && ranks.indexOf(runner.aptitudes.surface[track.surface]) >= 4
     && ranks.indexOf(runner.aptitudes.distance[track.distanceCategory]) >= 4
     && statKeys.every(key => Number.isFinite(runner.stats[key]) && runner.stats[key] > 0));
-  if (!eligible.length) return { scale: 1, skillTarget: undefined };
-  const total = (stats: StatBlock) => statKeys.reduce((sum, key) => sum + stats[key], 0);
-  const scale = clamp(median(eligible.map(runner => total(runner.stats))) / total(opponentStatTarget(track)), .62, 1.16);
-  const skillTarget = clamp(Math.round(median(eligible.map(runner => activeIds(runner.skillIds).length))), 5, 17);
-  return { scale, skillTarget };
 }
 
-function statsFor(track: Track, strength: OpponentStrength, strategy: Strategy, scale: number, random: () => number): StatBlock {
+function userReference(track: Track, selected: readonly RunnerBuild[]) {
+  const eligible = matchedReferenceRunners(track, selected);
+  if (!eligible.length) return { scale: 1, skillTarget: undefined, stats: undefined };
+  const total = (stats: StatBlock) => statKeys.reduce((sum, key) => sum + stats[key], 0);
+  const scale = clamp(median(eligible.map(runner => total(runner.stats))) / total(opponentStatTarget(track)), .25, 1.25);
+  const skillTarget = clamp(Math.round(median(eligible.map(runner => activeIds(runner.skillIds).length))), 0, 20);
+  const stats = Object.fromEntries(statKeys.map(key => [key, median(eligible.map(runner => runner.stats[key]))])) as StatBlock;
+  return { scale, skillTarget, stats };
+}
+
+function statsFor(track: Track, strength: OpponentStrength, strategy: Strategy, scale: number, random: () => number, referenceStats?: StatBlock): StatBlock {
   const target = opponentStatTarget(track, strength === "strong" ? "strong" : "standard");
   const quality = (random() - .5) * (strength === "strong" ? .09 : .14);
   // Imperfect training trade-offs: more guts/power isn't free. A common quality draw
@@ -113,10 +118,11 @@ function statsFor(track: Track, strength: OpponentStrength, strategy: Strategy, 
   };
   return Object.fromEntries(statKeys.map(key => {
     // Retain course-appropriate stamina, even for weaker matched training.
-    const factor = key === "stamina" ? Math.max(.80, scale) : scale;
-    const minimum = key === "stamina" ? Math.min(350, target.stamina) : 350;
+    const factor = key === "stamina" ? Math.max(referenceStats ? .45 : .80, scale) : scale;
+    const minimum = referenceStats ? (key === "stamina" ? 200 : 120) : key === "stamina" ? Math.min(350, target.stamina) : 350;
     const jitter = (random() - .5) * (key === "speed" ? 100 : 140);
-    return [key, Math.round(clamp(target[key] * (factor + quality) + adjustments[key] + jitter, minimum, caps[key]))];
+    const center = referenceStats ? .65 * referenceStats[key] + .35 * target[key] * factor : target[key] * factor;
+    return [key, Math.round(clamp(center * (1 + quality) + adjustments[key] + jitter, minimum, opponentStatCaps[key]))];
   })) as StatBlock;
 }
 
@@ -381,7 +387,7 @@ export function generateOpponents(options: GenerateOpponentsOptions): RunnerBuil
   if (count === 0) return [];
   const choices = candidateCards(track);
   if (choices.length === 0) return [];
-  const reference = strength === "matched" ? userReference(track, selectedRunners) : {scale: 1, skillTarget: undefined};
+  const reference = strength === "matched" ? userReference(track, selectedRunners) : {scale: 1, skillTarget: undefined, stats: undefined};
   const key = [track.id, strength, seed, options.groundCondition, options.season, options.weather].join(":");
   const random = createSeededRandom("opponents-v1:" + key);
   const usedCardIds = new Set(selectedRunners.map(runner => runner.cardId));
@@ -410,7 +416,7 @@ export function generateOpponents(options: GenerateOpponentsOptions): RunnerBuil
       distance: {...card.aptitudes.distance, [track.distanceCategory]: distanceS || card.aptitudes.distance[track.distanceCategory] === "S" ? "S" as const : "A" as const},
       strategy: {...card.aptitudes.strategy, [strategy]: ranks.indexOf(card.aptitudes.strategy[strategy]) >= 6 ? card.aptitudes.strategy[strategy] : "A" as const},
     };
-    const stats = statsFor(track, strength, strategy, reference.scale, random);
+    const stats = statsFor(track, strength, strategy, reference.scale, random, reference.stats);
     const skillIds = selectSkills(options, card, strategy, strength, reference.skillTarget, random);
     result.push({
       id,

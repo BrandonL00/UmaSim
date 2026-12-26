@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { characterTemplates } from "../../../data/characters";
+import type { MatchedCalibrationProgress, MatchedCalibrationReport } from "../../../data/matchedOpponentCalibration";
 import type { OpponentStrength } from "../../../data/generatedOpponents";
 import { isTemporaryOpponentId } from "../../../domain/uma/roster";
 import "./opponentRoster.css";
@@ -36,6 +37,11 @@ export type UmaListPanelProps = {
   onChangeTeam: (teamId: string, updates: Partial<Pick<RaceTeam, "name" | "color">>) => void;
   onChangeTeamMode: (mode: "individual" | "teams") => void;
   onFillRaceField: () => void;
+  matchingProgress: MatchedCalibrationProgress | null;
+  matchingReport: MatchedCalibrationReport | null;
+  matchingMessage: string;
+  busy: boolean;
+  onCancelMatching: () => void;
   onClearGenerated: () => void;
   opponentStrength: OpponentStrength;
   onOpponentStrengthChange: (strength: OpponentStrength) => void;
@@ -69,6 +75,11 @@ export function UmaListPanel({
   onChangeTeam,
   onChangeTeamMode,
   onFillRaceField,
+  matchingProgress,
+  matchingReport,
+  matchingMessage,
+  busy,
+  onCancelMatching,
   onClearGenerated,
   opponentStrength,
   onOpponentStrengthChange,
@@ -307,13 +318,17 @@ export function UmaListPanel({
           <span>Auto-fill open slots on run</span>
         </label>
         <small className="opponent-note">
-          {opponentStrength === "standard" ? "Course-aware synthetic builds." : opponentStrength === "strong" ? "Higher-end synthetic builds for a tougher field." : "Uses entered build stats, not win-rate balancing. Standard if none entered."}
+          {opponentStrength === "standard" ? "Course-aware synthetic builds." : opponentStrength === "strong" ? "Higher-end synthetic builds for a tougher field." : "Matches simulated performance with pilot races. Standard fallback if no course-fit Uma."}
         </small>
+        {matchingProgress ? <div className="opponent-matching" role="status"><span>Matching opponents · {matchingProgress.completed}/{matchingProgress.total}</span><progress aria-label="Opponent matching progress" max={matchingProgress.total} value={matchingProgress.completed}/><button className="ghost-button" type="button" onClick={onCancelMatching}>Cancel</button></div> : null}
+        {matchingMessage ? <small className="opponent-note" role="status">{matchingMessage}</small> : null}
+        {!matchingProgress && matchingReport && matchingReport.status !== "fallback" ? <small className="opponent-note" role="status">{matchingReport.status === "limited" ? "Closest available match" : "Calibrated field"} · {matchingReport.pilotRaces} pilots{matchingReport.medianGapSeconds===null ? " · no valid finish reference" : ` · checked median gap ${Math.abs(matchingReport.medianGapSeconds).toFixed(2)}s`}</small> : null}
+        {matchingReport?.status === "fallback" ? <small className="opponent-note">Standard fallback: no course-fit personal entrant.</small> : null}
         <div className="opponent-actions">
-          <button className="ghost-button" disabled={personalCount >= targetRunnerCount} onClick={onFillRaceField} type="button">
+          <button className="ghost-button" disabled={busy || personalCount >= targetRunnerCount} onClick={onFillRaceField} type="button">
             <Dices size={16} /> {generatedCount ? "Reroll opponents" : "Fill opponents"}
           </button>
-          {generatedCount > 0 ? <button className="ghost-button" onClick={onClearGenerated} type="button">Clear opponents</button> : null}
+          {generatedCount > 0 ? <button className="ghost-button" disabled={busy} onClick={onClearGenerated} type="button">Clear opponents</button> : null}
         </div>
       </section>
 

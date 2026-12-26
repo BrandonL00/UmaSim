@@ -490,8 +490,9 @@ the generated portion so the next fill is appropriate to the new setup.
 - **Standard:** fixed, course-aware competitive estimates, independent of the
   user's build stats.
 - **Strong:** higher-end synthetic builds, intended as a stress test.
-- **Matched:** optional estimates based on the entered personal builds' stats,
-  not on simulated wins. With no personal builds, falls back to Standard.
+- **Matched:** uses personal builds' individual stats and skill counts, then
+  calibrates temporary opponents against separate pilot races. With no suitable
+  personal builds, falls back to Standard. Matching does not force equal odds.
 
 A batch uses one materialized field for every race. Use the same field and
 simulation seed to compare builds; reroll to test a different set of opponents.

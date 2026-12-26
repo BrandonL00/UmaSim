@@ -58,3 +58,6 @@
   /* Cover the drawer's top padding when the heading sticks during a scroll. */
   .field-drawer .panel-heading { box-shadow: 0 -14px 0 #141d1c; }
 }
+.opponent-matching { display:grid; gap:5px; min-width:0; font-size:12px; color:#c1ded2; }
+.opponent-matching progress { width:100%; accent-color:#51c9a6; }
+.opponent-matching button { justify-self:start; min-height:44px; }

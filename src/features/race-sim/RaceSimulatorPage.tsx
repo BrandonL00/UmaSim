@@ -16,11 +16,12 @@ import {
   X,
 } from "lucide-react";
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createV4GlobalSkillEngineMap } from "../../domain/race/engines/v4/skillMetadata";
 import { buildEquippedCoverage, classifySkillCoverage } from "../../validation/globalSkillCoverage";
 import { catalog } from "../../data/catalog";
+import { calibrateMatchedField, matchedCalibrationMaxRaces, type MatchedCalibrationProgress, type MatchedCalibrationReport } from "../../data/matchedOpponentCalibration";
 import { generateOpponents, type OpponentStrength } from "../../data/generatedOpponents";
 import { addPersonalRunners, isTemporaryOpponentId, trimRoster } from "../../domain/uma/roster";
 import { characterDataMeta, characterTemplates } from "../../data/characters";
@@ -199,6 +200,12 @@ export function RaceSimulatorPage() {
   const [isUmaLibraryLoaded, setIsUmaLibraryLoaded] = useState(false);
   const [fieldFillers, setFieldFillers] = useState<RunnerBuild[]>([]);
   const [opponentStrength, setOpponentStrength] = useState<OpponentStrength>("standard");
+  const [matchingProgress, setMatchingProgress] = useState<MatchedCalibrationProgress | null>(null);
+  const [matchingReport, setMatchingReport] = useState<MatchedCalibrationReport | null>(null);
+  const [matchingMessage, setMatchingMessage] = useState("");
+  const matchController = useRef<AbortController | null>(null);
+  const matchInput = useRef("");
+  const matchedReference = useRef<string | null>(null);
   const [autoFillOpponents, setAutoFillOpponents] = useState(true);
   const [loggedRunRunners, setLoggedRunRunners] = useState<RunnerBuild[]>([]);
   const [selectedCharacterId, setSelectedCharacterId] = useState(defaultCharacterTemplate.id);
@@ -302,6 +309,9 @@ export function RaceSimulatorPage() {
     ],
   );
 
+  // Guard a yielded calibration against edits to the setup while it is working.
+  matchInput.current = JSON.stringify([setup, targetRunnerCount, opponentStrength, autoFillOpponents]);
+  const matchReferenceChanged = opponentStrength === "matched" && setup.runners.some(runner=>isTemporaryOpponentId(runner.id)) && matchedReference.current !== referenceSignature(setup, targetRunnerCount);
   const selectedRunners = setup.runners;
   const timelineEnd = result.timeline.at(-1);
   const resultByRunnerId = useMemo(
@@ -398,28 +408,73 @@ export function RaceSimulatorPage() {
     return generateOpponents({ track, count, seed: generationSeed, strength, selectedRunners: entrants, season, weather, groundCondition });
   }
 
-  function prepareRaceSetup(): RaceSetup {
-    const missing = targetRunnerCount - setup.runners.length;
-    if (!autoFillOpponents || missing <= 0) return setup;
-    const generated = generateField(missing, setup.runners, `${seed}:fill`);
+  async function matchField(prospective: RaceSetup, adjustableIds: ReadonlySet<string>, generationSeed: string): Promise<RaceSetup | null> {
+    if (opponentStrength !== "matched") return prospective;
+    if (matchController.current) return null;
+    const controller = new AbortController();
+    const inputKey = matchInput.current;
+    matchController.current = controller;
+    setMatchingMessage("");
+    setMatchingProgress({ completed: 0, total: matchedCalibrationMaxRaces });
+    await yieldToBrowser();
+    try {
+      const matched = await calibrateMatchedField(prospective, catalog, track, adjustableIds, generationSeed, {
+        signal: controller.signal,
+        onProgress: progress => {
+          if (matchInput.current !== inputKey) controller.abort();
+          setMatchingProgress(progress);
+        },
+      });
+      if (controller.signal.aborted || matchInput.current !== inputKey) {
+        setMatchingMessage("Matching cancelled. Fill again to use this lineup.");
+        return null;
+      }
+      setMatchingReport(matched.report);
+      matchedReference.current = referenceSignature({ ...prospective, runners: matched.runners }, targetRunnerCount);
+      return { ...prospective, runners: matched.runners };
+    } catch (error) {
+      setMatchingMessage(controller.signal.aborted ? "Matching cancelled." : "Could not match opponents. Try again.");
+      return null;
+    } finally {
+      matchController.current = null;
+      setMatchingProgress(null);
+    }
+  }
+
+  async function prepareRaceSetup(): Promise<RaceSetup | null> {
+    if (!autoFillOpponents) return setup;
+    // Matched is intentionally adaptive to a changed personal lineup, but not
+    // to the outcome of any completed race. With the same field it is frozen.
+    const rematch = matchReferenceChanged;
+    const retained = rematch ? setup.runners.filter(runner=>!isTemporaryOpponentId(runner.id)) : setup.runners;
+    const missing = targetRunnerCount - retained.length;
+    if (missing <= 0) return setup;
+    const generationSeed = `${seed}:fill`;
+    const generated = generateField(missing, retained, generationSeed);
     const generatedIds = new Set(generated.map(runner => runner.id));
-    // New fills have no old per-entry overrides, even if a deterministic ID
-    // was previously removed from the field.
+    const retainedIds = retained.map(runner=>runner.id);
+    // Materialize the exact entrants (including their overrides and teams) before
+    // pilot calibration; do not adjust personal entries or already-filled slots.
+    const keepEntry = (id:string) => !generatedIds.has(id) && (!rematch || !isTemporaryOpponentId(id));
     const keepOverrides = (current: Record<string, RunnerOverride>) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => !generatedIds.has(id)));
+      Object.fromEntries(Object.entries(current).filter(([id]) => keepEntry(id)));
     const keepTeams = (current: Record<string, string>) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => !generatedIds.has(id)));
-    setFieldFillers(current => [...current.filter(runner => selectedRunnerIds.includes(runner.id)), ...generated]);
-    setSelectedRunnerIds(current => [...current, ...generatedIds]);
+      Object.fromEntries(Object.entries(current).filter(([id]) => keepEntry(id)));
+    const prospective = createSetup(trackId, groundCondition, weather, season, seed, tickSeconds,
+      [...generated, ...allRunners], [...retainedIds, ...generatedIds],
+      keepOverrides(runnerOverrides), teamMode, raceTeams, keepTeams(runnerTeamIds), raceGrade);
+    const matched = await matchField(prospective, generatedIds, generationSeed);
+    if (!matched) return null;
+    const materialized = matched.runners.filter(runner => generatedIds.has(runner.id));
+    setFieldFillers(current => [...current.filter(runner => retainedIds.includes(runner.id)), ...materialized]);
+    setSelectedRunnerIds([...retainedIds, ...generatedIds]);
     setRunnerOverrides(keepOverrides);
     setRunnerTeamIds(keepTeams);
-    return createSetup(trackId, groundCondition, weather, season, seed, tickSeconds,
-      [...generated, ...allRunners], [...selectedRunnerIds, ...generatedIds],
-      keepOverrides(runnerOverrides), teamMode, raceTeams, keepTeams(runnerTeamIds), raceGrade);
+    return matched;
   }
 
   async function runAnalysis() {
-    if (!setup.runners.length && !autoFillOpponents) return;
+    if (isSimulating || matchController.current || (!setup.runners.length && !autoFillOpponents)) return;
     flushSync(() => {
       setIsSimulating(true);
       setSimulationProgress({ completedRuns: 0, totalRuns: batchRunCount });
@@ -427,8 +482,8 @@ export function RaceSimulatorPage() {
     await yieldToBrowser();
 
     try {
-      const raceSetup = prepareRaceSetup();
-      if (!raceSetup.runners.length) return;
+      const raceSetup = await prepareRaceSetup();
+      if (!raceSetup?.runners.length) return;
       logRaceDebug("batch-start", { setup: raceSetup, runCount: batchRunCount, provenance: simulationProvenance });
       const nextBatch = await simulateRaceBatchWithProgress(raceSetup, catalog, batchRunCount, {
         onProgress: setSimulationProgress,
@@ -451,7 +506,7 @@ export function RaceSimulatorPage() {
   }
 
   async function runReplay() {
-    if (!setup.runners.length && !autoFillOpponents) return;
+    if (isSimulating || matchController.current || (!setup.runners.length && !autoFillOpponents)) return;
     flushSync(() => {
       setIsSimulating(true);
       setSimulationProgress(null);
@@ -459,8 +514,8 @@ export function RaceSimulatorPage() {
     await yieldToBrowser();
 
     try {
-      const raceSetup = prepareRaceSetup();
-      if (!raceSetup.runners.length) return;
+      const raceSetup = await prepareRaceSetup();
+      if (!raceSetup?.runners.length) return;
       logRaceDebug("replay-start", { setup: raceSetup, provenance: simulationProvenance });
       const nextResult = simulateRace(raceSetup, catalog, { debugSkills: true });
       logRaceDebug("replay-complete", nextResult);
@@ -493,7 +548,8 @@ export function RaceSimulatorPage() {
     setSelectedRunnerIds((current) => trimRoster(current, target));
   }
 
-  function clearGeneratedOpponents() {
+  function clearGeneratedOpponents(clearMatch = true) {
+    if (clearMatch) { matchedReference.current = null; setMatchingReport(null); setMatchingMessage(""); }
     setFieldFillers([]);
     setSelectedRunnerIds(current => current.filter(id => !isTemporaryOpponentId(id)));
     setRunnerOverrides(current => Object.fromEntries(Object.entries(current).filter(([id]) => !isTemporaryOpponentId(id))));
@@ -506,14 +562,23 @@ export function RaceSimulatorPage() {
     clearGeneratedOpponents();
   }
 
-  function fillRaceField() {
+  async function fillRaceField() {
+    if (isSimulating || matchController.current) return;
     // Reroll the temporary field only; preserve manually entered builds and overrides.
     const entrants = setup.runners.filter(runner => !isTemporaryOpponentId(runner.id));
     const needed = targetRunnerCount - entrants.length;
     if (needed <= 0) return;
-    const generated = generateField(needed, entrants, setup.runners.some(runner => isTemporaryOpponentId(runner.id)) ? createRandomSeed() : `${seed}:fill`);
-    clearGeneratedOpponents();
-    setFieldFillers(generated);
+    const generationSeed = setup.runners.some(runner => isTemporaryOpponentId(runner.id)) ? createRandomSeed() : `${seed}:fill`;
+    const generated = generateField(needed, entrants, generationSeed);
+    const ids = new Set(generated.map(runner => runner.id));
+    const retainedIds = entrants.map(runner=>runner.id);
+    const keepOverrides = Object.fromEntries(Object.entries(runnerOverrides).filter(([id])=>!isTemporaryOpponentId(id)));
+    const keepTeams = Object.fromEntries(Object.entries(runnerTeamIds).filter(([id])=>!isTemporaryOpponentId(id)));
+    const prospective = createSetup(trackId,groundCondition,weather,season,seed,tickSeconds,[...generated,...allRunners],[...retainedIds,...ids],keepOverrides,teamMode,raceTeams,keepTeams,raceGrade);
+    const matched = await matchField(prospective, ids, generationSeed);
+    if (!matched) return;
+    clearGeneratedOpponents(false);
+    setFieldFillers(matched.runners.filter(runner => ids.has(runner.id)));
     setSelectedRunnerIds([...entrants.map(runner => runner.id), ...generated.map(runner => runner.id)]);
   }
 
@@ -579,6 +644,9 @@ export function RaceSimulatorPage() {
     setImportSkillSelections({});
     setFieldFillers([]);
     setOpponentStrength("standard");
+    matchedReference.current = null;
+    setMatchingReport(null);
+    setMatchingMessage("");
     setAutoFillOpponents(true);
     setLoggedRunRunners([]);
     setSelectedRunnerIds([]);
@@ -603,6 +671,9 @@ export function RaceSimulatorPage() {
     // replayed field.
     setFieldFillers([]);
     setAutoFillOpponents(false);
+    matchedReference.current = referenceSignature(log.setup, log.setup.runners.length);
+    setMatchingReport(null);
+    setMatchingMessage("");
     setLoggedRunRunners(log.setup.runners.map((runner) => ({ ...runner })));
     setSelectedRunnerIds(log.setup.runners.map((runner) => runner.id));
     const loggedTeams = log.setup.teams ?? [];
@@ -642,6 +713,9 @@ export function RaceSimulatorPage() {
     setTargetRunnerCount(loggedSetup.runners.length);
     setFieldFillers([]);
     setAutoFillOpponents(false);
+    matchedReference.current = referenceSignature(loggedSetup, loggedSetup.runners.length);
+    setMatchingReport(null);
+    setMatchingMessage("");
     setLoggedRunRunners(loggedSetup.runners.map((runner) => ({ ...runner })));
     setSelectedRunnerIds(loggedSetup.runners.map((runner) => runner.id));
     const loggedTeams = loggedSetup.teams ?? [];
@@ -1019,12 +1093,12 @@ export function RaceSimulatorPage() {
       <section className={runMode === "analysis" && batchResult ? "workspace-grid is-analysis" : "workspace-grid"}>
         <SetupPanel
           batchRunCount={batchRunCount}
-          rosterSummary={autoFillOpponents && targetRunnerCount > selectedRunnerIds.length
+          rosterSummary={matchingProgress ? `Matching opponents · ${matchingProgress.completed}/${matchingProgress.total} calibration races` : matchingMessage || (autoFillOpponents && targetRunnerCount > selectedRunnerIds.length
             ? `Auto-fill ${targetRunnerCount - selectedRunnerIds.length} open slots · ${opponentStrength === "matched" ? "Matched" : opponentStrength === "strong" ? "Strong" : "Standard"}`
-            : `${selectedRunnerIds.length} race entries`}
+            : `${selectedRunnerIds.length} race entries`)}
           canRun={selectedRunnerIds.length > 0 || autoFillOpponents}
           groundCondition={groundCondition}
-          isSimulating={isSimulating}
+          isSimulating={isSimulating || matchingProgress !== null}
           onBatchRunCountChange={setBatchRunCount}
           onGroundConditionChange={(value) => {
             setSelectedSetupPreset(null);
@@ -1076,8 +1150,13 @@ export function RaceSimulatorPage() {
           }
           onChangeTeam={updateRaceTeam}
           onChangeTeamMode={changeTeamMode}
-          onFillRaceField={fillRaceField}
-          onClearGenerated={clearGeneratedOpponents}
+          onFillRaceField={() => void fillRaceField()}
+          matchingProgress={matchingProgress}
+          matchingReport={matchReferenceChanged ? null : matchingReport}
+          matchingMessage={matchReferenceChanged ? (autoFillOpponents ? "Lineup changed. Rematching on next run." : "Lineup changed. Reroll to rematch.") : matchingMessage}
+          busy={isSimulating || matchingProgress !== null}
+          onCancelMatching={() => matchController.current?.abort()}
+          onClearGenerated={() => clearGeneratedOpponents()}
           opponentStrength={opponentStrength}
           onOpponentStrengthChange={changeOpponentStrength}
           autoFillOpponents={autoFillOpponents}
@@ -2098,6 +2177,10 @@ export function RaceSimulatorPage() {
       ) : null}
     </main>
   );
+}
+
+function referenceSignature(setup:RaceSetup, targetCount:number):string {
+  return JSON.stringify([setup.trackId,setup.groundCondition,setup.weather,setup.season,setup.grade,setup.tickSeconds,targetCount,setup.runners.filter(runner=>!isTemporaryOpponentId(runner.id))]);
 }
 
 function createSetup(
