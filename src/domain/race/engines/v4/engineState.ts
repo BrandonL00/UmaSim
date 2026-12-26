@@ -45,6 +45,8 @@ export type RunnerSpatialState = {
   /** Lateral velocity in course-widths per second. */
   laneVelocity: number;
   laneChangeProgress: number;
+  /** Short overtake persistence after the physical blocker clears. */
+  laneAvoidanceHoldSeconds?: number;
   moveLane: 0 | 1 | 2;
   blockedFront: boolean;
   blockedFrontSeconds: number;
@@ -124,6 +126,7 @@ export type RuntimeRunner = {
   speedTotal: number;
   tickCount: number;
   staminaSpent: number;
+  startDashComplete: boolean;
   startDelaySeconds: number;
   startDelayRemainingSeconds: number;
   isBadStart: boolean;
@@ -328,6 +331,7 @@ function createRuntimeRunner(
     speedTotal: 0,
     tickCount: 0,
     staminaSpent: 0,
+    startDashComplete: false,
     startDelaySeconds,
     startDelayRemainingSeconds: startDelaySeconds,
     isBadStart: startDelaySeconds > 0.08,

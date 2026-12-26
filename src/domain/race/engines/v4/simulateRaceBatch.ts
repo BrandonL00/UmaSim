@@ -91,6 +91,12 @@ export type BatchRunSummary = {
   skillEvents: RaceResult["skillEvents"];
 };
 
+type CompactRace = Pick<RaceResult, "seed" | "placements" | "runners" | "skillEvents" | "skillDebug">;
+
+function compactRace(race: RaceResult, keepDebug: boolean): CompactRace {
+  return { seed: race.seed, placements: race.placements, runners: race.runners, skillEvents: race.skillEvents, skillDebug: keepDebug ? race.skillDebug : undefined };
+}
+
 export function createRaceBatchLogDocument(batch: RaceBatchResult): RaceBatchLogDocument {
   return {
     version: 1,
@@ -123,7 +129,7 @@ export async function simulateRaceBatchWithProgress(
   options: BatchSimulationOptions = {},
 ): Promise<RaceBatchResult> {
   validateRunCount(runCount);
-  const races: RaceResult[] = [];
+  const races: CompactRace[] = [];
   const yieldEvery = Math.max(1, Math.floor(options.yieldEvery ?? Math.ceil(runCount / 100)));
 
   options.onProgress?.({ completedRuns: 0, totalRuns: runCount });
@@ -133,7 +139,8 @@ export async function simulateRaceBatchWithProgress(
       catalog,
       { debugSkills: options.debugSkillsEveryRun || index === 0, tuning: options.tuning },
     );
-    races.push(race);
+    // Retain only what aggregation/replay uses, not every tick of every race.
+    races.push(compactRace(race, index === 0));
     const completedRuns = index + 1;
     options.onRunComplete?.(race, completedRuns);
 
@@ -146,7 +153,7 @@ export async function simulateRaceBatchWithProgress(
   return summarizeBatch(setup, races);
 }
 
-function summarizeBatch(setup: RaceSetup, races: RaceResult[]): RaceBatchResult {
+function summarizeBatch(setup: RaceSetup, races: CompactRace[]): RaceBatchResult {
   const firstRace = races[0]!;
   const debugByRunner = new Map<string, NonNullable<RaceResult["skillDebug"]>>();
 
@@ -177,7 +184,7 @@ function runSeedFamily(
   tuning?: RaceTuningOverrides,
 ) {
   return Array.from({ length: runCount }, (_, index) =>
-    simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0, tuning }),
+    compactRace(simulateRace({ ...setup, seed: createBatchSeed(setup.seed, index) }, catalog, { debugSkills: index === 0, tuning }), index === 0),
   );
 }
 
@@ -205,7 +212,7 @@ export function replayBatchRun(batch: RaceBatchResult, catalog: BatchCatalog, ru
 function summarizeRunner(
   runnerId: string,
   runnerName: string,
-  races: RaceResult[],
+  races: CompactRace[],
   debugEntries: NonNullable<RaceResult["skillDebug"]>,
 ): BatchRunnerSummary {
   const placements = races.map((race) => race.placements.find((placement) => placement.runnerId === runnerId)!);

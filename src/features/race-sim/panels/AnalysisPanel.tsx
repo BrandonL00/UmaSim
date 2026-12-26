@@ -229,7 +229,7 @@ function SimulationProgress({ progress }: { progress: BatchSimulationProgress })
   );
 }
 
-function formatCoverageBlockers(report: { unsupportedConditionTokens: string[]; unsupportedEffectTypes: number[] }) {
+function formatCoverageBlockers(report: { unsupportedConditionTokens: string[]; unsupportedEffectTypes: number[]; unsupportedMechanics?: string[] }) {
   return [
     report.unsupportedConditionTokens.length
       ? `conditions: ${report.unsupportedConditionTokens.join(", ")}`
@@ -237,7 +237,8 @@ function formatCoverageBlockers(report: { unsupportedConditionTokens: string[]; 
     report.unsupportedEffectTypes.length
       ? `effects: ${report.unsupportedEffectTypes.join(", ")}`
       : null,
-  ].filter(Boolean).join(" · ");
+    report.unsupportedMechanics?.length ? `mechanics: ${report.unsupportedMechanics.join(", ")}` : null,
+  ].filter(Boolean).join(" · ") || "No fully supported activation branch";
 }
 
 function RunHistory({

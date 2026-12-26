@@ -14,29 +14,45 @@ export function updateRunnerPathing(
   navigationBonus = 0,
   laneChangeResistance = 0,
 ) {
-  const preferredLane = preferredBaseLane(runnerCount);
+  const preferredLane = runner.positionKeep.mode === "paceDown" ? 0.18 : preferredBaseLane(runnerCount);
   const currentLane = runner.spatial.lane;
   const isPressured = runner.rival.pressuredByIds.length > 0;
+  const canOuter = !runner.traffic.outerLaneBlocked && currentLane < maxLane;
+  const canInner = !runner.traffic.innerLaneBlocked && currentLane > 0;
+  const frontBlocked = runner.traffic.frontRivalCount > 0 || neighbors.blockedFront;
+  const hold = runner.spatial.laneAvoidanceHoldSeconds ?? 0;
 
-  if (runner.traffic.boxedIn) {
-    if (!runner.traffic.outerLaneBlocked && currentLane < maxLane) {
-      runner.spatial.targetLane = currentLane + laneStep;
-    } else if (!runner.traffic.innerLaneBlocked && currentLane > 0) {
-      runner.spatial.targetLane = currentLane - laneStep;
-    } else {
+  // Source blocking/lane rules distinguish sides. An inner-lane rival
+  // never prevents moving outward into a clear lane (or vice versa).
+  // https://umamusu.wiki/Game:Mechanics#Target_Lane
+  if (runner.stamina <= 0) {
+    runner.spatial.targetLane = currentLane;
+  } else if (frontBlocked) {
+    const exitingOuter = runner.spatial.targetLane > currentLane && canOuter;
+    const exitingInner = runner.spatial.targetLane < currentLane && canInner;
+    if (!exitingOuter && !exitingInner) {
+      runner.spatial.targetLane = canOuter ? currentLane + laneStep
+        : canInner ? currentLane - laneStep : currentLane;
+    }
+    // Approximate the documented 1.5s persistence of the overtake mode
+    // rather than instantly steering back into the same blocker.
+    runner.spatial.laneAvoidanceHoldSeconds = 1.5;
+  } else if (isPressured && canOuter) {
+    runner.spatial.targetLane = currentLane + laneStep;
+  } else if (hold > 0) {
+    runner.spatial.laneAvoidanceHoldSeconds = Math.max(0, hold - tickSeconds);
+    if ((!canOuter && runner.spatial.targetLane > currentLane)
+      || (!canInner && runner.spatial.targetLane < currentLane)) {
       runner.spatial.targetLane = currentLane;
     }
-  } else if (neighbors.blockedFront && currentLane < maxLane && !neighbors.blockedSide) {
-    runner.spatial.targetLane = currentLane + laneStep;
-  } else if (isPressured && currentLane < maxLane) {
-    runner.spatial.targetLane = currentLane + laneStep;
-  } else if (!neighbors.blockedFront && currentLane > preferredLane) {
-    runner.spatial.targetLane = currentLane - laneStep;
-  } else if (!neighbors.blockedFront && currentLane < preferredLane) {
-    runner.spatial.targetLane = currentLane + laneStep;
+  } else if (canInner && currentLane > preferredLane) {
+    runner.spatial.targetLane = Math.max(preferredLane, currentLane - laneStep);
+  } else if (canOuter && currentLane < preferredLane) {
+    runner.spatial.targetLane = Math.min(preferredLane, currentLane + laneStep);
   } else {
     runner.spatial.targetLane = currentLane;
   }
+  runner.spatial.targetLane = clamp(runner.spatial.targetLane, 0, maxLane);
 
   const direction = getLaneMoveDirection(runner);
 
@@ -49,8 +65,13 @@ export function updateRunnerPathing(
 
   const laneTargetSpeed = 0.02 * (0.3 + 0.001 * power);
   const laneAcceleration = 0.03;
-  const targetVelocity = Math.max(0, laneTargetSpeed + navigationBonus - laneChangeResistance);
-  runner.spatial.laneVelocity = Math.min(targetVelocity, runner.spatial.laneVelocity + laneAcceleration * tickSeconds);
+  // Traffic resistance is a dimensionless fraction. Subtracting up to 0.5
+  // from a lane velocity measured in course-widths/s (~0.02–0.03) erroneously
+  // froze an otherwise open escape channel. Actual side blockers above,
+  // rather than crowd count, decide whether the channel is available.
+  const targetVelocity = Math.max(0, laneTargetSpeed + navigationBonus) * (1 - clamp(laneChangeResistance, 0, 1));
+  const previousVelocity = runner.spatial.moveLane === direction ? runner.spatial.laneVelocity : 0;
+  runner.spatial.laneVelocity = Math.min(targetVelocity, previousVelocity + laneAcceleration * tickSeconds);
   runner.spatial.moveLane = direction;
   const laneDelta = runner.spatial.laneVelocity * tickSeconds;
   const targetDelta = Math.abs(runner.spatial.targetLane - currentLane);

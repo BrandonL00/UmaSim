@@ -3,6 +3,7 @@ import type { StatBlock } from "../../../uma/types";
 import { createGlobalSkillEngineMap, globalSkills, type GlobalSkill } from "../../../../data/skills";
 import {
   acceleration,
+  advanceLongitudinalSpeed,
   baseSpeed,
   deceleration,
   minimumSpeed,
@@ -33,12 +34,15 @@ import {
 } from "./globalSkillModel";
 import { getLaneType, updateRunnerPathing } from "./pathing";
 import {
-  findPacemaker,
-  paceUpChance,
-  positionKeepBounds,
-  positionKeepTargetMultiplier,
+  createPacemakerState,
+  updatePacemaker,
+  updatePositionKeep,
 } from "./positionKeep";
 import { chooseSpurtPlan } from "./spurtPlan";
+import {
+  createSpotStruggleState, isSpotStruggling, spotStruggleTargetBonus,
+  spotStruggleHpMultiplier, updateSpotStruggle,
+} from "./spotStruggle";
 import { createKeyedRandom, keyedRandom } from "./random";
 import { activateRushAtDistance, advanceRushState } from "./rush";
 import { defaultRaceTuning, resolveRaceTuning, type RaceTuningOverrides } from "./tuning";
@@ -102,6 +106,8 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   const timeline = [];
   const runtime = createRaceRuntimeState(setup, track, catalog.skills, globalSkillById, tuning);
   const runners = runtime.runners;
+  const spotStruggle = createSpotStruggleState();
+  const pacemakerState = createPacemakerState<RuntimeRunner>();
 
   for (const runner of runners) {
     if (runner.build.gateBlock === undefined && runner.resolvedSkillIds.some((skillId) => {
@@ -120,7 +126,16 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   for (let second = 0; second <= maxRaceSeconds; second += tickSeconds) {
     const standings = getRaceStandings(runners);
     const evaluationOrder = standings.map((standing) => standing.runner);
-    const pacemaker = findPacemaker(runners);
+    const pacemaker = updatePacemaker(pacemakerState, evaluationOrder, track.distanceMeters);
+    updateSpotStruggle(spotStruggle, evaluationOrder.map(runner => ({
+      id: runner.build.id,
+      strategy: runner.build.strategy,
+      isRunaway: (runner as RuntimeRunner & { isRunaway?: boolean }).isRunaway,
+      distanceMeters: runner.distanceMeters,
+      lane: runner.spatial.lane,
+      guts: runner.adjustedStats.guts,
+      aptitude: runner.build.aptitudes.strategy[runner.build.strategy],
+    })), track.distanceMeters, second);
     const duelParticipants = evaluationOrder.map(toDuelParticipant);
     resetRivalState(runners);
     // All runners must observe the same race state for this tick. In
@@ -238,13 +253,14 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
       }
       const positionKeepMultiplier = updatePositionKeep({
         runner,
+        field: evaluationOrder,
         pacemaker,
         phase,
         courseDistance: track.distanceMeters,
         second,
         wit: dynamicStats.wit,
         hasVelocityEffect: runner.activeEffects.some((effect) => effect.speed > 0 || effect.currentSpeed > 0),
-        random: () => keyedRandom(setup.seed, runner.build.id, "position-keep", second),
+        random: createKeyedRandom(setup.seed, runner.build.id, "position-keep", Math.round(second * 1e6)),
       });
 
       const normalPhase = phase === "lastSpurt" ? "late" : phase;
@@ -255,7 +271,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         normalPhase,
         runner.build.strategy,
         runner.build.aptitudes.distance[track.distanceCategory],
-        speedBonus,
+        0,
         tuning,
       ) + runner.sectionRandom.targetSpeedBonus;
 
@@ -306,10 +322,14 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
       const plannedSpurtIsActive = runner.spurtPlan.calculated
         && runner.distanceMeters >= runner.spurtPlan.startDistanceMeters;
       const plannedTargetSpeed = plannedSpurtIsActive
-        ? runner.spurtPlan.targetSpeed + speedBonus
+        ? runner.spurtPlan.targetSpeed
         : normalTargetSpeed;
-      runner.targetSpeed = plannedTargetSpeed * positionKeepMultiplier
-        + (runner.duel.active ? duelTargetSpeedBonus(dynamicStats.guts) : 0);
+      const spotActive = isSpotStruggling(spotStruggle, runner.build.id);
+      const spotBonus = spotActive ? spotStruggleTargetBonus(dynamicStats.guts) : 0;
+      runner.targetSpeed = runner.stamina <= 0 ? minimumSpeed(base, dynamicStats.guts)
+        : Math.min(30, Math.max(minimumSpeed(base, dynamicStats.guts),
+          plannedTargetSpeed * positionKeepMultiplier + speedBonus + spotBonus
+          + (runner.duel.active ? duelTargetSpeedBonus(dynamicStats.guts) : 0)));
 
       const accel = acceleration(
         dynamicStats.power,
@@ -324,21 +344,24 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         + (runner.duel.active ? duelAccelerationBonus(dynamicStats.guts) : 0);
 
       const startDashCap = startDashSpeedCap(base);
-      const startDashActive = runner.speed < startDashCap;
-      const effectiveAcceleration = accel + (startDashActive ? 24 : 0);
-      const speedDelta = runner.targetSpeed > runner.speed
-        ? effectiveAcceleration * movementTickSeconds
-        : -(runner.positionKeep.mode === "paceDown" ? 0.5 : deceleration(phase, runner.stamina <= 0)) * movementTickSeconds;
-      const nextSpeed = clamp(
-        runner.speed + speedDelta,
-        1,
-        Math.min(
-          (runner.stamina > 0 ? runner.targetSpeed : minimumSpeed(base, dynamicStats.guts))
-            * trafficPenalty.speedCapFactor,
-          startDashActive ? startDashCap : Number.POSITIVE_INFINITY,
-        ),
-      );
-      const actualSpeed = nextSpeed + runner.activeEffects.reduce((sum, effect) => sum + effect.currentSpeed, 0);
+      const startDashActive = !runner.startDashComplete;
+      const minSpeed = minimumSpeed(base, dynamicStats.guts);
+      const currentSpeedEffect = runner.activeEffects.reduce((sum, effect) => sum + effect.currentSpeed, 0);
+      const nextSpeed = advanceLongitudinalSpeed({
+        speed: runner.speed,
+        target: (runner.stamina > 0 ? runner.targetSpeed : minSpeed) * trafficPenalty.speedCapFactor,
+        accel,
+        decel: runner.stamina <= 0 ? deceleration(phase, true)
+          : runner.positionKeep.mode === "paceDown" ? 0.5 : deceleration(phase, false),
+        seconds: movementTickSeconds,
+        minSpeed,
+        dashCap: startDashCap,
+        startDash: startDashActive,
+        // The blocked cap limits actual speed, including any direct-speed skill.
+        blockerCap: traffic.frontBlockSpeedCap - currentSpeedEffect,
+      });
+      if (startDashActive && nextSpeed >= startDashCap) runner.startDashComplete = true;
+      const actualSpeed = Math.max(0, Math.min(traffic.frontBlockSpeedCap, nextSpeed + currentSpeedEffect));
       const staminaDrain = staminaCostPerSecond(
         nextSpeed,
         base,
@@ -349,7 +372,10 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         setup.groundCondition,
         track.surface,
         tuning,
-      ) * movementTickSeconds;
+      ) * movementTickSeconds * (spotActive
+        ? spotStruggleHpMultiplier(Boolean((runner as RuntimeRunner & { isRunaway?: boolean }).isRunaway), runner.rush.active)
+          / (runner.rush.active ? 1.6 : 1)
+        : 1);
 
       pendingMovements.push({
         runner,
@@ -1027,57 +1053,6 @@ export function getRacePhase(distanceMeters: number, trackDistance: number): Rac
   }
 
   return "early";
-}
-
-function updatePositionKeep({
-  runner,
-  pacemaker,
-  phase,
-  courseDistance,
-  second,
-  wit,
-  hasVelocityEffect,
-  random,
-}: {
-  runner: RuntimeRunner;
-  pacemaker: RuntimeRunner | undefined;
-  phase: RacePhase;
-  courseDistance: number;
-  second: number;
-  wit: number;
-  hasVelocityEffect: boolean;
-  random: () => number;
-}) {
-  const state = runner.positionKeep;
-  const isPositionKeepWindow = runner.distanceMeters < courseDistance * (10 / 24);
-  const bounds = positionKeepBounds(runner.build.strategy, courseDistance);
-  const isPacemaker = runner === pacemaker;
-  const sectionLength = courseDistance / 24;
-
-  if (!isPositionKeepWindow || !bounds || isPacemaker) {
-    state.mode = "normal";
-    return 1;
-  }
-
-  const modeExpired = runner.distanceMeters - state.modeStartDistanceMeters >= sectionLength;
-  if (state.mode !== "normal" && (modeExpired || (state.mode === "paceDown" && hasVelocityEffect))) {
-    state.mode = "normal";
-  }
-
-  if (state.mode === "normal" && second + 1e-9 >= state.nextCheckAtSeconds) {
-    state.nextCheckAtSeconds = second + 2;
-    const gapToPacemaker = Math.max(0, (pacemaker?.distanceMeters ?? runner.distanceMeters) - runner.distanceMeters);
-
-    if (gapToPacemaker < bounds.min && !hasVelocityEffect) {
-      state.mode = "paceDown";
-      state.modeStartDistanceMeters = runner.distanceMeters;
-    } else if (gapToPacemaker > bounds.max && random() < paceUpChance(wit)) {
-      state.mode = "paceUp";
-      state.modeStartDistanceMeters = runner.distanceMeters;
-    }
-  }
-
-  return positionKeepTargetMultiplier(state.mode, phase);
 }
 
 function getCurrentSegment(track: Track, distanceMeters: number): TrackSegment | undefined {

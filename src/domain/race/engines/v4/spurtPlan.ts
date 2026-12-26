@@ -45,6 +45,19 @@ export function chooseSpurtPlan({
   wit: number;
   random: () => number;
 }): SpurtPlan {
+  // A sufficiently fueled runner is guaranteed the immediate maximum spurt.
+  // Wit selection applies only when the maximum is not affordable. The
+  // calculation intentionally projects HP to 60m before the finish.
+  const distanceToHpCutoff = Math.max(0, courseDistanceMeters - 60 - currentDistanceMeters);
+  if (currentHp >= hpDrainPerMeter(maxSpurtSpeed) * distanceToHpCutoff) {
+    return {
+      calculated: true,
+      needsRecalculation: false,
+      startDistanceMeters: currentDistanceMeters,
+      targetSpeed: maxSpurtSpeed,
+    };
+  }
+
   const candidates = createSpurtCandidates({
     currentDistanceMeters,
     courseDistanceMeters,

@@ -222,3 +222,35 @@ function hpGroundModifier(groundCondition: GroundCondition, surface: Surface) {
   return 1;
 }
 /** V3 race-engine snapshot. */
+
+/**
+ * Integrate speed toward a target, without snapping a runner already faster
+ * than target down to it. Traffic blockage is a separate physical ceiling.
+ * https://umamusu.wiki/Game:Mechanics#Target_Speed
+ */
+export function advanceLongitudinalSpeed({
+  speed, target, accel, decel, seconds, minSpeed, dashCap, startDash, blockerCap,
+}: {
+  speed: number;
+  target: number;
+  accel: number;
+  decel: number;
+  seconds: number;
+  minSpeed: number;
+  dashCap: number;
+  startDash: boolean;
+  blockerCap: number;
+}): number {
+  if (seconds <= 0) return speed;
+  const boundedTarget = Math.min(30, Math.max(target, minSpeed));
+  const goal = startDash ? Math.min(dashCap, boundedTarget) : boundedTarget;
+  const towardGoal = speed < goal
+    ? Math.min(goal, speed + (accel + (startDash ? 24 : 0)) * seconds)
+    : Math.max(goal, speed - decel * seconds);
+  const phaseSpeed = startDash
+    ? Math.min(dashCap, towardGoal)
+    : Math.max(minSpeed, towardGoal);
+  // A physical blocker, unlike an ordinary change to target speed, caps
+  // actual movement; don't increase speed simply because a blocker is faster.
+  return Math.max(0, Math.min(phaseSpeed, blockerCap));
+}

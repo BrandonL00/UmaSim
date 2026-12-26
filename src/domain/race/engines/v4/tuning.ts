@@ -45,10 +45,14 @@ export const defaultRaceTuning: RaceTuningProfile = {
     staminaDrain: 1,
   },
   positioning: {
-    trafficSpeedPenalty: 1,
-    trafficAccelerationPenalty: 1,
+    // Keep the documented absolute physical front-block speed cap in
+    // traffic.ts. The old generic longitudinal reductions for side crowding
+    // and boxing are experimental heuristics, not additive game mechanics.
+    // Defaults off; explicit tuning profiles can still test them.
+    trafficSpeedPenalty: 0,
+    trafficAccelerationPenalty: 0,
     trafficLaneResistance: 1,
-    boxedInPenalty: 1,
+    boxedInPenalty: 0,
     strategyPhaseMultiplier: Object.fromEntries(
       phases.map((phase) => [phase, Object.fromEntries(strategies.map((strategy) => [strategy, 1]))]),
     ) as Record<RacePhase, Record<Strategy, number>>,

@@ -22,6 +22,8 @@ export type TrafficSnapshot = {
   boxedIn: boolean;
   /** Game-style cap from the closest runner physically blocking in front. */
   frontBlockSpeedCapFactor: number;
+  /** Speed in m/s of the actual closest blocking runner, scaled by gap. */
+  frontBlockSpeedCap: number;
 };
 
 export type TrafficMovementPenalty = {
@@ -60,10 +62,15 @@ export function buildTrafficSnapshot(
   const frontTrafficLevel = normalizeTraffic(frontRivals.length, 3);
   const sideTrafficLevel = normalizeTraffic(sideRivals.length, 2);
   const crowdDensity = normalizeTraffic(frontRivals.length + sideRivals.length, 4);
-  const boxedIn = frontTrafficLevel >= 0.66 && innerLaneBlocked && outerLaneBlocked;
-  const frontBlockSpeedCapFactor = frontRivals.length > 0
-    ? Math.min(...frontRivals.map((candidate) => 0.988 + 0.012 * (candidate.distanceGap / 2)))
-    : 1;
+  const boxedIn = frontRivals.length > 0 && innerLaneBlocked && outerLaneBlocked;
+  // The blocking runner is the closest in longitudinal distance, not the
+  // lowest weighted candidate score (which also includes lane difference).
+  const blocker = [...frontRivals].sort((left, right) => left.distanceGap - right.distanceGap || compareCandidates(left, right))[0];
+  const frontBlockSpeedCapFactor = blocker ? 0.988 + 0.012 * (blocker.distanceGap / 2) : 1;
+  const frontBlockSpeedCap = blocker
+    ? Math.max(0, blocker.runner.speed + blocker.runner.activeEffects.reduce((sum, effect) => sum + effect.currentSpeed, 0))
+      * frontBlockSpeedCapFactor
+    : Number.POSITIVE_INFINITY;
 
   return {
     frontRivals,
@@ -78,6 +85,7 @@ export function buildTrafficSnapshot(
     escapeRouteAvailable: !boxedIn && (!innerLaneBlocked || !outerLaneBlocked),
     boxedIn,
     frontBlockSpeedCapFactor,
+    frontBlockSpeedCap,
   };
 }
 
@@ -130,7 +138,7 @@ export function resolveTrafficMovementPenalty(
   );
 
   return {
-    speedCapFactor: Math.min(traffic.frontBlockSpeedCapFactor, 1 - totalSpeedPenalty),
+    speedCapFactor: 1 - totalSpeedPenalty,
     accelerationPenalty,
     laneChangeResistance,
   };
