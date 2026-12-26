@@ -23,6 +23,7 @@ import { buildEquippedCoverage, classifySkillCoverage } from "../../validation/g
 import { catalog } from "../../data/catalog";
 import { calibrateMatchedField, matchedCalibrationMaxRaces, type MatchedCalibrationProgress, type MatchedCalibrationReport } from "../../data/matchedOpponentCalibration";
 import { generateOpponents, type OpponentStrength } from "../../data/generatedOpponents";
+import { getCMOpponentProfile } from "../../data/opponentProfiles";
 import { addPersonalRunners, isTemporaryOpponentId, trimRoster } from "../../domain/uma/roster";
 import { characterDataMeta, characterTemplates } from "../../data/characters";
 import { championsMeetingPresets, racePresets } from "../../data/presets";
@@ -404,8 +405,12 @@ export function RaceSimulatorPage() {
     saveRaceRunHistory(runHistory);
   }, [runHistory]);
 
+  const cmEventId = selectedSetupPreset?.kind === "championsMeeting" && selectedSetupPreset.preset.server === "global"
+    ? selectedSetupPreset.preset.sourceEventId : undefined;
+  const cmOpponentProfile = getCMOpponentProfile({track,season,weather,groundCondition,cmEventId});
+
   function generateField(count: number, entrants: RunnerBuild[], generationSeed: string, strength = opponentStrength) {
-    return generateOpponents({ track, count, seed: generationSeed, strength, selectedRunners: entrants, season, weather, groundCondition });
+    return generateOpponents({ track, count, seed: generationSeed, strength, selectedRunners: entrants, season, weather, groundCondition, cmEventId });
   }
 
   async function matchField(prospective: RaceSetup, adjustableIds: ReadonlySet<string>, generationSeed: string): Promise<RaceSetup | null> {
@@ -585,7 +590,7 @@ export function RaceSimulatorPage() {
   function applyRacePreset(preset: RacePreset) {
     setRaceGrade(preset.grade ?? undefined);
     changeTrack(preset.trackId);
-    if (preset.season !== season) clearGeneratedOpponents();
+    if (preset.season !== season || opponentStrength === "cm-profile") clearGeneratedOpponents();
     setSeason(preset.season);
     setSelectedSetupPreset({ kind: "race", preset });
     setIsRacePresetPickerOpen(false);
@@ -1094,7 +1099,7 @@ export function RaceSimulatorPage() {
         <SetupPanel
           batchRunCount={batchRunCount}
           rosterSummary={matchingProgress ? `Matching opponents · ${matchingProgress.completed}/${matchingProgress.total} calibration races` : matchingMessage || (autoFillOpponents && targetRunnerCount > selectedRunnerIds.length
-            ? `Auto-fill ${targetRunnerCount - selectedRunnerIds.length} open slots · ${opponentStrength === "matched" ? "Matched" : opponentStrength === "strong" ? "Strong" : "Standard"}`
+            ? `Auto-fill ${targetRunnerCount - selectedRunnerIds.length} open slots · ${opponentStrength === "matched" ? "Matched" : opponentStrength === "strong" ? "Strong" : opponentStrength === "cm-profile" ? "CM profile" : "Standard"}`
             : `${selectedRunnerIds.length} race entries`)}
           canRun={selectedRunnerIds.length > 0 || autoFillOpponents}
           groundCondition={groundCondition}
@@ -1102,7 +1107,7 @@ export function RaceSimulatorPage() {
           onBatchRunCountChange={setBatchRunCount}
           onGroundConditionChange={(value) => {
             setSelectedSetupPreset(null);
-            if (value !== groundCondition) clearGeneratedOpponents();
+            if (value !== groundCondition || (opponentStrength === "cm-profile" && selectedSetupPreset)) clearGeneratedOpponents();
             setGroundCondition(value);
           }}
           onOpenChampionsMeetingPresets={() => setIsChampionsMeetingPresetPickerOpen(true)}
@@ -1115,18 +1120,19 @@ export function RaceSimulatorPage() {
           onSeasonChange={(value) => {
             setRaceGrade(undefined);
             setSelectedSetupPreset(null);
-            if (value !== season) clearGeneratedOpponents();
+            if (value !== season || (opponentStrength === "cm-profile" && selectedSetupPreset)) clearGeneratedOpponents();
             setSeason(value);
           }}
           onTickSecondsChange={setTickSeconds}
           onTrackChange={(value) => {
             setRaceGrade(undefined);
             setSelectedSetupPreset(null);
+            if (opponentStrength === "cm-profile" && selectedSetupPreset) clearGeneratedOpponents();
             changeTrack(value);
           }}
           onWeatherChange={(value) => {
             setSelectedSetupPreset(null);
-            if (value !== weather) clearGeneratedOpponents();
+            if (value !== weather || (opponentStrength === "cm-profile" && selectedSetupPreset)) clearGeneratedOpponents();
             setWeather(value);
           }}
           selectedPreset={getSetupPresetDisplay(selectedSetupPreset)}
@@ -1158,6 +1164,7 @@ export function RaceSimulatorPage() {
           onCancelMatching={() => matchController.current?.abort()}
           onClearGenerated={() => clearGeneratedOpponents()}
           opponentStrength={opponentStrength}
+          cmOpponentProfile={cmOpponentProfile}
           onOpponentStrengthChange={changeOpponentStrength}
           autoFillOpponents={autoFillOpponents}
           onAutoFillOpponentsChange={setAutoFillOpponents}

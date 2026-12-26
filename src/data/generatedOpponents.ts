@@ -5,13 +5,15 @@ import { createSeededRandom } from "../domain/race/engines/v3/random";
 import type { GroundCondition, RaceSeason, Track, Weather } from "../domain/race/engines/v3/types";
 import type { AptitudeRank, RunnerBuild, StatBlock, StatKey, Strategy } from "../domain/uma/types";
 import { resolveActiveSkillIds } from "../domain/skills/selection";
+import { getCMOpponentProfile, profileStats, type CMProfile, type ProfileRole } from "./opponentProfiles";
 
-export type OpponentStrength = "standard" | "strong" | "matched";
+export type OpponentStrength = "standard" | "strong" | "matched" | "cm-profile";
 
 export const opponentStrengthOptions: ReadonlyArray<{ value: OpponentStrength; label: string; description: string }> = [
   { value: "standard", label: "Standard", description: "Varied, course-fit builds with fixed training targets." },
   { value: "strong", label: "Strong", description: "Higher stat and skill targets for tougher tests." },
   { value: "matched", label: "Matched", description: "Match the simulated pace of your selected builds." },
+  { value: "cm-profile", label: "CM profile", description: "Course-specific competitive builds and debuffers; not ranked matchmaking." },
 ];
 
 export type GenerateOpponentsOptions = {
@@ -24,6 +26,8 @@ export type GenerateOpponentsOptions = {
   groundCondition?: GroundCondition;
   season?: RaceSeason;
   weather?: Weather;
+  /** Global CM identifier, used only by the explicit profile mode. */
+  cmEventId?: number;
 };
 
 const strengths = new Set(opponentStrengthOptions.map(option => option.value));
@@ -157,7 +161,7 @@ function strategyPrior(track: Track, strategy: Strategy): number {
   return weights[track.distanceCategory][strategy];
 }
 
-type SkillCategory = "speed" | "accel" | "heal" | "green" | "start";
+type SkillCategory = "speed" | "accel" | "heal" | "green" | "start" | "debuff";
 type SkillCandidate = { id: string; skill: GlobalSkill; groups: GlobalSkillConditionGroup[]; categories: Set<SkillCategory>; preferred: boolean; inherited: boolean };
 const distanceCode = { sprint: 1, mile: 2, medium: 3, long: 4 };
 const strategyCode = { front: 1, pace: 2, late: 3, end: 4 };
@@ -175,7 +179,7 @@ function compare(actual: number, op: string, value: number): boolean {
 }
 
 /** A conservative check of static conditions; no assertion that a dynamic trigger will occur. */
-function expressionFits(expression: string | null, options: GenerateOpponentsOptions, strategy: Strategy): boolean {
+function expressionFits(expression: string | null, options: GenerateOpponentsOptions, strategy: Strategy, debuffer = false): boolean {
   if (!expression) return true;
   const { track, weather, season, groundCondition } = options;
   const fields: Record<string, number | undefined> = {
@@ -208,7 +212,8 @@ function expressionFits(expression: string | null, options: GenerateOpponentsOpt
     if (field === "down_slope_random" && !track.segments.some(segment => segment.slope === "downhill")) return false;
     // Avoid setup-dependent skill chains, popularity, debuff tactics and other requirements
     // for which this generator cannot establish a reasonable build prerequisite.
-    if (/^(activate_count_|same_skill_horse_count|running_style_count_|running_style_equal_|popularity|post_number|temptation_opponent_count_|running_style_temptation_)/.test(field)) return false;
+    if (/^(activate_count_|same_skill_horse_count|running_style_equal_|popularity|post_number)/.test(field)) return false;
+    if (!debuffer && /^(running_style_count_|temptation_opponent_count_|running_style_temptation_)/.test(field)) return false;
     return true;
   }));
 }
@@ -228,11 +233,14 @@ const strategyTags = { front: "run", pace: "ldr", late: "btw", end: "cha" };
 const distanceTagSet = new Set(Object.values(distanceTags));
 const styleTagSet = new Set(Object.values(strategyTags));
 
-function skillCandidates(options: GenerateOpponentsOptions, card: CharacterTemplate, strategy: Strategy): SkillCandidate[] {
+function skillCandidates(options: GenerateOpponentsOptions, card: CharacterTemplate, strategy: Strategy, profile?: CMProfile, role?: ProfileRole): SkillCandidate[] {
   const owned = new Set([...card.innateSkillIds, ...card.awakeningSkillIds]);
   const result: SkillCandidate[] = [];
   for (const [id, skill] of skillById) {
-    if (!skill.availability.globalReleased || /×/.test(skill.name) || skill.tags.includes("dbf")) continue;
+    if (!skill.availability.globalReleased || /×/.test(skill.name)) continue;
+    const debuff = skill.tags.includes("dbf");
+    if (debuff && role !== "debuffer") continue;
+    if (profile?.scenario === "grand-concert" && skill.sourceIds.scenarioIds.includes(6) && !owned.has(id)) continue;
     const inherited = inheritedIds.has(id);
     if (ownerUniqueIds.has(id) || id === card.inheritedUniqueSkillId) continue;
     if (!inherited && !(skill.rarity === "normal" || (skill.rarity === "rare" && owned.has(id)))) continue;
@@ -243,13 +251,17 @@ function skillCandidates(options: GenerateOpponentsOptions, card: CharacterTempl
     if (skill.tags.some(tag => distanceTagSet.has(tag)) && !skill.tags.includes(distanceTags[options.track.distanceCategory])) continue;
     if (skill.tags.some(tag => styleTagSet.has(tag)) && !skill.tags.includes(strategyTags[strategy])) continue;
     if (skill.tags.includes("dir") && options.track.surface !== "dirt") continue;
+    const compatibleDebuff = (group: GlobalSkillConditionGroup) => group.effects.some(effect =>
+      effect.value < 0 && [8,9,21,31].includes(effect.type) || effect.type === 13 && effect.value > 0);
     const groups = skill.conditionGroups.filter(group =>
-      group.effects.every(effect => effect.value >= 0 && ![21, 37].includes(effect.type)) &&
-      group.effects.some(effect => categoryFor(effect) !== undefined) &&
-      expressionFits(group.condition, options, strategy) && expressionFits(group.precondition, options, strategy) &&
+      (debuff ? compatibleDebuff(group) :
+        group.effects.every(effect => effect.value >= 0 && ![21, 37].includes(effect.type)) &&
+        group.effects.some(effect => categoryFor(effect) !== undefined)) &&
+      expressionFits(group.condition, options, strategy, debuff) && expressionFits(group.precondition, options, strategy, debuff) &&
       defaultRaceEngine.canModelGlobalSkill({ ...skill, conditionGroups: [group] }));
     if (!groups.length) continue;
     const categories = new Set(groups.flatMap(group => group.effects.map(categoryFor).filter((category): category is SkillCategory => !!category)));
+    if (debuff) categories.add("debuff");
     result.push({id, skill, groups, categories, preferred: owned.has(id), inherited});
   }
   return result;
@@ -311,13 +323,14 @@ function skillWeight(candidate: SkillCandidate, category: SkillCategory, track: 
   return weight;
 }
 
-function selectSkills(options: GenerateOpponentsOptions, card: CharacterTemplate, strategy: Strategy, strength: OpponentStrength, matchSkillTarget: number | undefined, random: () => number): string[] {
-  const candidates = skillCandidates(options, card, strategy);
+function selectSkills(options: GenerateOpponentsOptions, card: CharacterTemplate, strategy: Strategy, strength: OpponentStrength, matchSkillTarget: number | undefined, random: () => number, profile?: CMProfile, role?: ProfileRole): string[] {
+  const candidates = skillCandidates(options, card, strategy, profile, role);
   const byId = new Map(candidates.map(candidate => [candidate.id, candidate]));
   const selected: string[] = [];
-  const paidBudget = strength === "strong" ? 3900 : strength === "matched" && matchSkillTarget !== undefined ? matchSkillTarget * 220 : 3000;
-  const activeTarget = strength === "strong" ? 17 : strength === "matched" && matchSkillTarget !== undefined ? matchSkillTarget : 13;
-  let remaining = paidBudget;
+  const paidBudget = profile ? (role === "debuffer" ? 2300 + Math.round(random()*500) : 3100 + Math.round(random()*900)) : strength === "strong" ? 3900 : strength === "matched" && matchSkillTarget !== undefined ? matchSkillTarget * 220 : 3000;
+  const activeTarget = profile ? (role === "debuffer" ? 8+Math.floor(random()*4) : profile.skillCount-2+Math.floor(random()*5)) : strength === "strong" ? 17 : strength === "matched" && matchSkillTarget !== undefined ? matchSkillTarget : 13;
+  let remaining = paidBudget - (role === "runaway" ? (skillById.get("gt-202051")?.cost ?? 200) : 0);
+  const target = activeTarget - Number(role === "runaway");
   const costOf = (id: string) => byId.get(id)?.skill.cost ?? 200;
   const active = () => activeIds(selected);
   function add(category: SkillCategory, inheritance: boolean | null = null, predicate: (candidate: SkillCandidate) => boolean = () => true) {
@@ -331,15 +344,26 @@ function selectSkills(options: GenerateOpponentsOptions, card: CharacterTemplate
       const cost = added.reduce((sum, id) => sum + costOf(id), 0);
       if (cost > remaining) return [];
       const nextActive = activeIds([...selected, ...added]);
-      if (nextActive.length <= activeCount || nextActive.length > activeTarget) return [];
+      if (nextActive.length <= activeCount || nextActive.length > target) return [];
       if (new Set(nextActive.map(id => skillRoot(byId.get(id)?.skill.name ?? ""))).size !== nextActive.length) return [];
       return [{candidate, added, cost}];
     });
     if (!choices.length) return false;
-    const chosen = weightedPick(choices, choice => skillWeight(choice.candidate, category, options.track) * (choice.candidate.inherited ? .9 : 1), random);
+    const chosen = weightedPick(choices, choice => skillWeight(choice.candidate, category, options.track) * (choice.candidate.inherited ? .9 : 1) *
+      (category === "debuff" && /Hesitant|Flustered|Subdued|Dominator|All-Seeing Eyes/.test(choice.candidate.skill.name) ? 2 : 1), random);
     selected.push(...chosen.added);
     remaining -= chosen.cost;
     return true;
+  }
+  if (role === "debuffer") {
+    // These are actual released debuffs with compatible source conditions, not
+    // a synthetic debuff modifier. Rare skills still require the outfit's kit.
+    add("debuff", false, candidate => candidate.preferred && candidate.skill.rarity === "rare");
+    const desired = 5+Math.floor(random()*4);
+    while(active().length < desired && add("debuff", false)) { /* fill debuffs */ }
+    add("green", false, candidate => candidate.groups.some(group => group.effects.some(effect => effect.type === 5)));
+    add("heal", false);
+    return selected;
   }
   // Festive Miracle (Ashen Miracle Oguri) needs three recovery activations.
   // Reserve actual recovery selections before filling the rest of the budget;
@@ -361,16 +385,17 @@ function selectSkills(options: GenerateOpponentsOptions, card: CharacterTemplate
   if (!festive && (distance === "long" || distance === "medium")) add("heal", false);
   if (!festive && distance === "long") add("heal", false);
   if (strategy === "front") add("start", false);
-  if (strength === "strong" && random() < .75) {
+  if ((strength === "strong" || profile !== undefined) && random() < .75) {
     if (!add("accel", true)) add("speed", true);
   }
   add("speed", false);
   add("green", false);
-  if (strength === "strong") add("green", false);
-  while (active().length < activeTarget) {
+  if (strength === "strong" || profile !== undefined) add("green", false);
+  while (active().length < target) {
     const category = random() < .78 ? "speed" : "accel";
     if (!add(category, false) && !add("speed", false) && !add("accel", false)) break;
   }
+  if (role === "runaway") selected.push("gt-202051");
   return selected;
 }
 
@@ -385,6 +410,7 @@ export function generateOpponents(options: GenerateOpponentsOptions): RunnerBuil
   const strength = options.strength && strengths.has(options.strength) ? options.strength : "standard";
   const count = clamp(Math.floor(Number.isFinite(options.count) ? options.count : 0), 0, Math.min(track.laneCount ?? 18, 18));
   if (count === 0) return [];
+  if (strength === "cm-profile") return generateProfileOpponents(options, count);
   const choices = candidateCards(track);
   if (choices.length === 0) return [];
   const reference = strength === "matched" ? userReference(track, selectedRunners) : {scale: 1, skillTarget: undefined, stats: undefined};
@@ -435,6 +461,100 @@ export function generateOpponents(options: GenerateOpponentsOptions): RunnerBuil
       uniqueSkillLevel: strength === "strong" ? (random() < .65 ? 5 : 4) : (random() < .65 ? 4 : 3),
       skillIds,
     });
+  }
+  return result;
+}
+
+/** Real room outfit counts for a subset of aces are only used within that
+ * role/style. The remaining observations retain a generic candidate pool. */
+const cm22AceCardCounts: Partial<Record<Strategy, Record<number,number>>> = {
+  front: {109801:4511,104601:2587,104602:822},
+  pace: {101002:1965,101001:3880,109801:1446,100602:251},
+  late: {100601:931,101901:803,109801:199,105202:340},
+  end: {101901:5436,100601:1864,105202:1491,101902:329},
+};
+const cm22AceTotals = {front:11188,pace:14938,late:3948,end:11601};
+const cm23Priority: Partial<Record<Strategy,Record<number,number>>> = {
+  front:{106802:12,103102:4,102602:4},pace:{100301:8,100602:8},
+};
+const nativeRunawayCards = new Set([100201,106401,106501,106601]);
+const popularDebuffers = new Set([101101,101102,103201,103702,101701,102402,106001,106002]);
+
+function profileCardChoice(
+  choices: CardChoice[], profile: CMProfile, role: ProfileRole, strategy: Strategy, random:()=>number
+): CardChoice {
+  const selectedStyle = choices.filter(choice=>choice.strategy===strategy);
+  const pool = selectedStyle.length ? selectedStyle : choices;
+  if (role === "runaway") {
+    const runaway = pool.filter(choice=>nativeRunawayCards.has(choice.card.cardId));
+    if (runaway.length) return weightedPick(runaway, choice=>Math.pow(.60,choice.inheritanceCost),random);
+  }
+  const ordinaryWeight = (choice:CardChoice) => Math.pow(.60,choice.inheritanceCost)*(modeledUniques.has(choice.card.uniqueSkillId)?1.12:1);
+  if (role === "debuffer") return weightedPick(pool,choice=>
+    (popularDebuffers.has(choice.card.cardId)?9:1) *
+    (ranks.indexOf(choice.card.aptitudes.strategy[strategy])>=5?1.5:.8) *
+    (choice.card.awakeningSkillIds.some(id=>skillById.get(id)?.tags.includes("dbf"))?1.6:1),random);
+  if (profile.evidence === "room-sample") {
+    const known = cm22AceCardCounts[strategy] ?? {};
+    const total = cm22AceTotals[strategy];
+    const specific = pool.filter(choice=>(known[choice.card.cardId]??0)>0);
+    const specificCount = specific.reduce((n,choice)=>n+known[choice.card.cardId],0);
+    const ordinary = pool.filter(choice=>!specific.includes(choice));
+    if (specific.length && (!ordinary.length || random()<specificCount/total))
+      return weightedPick(specific,choice=>known[choice.card.cardId],random);
+    if(ordinary.length) return weightedPick(ordinary,ordinaryWeight,random);
+  }
+  // Only a partial popularity sample exists for Pisces; these weights are
+  // guide-informed priors and not population estimates.
+  return weightedPick(pool,choice=>ordinaryWeight(choice)*(profile.id === "cm23-guide" ? cm23Priority[strategy]?.[choice.card.cardId]??1 : 1),random);
+}
+
+function generateProfileOpponents(options: GenerateOpponentsOptions, count: number): RunnerBuild[] {
+  const {track,seed,selectedRunners=[]}=options;
+  const profile = getCMOpponentProfile(options);
+  const isReleased = (card:CharacterTemplate)=>!profile.releaseCutoff || card.releaseGlobal <= profile.releaseCutoff;
+  const aces = candidateCards(track).filter(choice=>isReleased(choice.card));
+  if(!aces.length)return [];
+  // Dedicated debuffers often have low course aptitude intentionally. Keep
+  // natural surface/distance ranks; only require a plausible running style.
+  const debuffers:CardChoice[] = characterTemplates.filter(isReleased).flatMap(card=>strategies
+    .filter(strategy=>ranks.indexOf(card.aptitudes.strategy[strategy])>=3)
+    .map(strategy=>({card,strategy,inheritanceCost:0})));
+  const key=[track.id,"cm-profile",profile.id,seed,options.groundCondition,options.season,options.weather].join(":");
+  const random=createSeededRandom("cm-opponents-v1:"+key);
+  const usedIds=new Set(selectedRunners.map(runner=>runner.id));
+  const result:RunnerBuild[]=[];
+  for(let index=0;index<count;index++){
+    let role:ProfileRole=debuffers.length && random()<profile.debufferRate?"debuffer":"ace";
+    const pool=role==="debuffer"?debuffers:aces;
+    const availableStyles=strategies.filter(style=>pool.some(choice=>choice.strategy===style));
+    const styleWeights=role==="debuffer"?profile.debufferStyle:profile.aceStyle;
+    const strategy=weightedPick(availableStyles,style=>styleWeights[style],random);
+    if(role==="ace" && strategy==="front" && random()<profile.runawayRate &&
+      skillById.get("gt-202051")?.availability.globalReleased && defaultRaceEngine.canModelGlobalSkill(skillById.get("gt-202051")!) &&
+      pool.some(choice=>choice.strategy==="front"&&nativeRunawayCards.has(choice.card.cardId)))role="runaway";
+    const {card,inheritanceCost}=profileCardChoice(pool,profile,role,strategy,random);
+    let id=generatedPrefix+digest(key)+"-"+card.cardId+"-"+(index+1);
+    while(usedIds.has(id))id+="-x";
+    usedIds.add(id);
+    // Character duplication across rival CM teams is legal. Do not exclude
+    // opponents merely because the player races the same character/outfit.
+    const distanceS=role!=="debuffer" && inheritanceCost<=2 && random()<profile.distanceS;
+    const surfaceS=role!=="debuffer" && inheritanceCost<=2 && random()<profile.surfaceS;
+    const aptitudes={
+      surface:{...card.aptitudes.surface,[track.surface]: role==="debuffer"?card.aptitudes.surface[track.surface]:surfaceS?"S" as const:"A" as const},
+      distance:{...card.aptitudes.distance,[track.distanceCategory]:role==="debuffer"?card.aptitudes.distance[track.distanceCategory]:distanceS?"S" as const:"A" as const},
+      strategy:{...card.aptitudes.strategy,[strategy]:role==="debuffer"?card.aptitudes.strategy[strategy]:"A" as const},
+    };
+    const stats=profileStats(profile,role,strategy,random);
+    const skillIds=selectSkills(options,card,strategy,"cm-profile",undefined,random,profile,role);
+    // The historical mood distribution of aces is known; guides use the same
+    // transparent approximation rather than pretending we know tournament rolls.
+    const mood=weightedPick(["great","good","normal","bad","awful"] as const,
+      value=>({great:33270,good:3215,normal:4613,bad:778,awful:709})[value],random);
+    result.push({id,name:card.name,cardId:card.cardId,characterId:card.characterId,characterName:card.name,
+      outfitTitle:card.outfitTitle,variant:card.variant,buildName:role==="debuffer"?"CM Debuffer":role==="runaway"?"CM Runaway":"CM Ace",
+      stats,aptitudes,strategy,mood,uniqueSkillId:card.uniqueSkillId,uniqueSkillLevel:role==="debuffer"?3:random()<.8?4:5,skillIds});
   }
   return result;
 }

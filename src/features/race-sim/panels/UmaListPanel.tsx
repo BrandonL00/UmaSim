@@ -13,6 +13,7 @@ import { useState, type CSSProperties, type DragEvent } from "react";
 import { characterTemplates } from "../../../data/characters";
 import type { MatchedCalibrationProgress, MatchedCalibrationReport } from "../../../data/matchedOpponentCalibration";
 import type { OpponentStrength } from "../../../data/generatedOpponents";
+import type { CMProfile } from "../../../data/opponentProfiles";
 import { isTemporaryOpponentId } from "../../../domain/uma/roster";
 import "./opponentRoster.css";
 import type { Placement, RaceTeam } from "../../../domain/race/engines/v2/types";
@@ -44,6 +45,7 @@ export type UmaListPanelProps = {
   onCancelMatching: () => void;
   onClearGenerated: () => void;
   opponentStrength: OpponentStrength;
+  cmOpponentProfile: CMProfile;
   onOpponentStrengthChange: (strength: OpponentStrength) => void;
   autoFillOpponents: boolean;
   onAutoFillOpponentsChange: (enabled: boolean) => void;
@@ -82,6 +84,7 @@ export function UmaListPanel({
   onCancelMatching,
   onClearGenerated,
   opponentStrength,
+  cmOpponentProfile,
   onOpponentStrengthChange,
   autoFillOpponents,
   onAutoFillOpponentsChange,
@@ -164,7 +167,7 @@ export function UmaListPanel({
           <img alt="" src={template?.thumbImg ?? ""} />
           <span>
             <strong>{runner.characterName}</strong>
-            <small>{isTemporaryOpponentId(runner.id) ? "Generated opponent" : runner.buildName}</small>
+            <small>{isTemporaryOpponentId(runner.id) && !runner.buildName.startsWith("CM ") ? "Generated opponent" : runner.buildName}</small>
           </span>
         </button>
         {selected ? (
@@ -310,6 +313,7 @@ export function UmaListPanel({
               <option value="standard">Standard</option>
               <option value="strong">Strong</option>
               <option value="matched">Matched to my Umas</option>
+              <option value="cm-profile">CM profile</option>
             </select>
           </label>
         </div>
@@ -318,7 +322,11 @@ export function UmaListPanel({
           <span>Auto-fill open slots on run</span>
         </label>
         <small className="opponent-note">
-          {opponentStrength === "standard" ? "Course-aware synthetic builds." : opponentStrength === "strong" ? "Higher-end synthetic builds for a tougher field." : "Matches simulated performance with pilot races. Standard fallback if no course-fit Uma."}
+          {opponentStrength === "cm-profile" ? <>
+            <a href={cmOpponentProfile.sourceUrl} target="_blank" rel="noreferrer">{cmOpponentProfile.label}</a>
+            {cmOpponentProfile.evidence === "room-sample" ? " · 6,197 practice races; synthetic builds. " : " · synthetic targets. "}
+            Includes debuffers; not ranked matchmaking.
+          </> : opponentStrength === "standard" ? "Course-aware synthetic builds." : opponentStrength === "strong" ? "Higher-end synthetic builds for a tougher field." : "Matches simulated performance with pilot races. Standard fallback if no course-fit Uma."}
         </small>
         {matchingProgress ? <div className="opponent-matching" role="status"><span>Matching opponents · {matchingProgress.completed}/{matchingProgress.total}</span><progress aria-label="Opponent matching progress" max={matchingProgress.total} value={matchingProgress.completed}/><button className="ghost-button" type="button" onClick={onCancelMatching}>Cancel</button></div> : null}
         {matchingMessage ? <small className="opponent-note" role="status">{matchingMessage}</small> : null}
