@@ -4014,3 +4014,74 @@ select:disabled {
   .library-panel .modal-close,
   .builder-panel .modal-close { min-width: 44px; min-height: 44px; }
 }
+
+/* Uma dialogs share a single header rhythm. Previously the tall Back/Close
+ * controls and the first field/button touched at their row boundary on mobile. */
+:is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) {
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+:is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) .modal-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+}
+:is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) .modal-heading .panel-heading {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+:is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) .modal-heading .panel-heading > svg {
+  flex-shrink: 0;
+}
+:is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) .modal-heading .modal-close {
+  grid-column: 3;
+  min-width: 44px;
+  min-height: 44px;
+}
+.uma-import-panel .screenshot-review textarea { min-height: 96px; }
+.uma-import-panel .form-message,
+.character-choice-panel .choice-query,
+.character-choice-panel .character-choice-option > span,
+.builder-panel .unique-card,
+.builder-panel .skill-option span,
+.builder-panel .skill-option small { overflow-wrap: anywhere; }
+.builder-panel .builder-intro > *,
+.builder-panel .builder-layout > *,
+.builder-panel .field,
+.builder-panel .skill-option,
+.uma-import-panel .uma-json-section { min-width: 0; }
+.builder-panel .skill-option { grid-template-columns: 18px minmax(0, 1fr); column-gap: 7px; }
+.uma-import-panel .uma-json-section { margin-top: 0; }
+.add-uma-hub-panel .add-uma-methods { margin-top: 0; }
+/* Don't let a main-page toast or discarded high-z-index rail obscure the
+ * active Add Uma dialog. The messages remain available when it closes. */
+.app-shell:has(> [aria-modal="true"] > :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel)) > .import-diagnostic { z-index: 39; }
+.app-shell:has(> [aria-modal="true"] > :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel)) .field-drawer.is-collapsed { z-index: 30; }
+body:has(.modal-backdrop[aria-modal="true"] > :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel)) { overflow: hidden; }
+@media (max-width: 720px) {
+  .modal-backdrop:has(> :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel)) {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) {
+    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+  }
+  :is(.uma-import-panel, .builder-panel) .modal-heading .add-uma-back { padding-inline: 9px; font-size: .875rem; gap: 4px; min-height: 44px; }
+  :is(.uma-import-panel, .builder-panel, .character-choice-panel) :is(input:not([type=checkbox]), select, textarea) { font-size: 16px; }
+  :is(.uma-import-panel, .builder-panel, .character-choice-panel) :is(.primary-button, .ghost-button) { min-height: 44px; }
+  .library-toolbar-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .library-toolbar-actions button { justify-content: center; min-width: 0; padding-inline: 8px; font-size: .875rem; text-align: center; }
+  .library-toolbar-actions svg { flex-shrink: 0; }
+  .uma-import-success > *, .library-layout-list .library-row > *, .character-choice-panel .character-choice-option { min-width: 0; }
+  .field-drawer-actions { flex-wrap: wrap; }
+  .field-drawer-actions .ghost-button { flex: 1 1 9rem; min-width: 0; }
+}
+@media (hover: none) {
+  :is(.add-uma-hub-panel, .uma-import-panel, .builder-panel, .library-panel, .character-choice-panel) :is(.primary-button, .ghost-button):hover { transform: none; }
+}

@@ -17,6 +17,13 @@ export type ScreenshotRecognitionResult = {
   fileCount: number;
 };
 
+/** Only report application milestones to the UI. Tesseract's independent
+ * sub-operation counters reset on each crop, so they aren't overall progress. */
+export type ScreenshotScanProgress =
+  | { stage: "prepare"; total: number }
+  | { stage: "details"; image: number; total: number }
+  | { stage: "skills" };
+
 const supported = new Set(["image/png", "image/jpeg", "image/webp"]);
 const maxFileBytes=12*1024*1024;
 const maxPixels=24_000_000;
@@ -39,8 +46,9 @@ async function decode(file: Blob, signal: AbortSignal) {
 
 /** One local OCR worker per batch. Resolve repeated headers before joining
  * skill crops, then OCR the distinct tiles in the verified same-build panel. */
-export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, onProgress: (message:string)=>void): Promise<ScreenshotRecognitionResult> {
+export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, onProgress: (progress: ScreenshotScanProgress)=>void): Promise<ScreenshotRecognitionResult> {
   if(!files.length||files.length>8)throw new Error("Choose 1–8 screenshots of the same build.");
+  onProgress({stage:"prepare",total:files.length});
   const canvases:HTMLCanvasElement[]=[];
   let pixels=0;
   for(const file of files){
@@ -56,7 +64,6 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
     corePath:new URL(corePath,window.location.href).href,
     workerBlobURL:false,
     langPath:new URL("./ocr/",document.baseURI).href,
-    logger:({status,progress})=>{if(!signal.aborted)onProgress(progress>0?`${status} (${Math.round(progress*100)}%)`:status);},
     errorHandler:()=>{},
   });
   let terminated=false;
@@ -68,12 +75,12 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
     const validatedBounds: Awaited<ReturnType<typeof recognizeHeader>>["bounds"][]=[];
     for(const [i,canvas] of canvases.entries()){
       signal.throwIfAborted();
-      onProgress(`Reading image ${i+1}/${canvases.length}`);
+      onProgress({stage:"details",image:i+1,total:canvases.length});
       await worker.setParameters({tessedit_pageseg_mode:PSM.SPARSE_TEXT,tessedit_char_whitelist:""});
       const {data}=await worker.recognize(canvas);
       signal.throwIfAborted();
       const draft=parseScreenshotText(data.text);
-      const h=await recognizeHeader(canvas,worker,signal,msg=>onProgress(`Image ${i+1}: ${msg}`),data.text);
+      const h=await recognizeHeader(canvas,worker,signal,()=>{},data.text);
       validatedBounds.push(h.bounds);
       const warnings=[...h.warnings];
       for(const [i,key] of screenshotStats.entries()){
@@ -98,14 +105,15 @@ export async function recognizeScreenshots(files: Blob[], signal: AbortSignal, o
       }
       headers.push({draft,text:data.text,confidence:data.confidence,warnings});
     }
+    onProgress({stage:"skills"});
     const merged=mergeBatchHeaders(headers);
     if(merged.accepted.length!==files.length)throw new Error(merged.warnings.filter(w=>w.includes("not combined")).join(" ") || "Could not verify all screenshots show the same build.");
     const draft=merged.draft;
     const accepted=merged.accepted.map(i=>canvases[i]);
     const currentCard=characterTemplates.find(c=>c.name.toLowerCase()===draft.character.toLowerCase()&&(c.variant??c.outfitTitle).toLowerCase()===draft.variant.toLowerCase());
-    onProgress("Combining skill panels…");
     await worker.setParameters({tessedit_char_whitelist:""});
-    const panel=await recognizeSkillPanels(accepted,worker,signal,onProgress,currentCard?.uniqueSkillName,merged.accepted.map(i=>validatedBounds[i]));
+    const panel=await recognizeSkillPanels(accepted,worker,signal,()=>{},currentCard?.uniqueSkillName,merged.accepted.map(i=>validatedBounds[i]));
+    signal.throwIfAborted();
     const fallback=uniqueSkillNames(draft.skills.split("\n"));
     // The catalog-resolved tile reads take priority; text-only fallback helps
     // synthetic/cropped input or a panel that was not detected at all.

@@ -5,6 +5,7 @@ import {
   screenshotDraftMissing, screenshotRankChoices, screenshotStats, type ScreenshotDraft,
 } from "../../../data/screenshotImport";
 import { matchExactCharacterOutfit } from "../../../data/characters";
+import type { ScreenshotScanProgress } from "./screenshotOcr";
 import "./screenshotImport.css";
 
 const labels: Record<string, string> = {
@@ -17,6 +18,40 @@ const grades = ["G", "F", "E", "D", "C", "B", "A", "S"];
 const maxFileBytes = 12 * 1024 * 1024;
 const maxFiles = 8;
 const skillNames = (value: string) => value.split(/\r?\n/).map(skill => skill.trim()).filter(Boolean);
+const scanStages = [
+  { key: "prepare", label: "Prepare" },
+  { key: "details", label: "Details" },
+  { key: "skills", label: "Skills" },
+] as const;
+
+function ScanProgress({ progress, onCancel }: { progress: ScreenshotScanProgress; onCancel: () => void }) {
+  const step = scanStages.findIndex(stage => stage.key === progress.stage);
+  const description = progress.stage === "prepare"
+    ? `Opening ${progress.total} screenshot${progress.total === 1 ? "" : "s"} and preparing OCR…`
+    : progress.stage === "details"
+      ? `Reading image ${progress.image} of ${progress.total}…`
+      : "Combining and matching skills…";
+  return (
+    <div className="screenshot-progress">
+      <div className="screenshot-progress-heading">
+        <div role="status" aria-atomic="true">
+          <strong>{description}</strong>
+          <small>Step {step + 1} of {scanStages.length}</small>
+        </div>
+        <button className="ghost-button" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+      <ol aria-label="Scan progress" className="screenshot-progress-steps">
+        {scanStages.map((stage, index) => (
+          <li key={stage.key} aria-current={index === step ? "step" : undefined}
+            className={index < step ? "is-done" : index === step ? "is-current" : undefined}>
+            <span className="screenshot-progress-segment" aria-hidden="true" />
+            <span>{stage.label}{index < step && <span className="screenshot-sr-only"> (done)</span>}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export function ScreenshotImport({ onImportJson, hasRawJson }: {
   onImportJson: (json: string) => boolean;
@@ -29,7 +64,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
   const [composite, setComposite] = useState<Blob | null>(null);
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState("");
+  const [progress, setProgress] = useState<ScreenshotScanProgress | null>(null);
   const [error, setError] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [unresolvedSkills, setUnresolvedSkills] = useState<string[]>([]);
@@ -61,7 +96,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
     active.current?.abort();
     active.current = null;
     setBusy(false);
-    setProgress("");
+    setProgress(null);
   }
 
   function clear() {
@@ -88,11 +123,10 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
       return;
     }
     setRetryFiles(next);
-    setBusy(true); setProgress("Opening images…");
+    setBusy(true); setProgress({stage:"prepare",total:next.length});
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       // The batch API owns decoding and pixel bounds; pass original File blobs.
-      setProgress("Loading OCR…");
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("OCR timed out. Retry or complete the fields manually.")), 90_000 * next.length);
       });
@@ -142,7 +176,7 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
       job.abort();
     } finally {
       if (timer) clearTimeout(timer);
-      if (active.current === job) { setBusy(false); setProgress(""); }
+      if (active.current === job) { setBusy(false); setProgress(null); }
     }
   }
 
@@ -169,11 +203,11 @@ export function ScreenshotImport({ onImportJson, hasRawJson }: {
         {!complete && <small>Upload the detail and overlapping skill screens. Images stay on your device.</small>}
         {files.length >= maxFiles && <small>Image limit reached.</small>}
       </div>
-      {busy && <p className="screenshot-progress" role="status">{progress}</p>}
+      {busy && progress && <ScanProgress progress={progress} onCancel={cancel} />}
       {error && <p role="alert" className="form-message error">{error}</p>}
-      {(retryFiles.length > 0 || busy || (!complete && error)) && <div className="screenshot-actions">
+      {!busy && (retryFiles.length > 0 || (!complete && error)) && <div className="screenshot-actions">
         {retryFiles.length > 0 && !busy && <button className="ghost-button" onClick={() => void scan(retryFiles)} type="button">Retry Scan</button>}
-        {busy ? <button className="ghost-button" onClick={cancel} type="button">Cancel</button> : !complete && <button className="ghost-button" onClick={clear} type="button">New Import</button>}
+        {!complete && <button className="ghost-button" onClick={clear} type="button">New Import</button>}
       </div>}
       {complete && !busy && <div className="screenshot-review">
         <div className="screenshot-summary">
