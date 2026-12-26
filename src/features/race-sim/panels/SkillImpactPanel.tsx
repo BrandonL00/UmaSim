@@ -132,7 +132,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
           {report.rows.map(row => (
             <article className="skill-impact-row" key={row.skillId}>
               <div className="skill-impact-row-head">
-                <strong>{row.skillName}{row.partial ? <small className="impact-partial"> (partial)</small> : null}</strong>
+                <strong>{row.skillName}{row.partial ? <small className="impact-partial"> (partial)</small> : null}{row.sourceOnly ? <small className="impact-partial"> (source-only)</small> : null}</strong>
                 <b className={row.winEvidence === "benefit" ? "impact-positive" : row.winEvidence === "harm" ? "impact-negative" : ""}>{signed(row.winImpactPp, 1)} pp</b>
               </div>
               <div className="skill-impact-evidence"><span>{row.winEvidence === "uncertain" ? "Uncertain" : row.winEvidence === "benefit" ? "Simulated benefit" : "Simulated harm"}</span><small>95% range: {signed(row.winIntervalPp[0], 1)} to {signed(row.winIntervalPp[1], 1)} pp</small></div>
@@ -150,7 +150,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
       <details className="skill-impact-exclusions">
         <summary>How to read results</summary>
         <p>Positive values favor keeping the skill. pp = percentage points of simulated win rate. Removing an upgraded skill does not restore its lower rank.</p>
-        <p>The conservative 95% range reflects paired seed sampling only, not game accuracy. If it crosses zero, evidence is inconclusive. Each interval is for one skill, not the entire ranking. V4 isolates random draws by event; older engines can change unrelated rolls when removing skills. Different race states still change which events happen. Partial skills only measure implemented behavior. Rerun larger batches and different fields to check stability.</p>
+        <p>The conservative 95% range reflects paired seed sampling only, not game accuracy. If it crosses zero, evidence is inconclusive. Each interval is for one skill, not the entire ranking. V4 isolates random draws by event; older engines can change unrelated rolls when removing skills. Different race states still change which events happen. Partial skills only measure implemented behavior. Source-only skills use shared source rules without a confirmed Global override. Rerun larger batches and different fields to check stability.</p>
       </details>
     </section>
   );

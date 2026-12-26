@@ -186,7 +186,7 @@ describe("harvested Uma import", () => {
     })]);
   });
 
-  it("retains known scenario skills while disclosing that they are unmodeled", () => {
+  it("retains known source-only scenario skills while disclosing provenance", () => {
     const result = parseHarvestedUmaJsonWithReport(JSON.stringify({
       ...harvestedUma,
       skills: ["Ignited Spirit SPD"],
@@ -195,7 +195,7 @@ describe("harvested Uma import", () => {
     expect(result.runners[0]?.skillIds).toEqual(["gt-210012"]);
     expect(result.warnings[0]).toEqual(expect.objectContaining({
       skillName: "Ignited Spirit SPD",
-      reason: expect.stringContaining("Aoharu Team rank scaling"),
+      reason: expect.stringContaining("shared team-stat rule"),
       retained: true,
     }));
   });

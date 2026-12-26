@@ -129,76 +129,25 @@ export const inheritedUniqueSkillOptions = globalSkills
     modeled: false,
   }));
 
-/**
- * Skills present in source data but intentionally outside the Global engine
- * catalog. They can be retained on imported builds so the omission is visible,
- * but they are never passed to the simulator until their scenario mechanics are
- * modeled.
+/** Explicit source-only spirit skills, separate from the Global-confirmed
+ * catalog. V4 can interpret their shared source rules; V1–V3 omit them.
  */
-export const unmodeledSourceSkillOptions = [
-  {
-    id: "gt-210012",
-    sourceId: "210012",
-    name: "Ignited Spirit SPD",
-    aliases: ["Aoharu Ignition・Speed", "アオハル点火・速"],
-    description: "Aoharu Team speed skill. Its effect scales with Aoharu team rank.",
-    rarity: "normal" as const,
-    tags: ["scenario", "aoharu", "unmodeled"],
-    prerequisiteIds: [] as string[],
-    supersedesIds: [] as string[],
-    modeled: false,
-    unmodeledReason: "Aoharu Team rank scaling is not modeled yet, so this skill will not affect simulations.",
-  },
-  {
-    id: "gt-210022",
-    sourceId: "210022",
-    name: "Ignited Spirit STA",
-    aliases: ["Aoharu Ignition・Stamina", "アオハル点火・体"],
-    description: "Aoharu Team stamina skill. Its effect scales with Aoharu team rank.",
-    rarity: "normal" as const,
-    tags: ["scenario", "aoharu", "unmodeled"],
-    prerequisiteIds: [] as string[],
-    supersedesIds: [] as string[],
-    modeled: false,
-    unmodeledReason: "Aoharu Team rank scaling is not modeled yet, so this skill will not affect simulations.",
-  },
-  {
-    id: "gt-210032",
-    sourceId: "210032",
-    name: "Ignited Spirit PWR",
-    aliases: ["Aoharu Ignition・Power", "アオハル点火・力"],
-    description: "Aoharu Team power skill. Its effect scales with Aoharu team rank.",
-    rarity: "normal" as const,
-    tags: ["scenario", "aoharu", "unmodeled"],
-    prerequisiteIds: [] as string[],
-    supersedesIds: [] as string[],
-    modeled: false,
-    unmodeledReason: "Aoharu Team rank scaling is not modeled yet, so this skill will not affect simulations.",
-  },
-  {
-    id: "gt-210042",
-    sourceId: "210042",
-    name: "Ignited Spirit GUTS",
-    aliases: ["Aoharu Ignition・Guts", "アオハル点火・根"],
-    description: "Aoharu Team guts skill. Its effect scales with Aoharu team rank.",
-    rarity: "normal" as const,
-    tags: ["scenario", "aoharu", "unmodeled"],
-    prerequisiteIds: [] as string[],
-    supersedesIds: [] as string[],
-    modeled: false,
-    unmodeledReason: "Aoharu Team rank scaling is not modeled yet, so this skill will not affect simulations.",
-  },
-  {
-    id: "gt-210052",
-    sourceId: "210052",
-    name: "Ignited Spirit WIT",
-    aliases: ["Aoharu Ignition・Wisdom", "アオハル点火・賢"],
-    description: "Aoharu Team wisdom skill. Its effect scales with Aoharu team rank.",
-    rarity: "normal" as const,
-    tags: ["scenario", "aoharu", "unmodeled"],
-    prerequisiteIds: [] as string[],
-    supersedesIds: [] as string[],
-    modeled: false,
-    unmodeledReason: "Aoharu Team rank scaling is not modeled yet, so this skill will not affect simulations.",
-  },
+const spiritStats = [
+  ["SPD","Speed","速","speed"], ["STA","Stamina","体","stamina"], ["PWR","Power","力","power"],
+  ["GUTS","Guts","根","guts"], ["WIT","Wisdom","賢","wit"],
 ] as const;
+export const unmodeledSourceSkillOptions = spiritStats.flatMap(([abbr, english, japanese, stat], index) =>
+  ([1,2] as const).map(rank => {
+    const id = String(210010 + index * 10 + rank);
+    const lower = `gt-${210012 + index * 10}`;
+    return {
+      id: `gt-${id}`, sourceId:id, name: `${rank === 1 ? "Burning" : "Ignited"} Spirit ${abbr}`,
+      aliases: [`Aoharu ${rank === 1 ? "Burning" : "Ignition"}・${english}`, `アオハル${rank === 1 ? "燃焼" : "点火"}・${japanese}`],
+      description: `Source-only spirit skill: scales with race team's total ${stat}.`,
+      rarity: rank === 1 ? "rare" as const : "normal" as const,
+      tags:["scenario","aoharu","source-only"], prerequisiteIds:rank === 1 ? [lower] : [], supersedesIds:rank === 1 ? [lower] : [],
+      modeled:false,
+      unmodeledReason:"Source-only skill; V4 uses the shared team-stat rule without a confirmed Global-specific override. Older engines omit it.",
+    };
+  }),
+).filter(option => !globalSkillOptions.some(skill => skill.id === option.id));

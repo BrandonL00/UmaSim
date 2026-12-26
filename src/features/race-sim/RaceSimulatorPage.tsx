@@ -18,6 +18,7 @@ import {
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
+import { createV4GlobalSkillEngineMap } from "../../domain/race/engines/v4/skillMetadata";
 import { buildEquippedCoverage, classifySkillCoverage } from "../../validation/globalSkillCoverage";
 import { catalog } from "../../data/catalog";
 import { generateOpponents, type OpponentStrength } from "../../data/generatedOpponents";
@@ -116,7 +117,7 @@ const defaultBuilderSkillIds = [
   ...defaultCharacterTemplate.innateSkillIds,
   ...defaultCharacterTemplate.awakeningSkillIds,
 ].slice(0, 2);
-const globalSkillEngineMap = createGlobalSkillEngineMap();
+const globalSkillEngineMap = defaultRaceEngine.id === "v4" ? createV4GlobalSkillEngineMap() : createGlobalSkillEngineMap();
 const modelableGlobalSkillIds = new Set(
   [...globalSkillEngineMap.entries()]
     .filter(([, skill]) => canModelGlobalSkill(skill))
@@ -126,7 +127,7 @@ const globalSkillCoverageStatus = new Map([...globalSkillEngineMap.entries()].ma
 const globalUniqueSkillIds = new Set(
   globalSkills.filter((skill) => skill.rarity === "unique").map((skill) => `gt-${skill.id}`),
 );
-const builderSkillOptions = globalSkillOptions
+const builderSkillOptions = [...globalSkillOptions, ...(defaultRaceEngine.id === "v4" ? unmodeledSourceSkillOptions.filter(skill=>modelableGlobalSkillIds.has(skill.id)) : [])]
   .filter((skill) => skill.rarity !== "unique")
   .map((skill) => ({
     ...skill,
@@ -821,9 +822,12 @@ export function RaceSimulatorPage() {
       setSavedUmas((current) => mergeUmaLibrary(current, importResult.runners));
       setSelectedRunnerIds((current) => addPersonalRunners(current, importResult.runners.map((runner) => runner.id), targetRunnerCount));
       setImportMessage(`Imported ${importResult.runners.length} Uma${importResult.runners.length === 1 ? "" : "s"}.`);
-      setImportWarnings(importResult.warnings.map((warning) =>
-        `${warning.retained ? "Imported but not simulated" : warning.nameRetained ? "Name saved; not simulated" : "Not added"}: ${warning.skillName}. ${warning.reason}`,
-      ));
+      setImportWarnings(importResult.warnings.map((warning) => {
+        const sourceOption = warning.sourceOnly ? unmodeledSourceSkillOptions.find(skill => skill.name === warning.skillName) : undefined;
+        const sourceModeled = sourceOption && modelableGlobalSkillIds.has(sourceOption.id);
+        const status = sourceModeled ? "Source-only (modeled)" : warning.retained ? "Imported but not simulated" : warning.nameRetained ? "Name saved; not simulated" : "Not added";
+        return `${status}: ${warning.skillName}. ${warning.reason}`;
+      }));
       if (source === "json") setRawUmaJson("");
       else setScreenshotImportVersion((current) => current + 1);
       setPendingImport(null);

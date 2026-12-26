@@ -2,6 +2,7 @@ import { createGlobalSkillEngineMap, globalSkillOptions, inheritedUniqueSkillOpt
 import { defaultRaceEngine, type RaceEngine } from "../domain/race/engineRegistry";
 import type { GlobalSkillModelingReport } from "../domain/race/engines/v2/globalSkillModel";
 import type { Skill } from "../domain/skills/types";
+import { createV4GlobalSkillEngineMap } from "../domain/race/engines/v4/skillMetadata";
 import { resolveActiveSkillIds } from "../domain/skills/selection";
 import type { RunnerBuild } from "../domain/uma/types";
 
@@ -104,7 +105,7 @@ export type EquippedCoverage = {
  * equipped instances; warning lists deduplicate display names.
  */
 export function buildEquippedCoverage(runners: readonly RunnerBuild[], fixtures: readonly Skill[], engine: RaceEngine = defaultRaceEngine): EquippedCoverage {
-  const global = createGlobalSkillEngineMap();
+  const global = engine.id === "v4" ? createV4GlobalSkillEngineMap() : createGlobalSkillEngineMap();
   const fixtureIds = new Set(fixtures.map(skill => skill.id));
   const selection = [...fixtures, ...globalSkillOptions, ...unmodeledSourceSkillOptions];
   const names = new Map([...globalSkillOptions, ...inheritedUniqueSkillOptions, ...unmodeledSourceSkillOptions].map(skill => [skill.id, skill.name]));

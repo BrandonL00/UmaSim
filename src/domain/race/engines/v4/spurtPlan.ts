@@ -9,6 +9,8 @@ export type SpurtPlan = {
   needsRecalculation: boolean;
   startDistanceMeters: number;
   targetSpeed: number;
+  fullSpeed?: boolean;
+  canSpurt?: boolean;
 };
 
 export type SpurtCandidate = {
@@ -74,6 +76,8 @@ export function chooseSpurtPlan({
     needsRecalculation: false,
     startDistanceMeters: selected.startDistanceMeters,
     targetSpeed: selected.targetSpeed,
+    fullSpeed: Math.abs(selected.targetSpeed - maxSpurtSpeed) < 0.000001 && selected.startDistanceMeters <= currentDistanceMeters + 0.000001,
+    canSpurt: selected.targetSpeed > finalLegTargetSpeed + 0.000001,
   };
 }
 

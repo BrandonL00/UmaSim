@@ -57,6 +57,8 @@ export type RaceSetup = {
   weather: Weather;
   /** Event season used by seasonal passive skills. */
   season?: RaceSeason;
+  /** Grade 100 for G1 and CM; missing metadata never satisfies grade conditions. */
+  grade?: number;
   /** Optional display metadata for explicitly configured teams. */
   teams?: RaceTeam[];
   runners: RaceRunner[];

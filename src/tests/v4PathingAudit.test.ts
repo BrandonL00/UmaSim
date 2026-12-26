@@ -12,6 +12,7 @@ const blocked = {
 function runner(innerLaneBlocked: boolean, outerLaneBlocked: boolean): RuntimeRunner {
   return {
     stamina: 100,
+    activeEffects: [],
     spatial: { lane: 0.3, targetLane: 0.3, laneChangeProgress: 0, laneVelocity: 0, moveLane: 0 },
     rival: { pressuredByIds: [] },
     traffic: { frontRivalCount: 1, innerLaneBlocked, outerLaneBlocked, boxedIn: innerLaneBlocked && outerLaneBlocked },

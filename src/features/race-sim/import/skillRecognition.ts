@@ -192,7 +192,8 @@ export function skillScrollPosition(canvas:HTMLCanvasElement, validatedBounds?: 
 
 type Answer = { name:string; level:string; isOwner:boolean };
 const lexicon = [...new Set([...globalSkillOptions,...unmodeledSourceSkillOptions].map(s=>s.name))];
-const observedUnmappedNames = screenshotScenarioSkillNames.filter(name=>!lexicon.includes(name));
+const sourceOnlyNames = unmodeledSourceSkillOptions.map(skill=>skill.name);
+const observedUnmappedNames = [...new Set([...screenshotScenarioSkillNames.filter(name=>!lexicon.includes(name)), ...sourceOnlyNames])];
 function normalize(value:string){ return value.toLowerCase().normalize("NFKD").replace(/[’‘]/g,"'").replace(/[^a-z0-9○◎×]/g,""); }
 function distance(a:string,b:string){
   let previous=Array.from({length:b.length+1},(_,i)=>i);
@@ -313,7 +314,7 @@ export function matchSkillTile(text:string, confidence:number, ownerUniqueName?:
   // Do not guess a circle rank from OCR O/0/copyright lookalikes.
   const ranked=candidates.map(name=>({name,edit:distance(query,normalize(name))})).sort((a,b)=>a.edit-b.edit);
   const best=ranked[0], second=ranked[1];
-  if(!best || !second || /[○◎]/.test(best.name) || /○|◎/.test(cleaned) || confidence<48 || best.edit>Math.min(3,Math.max(1,Math.floor(query.length*.12))) || second.edit-best.edit<2) return null;
+  if(!best || !second || sourceOnlyNames.includes(best.name) || /[○◎]/.test(best.name) || /○|◎/.test(cleaned) || confidence<48 || best.edit>Math.min(3,Math.max(1,Math.floor(query.length*.12))) || second.edit-best.edit<2) return null;
   return {name:best.name,level:levelMatch?.[1]??"",isOwner:(ownerTile||!!levelMatch)&&(!ownerUniqueName||normalize(ownerUniqueName)===normalize(best.name))};
 }
 

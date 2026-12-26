@@ -1,6 +1,8 @@
 import type { GlobalSkill, GlobalSkillConditionGroup } from "../../../../data/skills";
 import type { GroundCondition, RacePhase, RaceSeason, TrackSegment, Weather } from "./types";
 import type { DistanceCategory, StatBlock, Strategy, Surface } from "../../../uma/types";
+import { getGroupMechanics } from "./skillMetadata";
+import { additionalActivationCap, scaleAbilityDuration, scaleAbilityValue } from "./skillScaling";
 
 type ComparisonOperator = "==" | "!=" | ">=" | "<=" | ">" | "<";
 
@@ -10,6 +12,22 @@ export type GlobalSkillContext = {
   previousDistanceMeters: number;
   distanceMeters: number;
   activatedSkillCount: number;
+  baseSpeed?: number;
+  basePower?: number;
+  currentHp?: number;
+  activatedPassiveSkillCount?: number;
+  overtakesLateCorners?: number;
+  uniqueLevelMultiplier?: number;
+  teamStatSums?: StatBlock;
+  randomValueRoll?: (skillId: string, groupIndex: number, effectIndex: number) => number;
+  grade?: number;
+  isDirtGrade?: boolean;
+  cornerNumber?: number;
+  straightFrontType?: number;
+  isLastSpurtMode?: boolean;
+  lastSpurtType?: 0 | 1 | 2;
+  isActivateOtherSkillDetail?: boolean;
+  otherCharacterAdvantageSkillTypes?: ReadonlySet<number>;
   activatedSkillCountStart?: number;
   activatedSkillCountMiddle?: number;
   activatedSkillCountEndAfter?: number;
@@ -73,6 +91,7 @@ export type GlobalSkillContext = {
   orderRateIn20Continue?: boolean;
   orderRateIn50Continue?: boolean;
   orderRateIn80Continue?: boolean;
+  orderRateOut20Continue?: boolean;
   orderRateOut40Continue?: boolean;
   orderRateOut50Continue?: boolean;
   orderRateOut70Continue?: boolean;
@@ -104,6 +123,7 @@ export type SkillRandomState = {
   distanceRateAfterRandomTargets?: Partial<Record<number, number>>;
   straightRandom?: RandomSegmentTarget;
   allCornerRandom?: RandomSegmentTarget;
+  allCornerRandomTargets?: RandomSegmentTarget[];
   cornerRandom?: RandomSegmentTarget;
   lastStraightRandom?: RandomSegmentTarget;
   finalCornerRandom?: RandomSegmentTarget;
@@ -111,7 +131,17 @@ export type SkillRandomState = {
   downSlopeRandom?: RandomSegmentTarget;
 };
 
+export type TargetedEffect = { type: number; amount: number; target: number; details: number };
+
+export type AdditionalSkillBonus = { type: 27 | 31; amount: number; trigger: 1 | 2 | 3; cap: number };
+
 export type ResolvedSkillEffects = {
+  additionalBonuses: AdditionalSkillBonus[];
+  orderGainDurationSeconds: number;
+  visibility: number;
+  fixedLane?: number;
+  runaway: boolean;
+  targeted: TargetedEffect[];
   speed: number;
   currentSpeed: number;
   naturalDecelerationCurrentSpeed: number;
@@ -128,6 +158,7 @@ export type ResolvedSkillEffects = {
 };
 
 export type ResolvedGlobalSkill = {
+  groupIndex: number;
   durationSeconds: number;
   effects: ResolvedSkillEffects;
   conditionSummary: string;
@@ -137,11 +168,24 @@ export type GlobalSkillModelingReport = {
   modeled: boolean;
   unsupportedConditionTokens: string[];
   unsupportedEffectTypes: number[];
+  unsupportedMechanics?: string[];
+  partial?: boolean;
+  supportedGroupCount?: number;
+  unsupportedGroupCount?: number;
 };
 
-const supportedEffectTypes = new Set([1, 2, 3, 4, 5, 9, 10, 14, 21, 22, 27, 28, 29, 31, 32, 37]);
+const supportedEffectTypes = new Set([1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 21, 22, 27, 28, 29, 31, 32, 35, 37]);
 const supportedTokens = new Set([
   "always",
+  "base_speed",
+  "base_power",
+  "grade",
+  "is_dirtgrade",
+  "lastspurt",
+  "straight_front_type",
+  "is_activate_other_skill_detail",
+  "is_other_character_activate_advantage_skill",
+  "order_rate_out20_continue",
   "accumulatetime",
   "activate_count_all",
   "activate_count_end_after",
@@ -327,10 +371,29 @@ function compareNumber(field: string, actual: number, operator: ComparisonOperat
 
 function evaluateField(field: string, operator: ComparisonOperator, value: number, context: GlobalSkillContext) {
   switch (field) {
+    case "base_speed":
+      return context.baseSpeed !== undefined && compareNumber(field, context.baseSpeed, operator, value);
+    case "base_power":
+      return context.basePower !== undefined && compareNumber(field, context.basePower, operator, value);
+    case "grade":
+      return context.grade !== undefined && compareNumber(field, context.grade, operator, value);
+    case "is_dirtgrade":
+      return context.isDirtGrade !== undefined && compareNumber(field, Number(context.isDirtGrade), operator, value);
+    case "straight_front_type":
+      return context.straightFrontType !== undefined && compareNumber(field, context.straightFrontType, operator, value);
+    case "lastspurt":
+      return context.lastSpurtType !== undefined && compareNumber(field, context.lastSpurtType, operator, value);
+    case "is_activate_other_skill_detail":
+      return compareNumber(field, Number(context.isActivateOtherSkillDetail ?? false), operator, value);
+    case "is_other_character_activate_advantage_skill":
+      return context.otherCharacterAdvantageSkillTypes !== undefined
+        && (operator === "==" ? context.otherCharacterAdvantageSkillTypes.has(value) : operator === "!=" && !context.otherCharacterAdvantageSkillTypes.has(value));
+    case "order_rate_out20_continue":
+      return compareNumber(field, Number(context.orderRateOut20Continue ?? false), operator, value);
     case "always":
       return compareNumber(field, 1, operator, value);
     case "accumulatetime":
-      return compareNumber(field, context.elapsedMs, operator, value);
+      return compareNumber(field, context.second, operator, value);
     case "activate_count_all":
       return compareNumber(field, context.activatedSkillCount, operator, value);
     case "activate_count_end_after":
@@ -356,7 +419,9 @@ function evaluateField(field: string, operator: ComparisonOperator, value: numbe
     case "running_style_temptation_opponent_count_oikomi":
       return compareNumber(field, context.rushedEndOpponentCount ?? 0, operator, value);
     case "all_corner_random":
-      return compareRandomBoolean(operator, value, isSegmentTargetActive(context.skillRandomState?.allCornerRandom, context));
+      return compareRandomBoolean(operator, value,
+        (context.skillRandomState?.allCornerRandomTargets ?? [context.skillRandomState?.allCornerRandom])
+          .some(target => isSegmentTargetActive(target, context)));
     case "corner_random": {
       const active = isSegmentTargetActive(context.skillRandomState?.cornerRandom, context);
       const cornerIndex = context.skillRandomState?.cornerRandom?.index;
@@ -383,7 +448,11 @@ function evaluateField(field: string, operator: ComparisonOperator, value: numbe
     case "change_order_up_middle":
       return compareNumber(field, context.changeOrderUpMiddle ?? 0, operator, value);
     case "corner":
-      return compareNumber(field, context.segment?.kind === "corner" ? 1 : 0, operator, value);
+      // Actual corner numbers are 1–4, not the ordinal of a split segment.
+      if (context.segment?.kind !== "corner") return compareNumber(field, 0, operator, value);
+      if (context.cornerNumber !== undefined) return compareNumber(field, context.cornerNumber, operator, value);
+      // Only the corner/not-corner predicate is knowable on custom courses.
+      return value === 0 && compareNumber(field, 1, operator, value);
     case "distance_rate":
       return compareNumber(field, context.distanceRate, operator, value);
     case "distance_diff_rate":
@@ -422,7 +491,7 @@ function evaluateField(field: string, operator: ComparisonOperator, value: numbe
     case "is_finalcorner_random":
       return compareRandomBoolean(operator, value, isSegmentTargetActive(context.skillRandomState?.finalCornerRandom, context));
     case "is_lastspurt":
-      return compareNumber(field, context.phase === "lastSpurt" ? 1 : 0, operator, value);
+      return context.isLastSpurtMode !== undefined && compareNumber(field, Number(context.isLastSpurtMode), operator, value);
     case "is_last_straight":
       return compareNumber(field, context.isLastStraightSegment ? 1 : 0, operator, value);
     case "is_last_straight_onetime":
@@ -454,7 +523,7 @@ function evaluateField(field: string, operator: ComparisonOperator, value: numbe
     case "order":
       return compareNumber(field, context.order, operator, value);
     case "order_rate":
-      return compareNumber(field, context.orderRate, operator, value);
+      return compareNumber(field, context.order, operator, Math.round(context.runnerCount * value / 100));
     case "order_rate_in20_continue":
       return compareNumber(field, context.orderRateIn20Continue ? 1 : 0, operator, value);
     case "order_rate_in50_continue":
@@ -598,7 +667,7 @@ function getUnsupportedConditionTokens(expression: string | null) {
 }
 
 function supportsConditionExpression(expression: string | null) {
-  return getUnsupportedConditionTokens(expression).length === 0;
+  return !expression || expression.split("@").some(branch => getUnsupportedConditionTokens(branch).length === 0);
 }
 
 function evaluateExpression(expression: string | null, context: GlobalSkillContext) {
@@ -626,8 +695,40 @@ function getUnsupportedEffectTypes(group: GlobalSkillConditionGroup) {
   return [...new Set(group.effects.filter((effect) => !supportedEffectTypes.has(effect.type)).map((effect) => effect.type))];
 }
 
-function resolveEffects(group: GlobalSkillConditionGroup): ResolvedSkillEffects | null {
+const opponentEffectTypes = new Set([8, 9, 13, 21, 31]);
+const opponentTargetTypes = new Set([4, 7, 9, 10, 18, 19, 20, 21, 23]);
+function getUnsupportedMechanics(skill: GlobalSkill, group: GlobalSkillConditionGroup) {
+  const mechanics = getGroupMechanics(skill, group);
+  const reasons: string[] = [];
+  if (!mechanics) {
+    if (/^\d+$/.test(skill.id) || group.effects.some(e => e.type === 13 || e.type === 21 || (opponentEffectTypes.has(e.type) && e.value < 0))) {
+      reasons.push("missing effect targeting metadata");
+    }
+    return reasons;
+  }
+  const [, timeScale, effectMetadata] = mechanics;
+  if (![0, 1, 2, 3, 4].includes(timeScale)) reasons.push(`time_scale=${timeScale}`);
+  effectMetadata.forEach(([target, , valueScale, additionalActivation], i) => {
+    if (target !== 1 && (!opponentEffectTypes.has(group.effects[i].type) || !opponentTargetTypes.has(target))) {
+      reasons.push(`unmodeled target ${target} for effect ${group.effects[i].type}`);
+    }
+    if (![0, 1, 3, 4, 5, 6, 7, 8, 11, 14, 19].includes(valueScale)) reasons.push(`value_scale=${valueScale}`);
+    if (additionalActivation && (!additionalActivationCap(additionalActivation) || target !== 1 || ![27, 31].includes(group.effects[i].type))) {
+      reasons.push(`additional_activation=${additionalActivation}`);
+    }
+  });
+  return [...new Set(reasons)];
+}
+
+function resolveEffects(skill: GlobalSkill, group: GlobalSkillConditionGroup, groupIndex: number, context: GlobalSkillContext): ResolvedSkillEffects | null {
+  if (getUnsupportedMechanics(skill, group).length) return null;
+  const mechanics = getGroupMechanics(skill, group);
   const resolved: ResolvedSkillEffects = {
+    additionalBonuses: [],
+    orderGainDurationSeconds: mechanics?.[1] === 4 ? (context.distanceMeters + context.remainDistance) / 1000 : 0,
+    visibility: 0,
+    runaway: false,
+    targeted: [],
     speed: 0,
     currentSpeed: 0,
     naturalDecelerationCurrentSpeed: 0,
@@ -643,14 +744,36 @@ function resolveEffects(group: GlobalSkillConditionGroup): ResolvedSkillEffects 
     stats: {},
   };
 
-  for (const effect of group.effects) {
+  for (const [index, effect] of group.effects.entries()) {
     if (!supportedEffectTypes.has(effect.type)) {
       return null;
     }
 
-    const scaled = effect.value / 10000;
+    const [target, details, valueScale, additional] = mechanics?.[2][index] ?? [1, 0, 0, 0];
+    const scaled = scaleAbilityValue(effect.value / 10000, valueScale, {
+      ...context,
+      randomRoll: context.randomValueRoll?.(skill.id, groupIndex, index),
+    });
+    if (scaled === undefined) return null;
+    if (additional) {
+      resolved.additionalBonuses.push({ type: effect.type as 27 | 31, amount: scaled, trigger: additional as 1 | 2 | 3, cap: additionalActivationCap(additional) });
+      continue;
+    }
+    if (target !== 1) {
+      resolved.targeted.push({ type: effect.type, amount: scaled, target, details });
+      continue;
+    }
 
     switch (effect.type) {
+      case 6:
+        resolved.runaway = true;
+        break;
+      case 8:
+        resolved.visibility += scaled;
+        break;
+      case 35:
+        resolved.fixedLane = scaled;
+        break;
       case 1:
         resolved.stats.speed = (resolved.stats.speed ?? 0) + scaled;
         break;
@@ -667,11 +790,7 @@ function resolveEffects(group: GlobalSkillConditionGroup): ResolvedSkillEffects 
         resolved.stats.wit = (resolved.stats.wit ?? 0) + scaled;
         break;
       case 9:
-        if (scaled < 0 && group.condition?.includes("temptation_opponent_count")) {
-          resolved.opponentStaminaDrainRatio += Math.abs(scaled);
-        } else {
-          resolved.staminaRecoveryRatio += scaled;
-        }
+        resolved.staminaRecoveryRatio += scaled;
         break;
       case 10:
         resolved.startDelayMultiplier *= scaled;
@@ -680,7 +799,7 @@ function resolveEffects(group: GlobalSkillConditionGroup): ResolvedSkillEffects 
         resolved.fixedStartDelaySeconds = scaled;
         break;
       case 21:
-        resolved.pressure += Math.abs(scaled);
+        resolved.currentSpeed += scaled;
         break;
       case 22:
         resolved.naturalDecelerationCurrentSpeed += scaled;
@@ -723,7 +842,8 @@ export function canModelGlobalSkill(skill: GlobalSkill) {
 export function getGlobalSkillModelingReport(skill: GlobalSkill): GlobalSkillModelingReport {
   const unsupportedConditionTokens = new Set<string>();
   const unsupportedEffectTypes = new Set<number>();
-  let modeled = false;
+  const unsupportedMechanics = new Set<string>();
+  let supportedGroupCount = 0;
 
   for (const group of skill.conditionGroups) {
     const conditionTokens = [
@@ -731,41 +851,66 @@ export function getGlobalSkillModelingReport(skill: GlobalSkill): GlobalSkillMod
       ...getUnsupportedConditionTokens(group.precondition),
     ];
     const effectTypes = getUnsupportedEffectTypes(group);
-
-    if (conditionTokens.length === 0 && effectTypes.length === 0) {
-      modeled = true;
+    const mechanics = getUnsupportedMechanics(skill, group);
+    if (supportsConditionExpression(group.condition) && supportsConditionExpression(group.precondition)
+      && effectTypes.length === 0 && mechanics.length === 0 && group.effects.length > 0) {
+      supportedGroupCount++;
     }
-
-    conditionTokens.forEach((token) => unsupportedConditionTokens.add(token));
-    effectTypes.forEach((type) => unsupportedEffectTypes.add(type));
+    conditionTokens.forEach(token => unsupportedConditionTokens.add(token));
+    effectTypes.forEach(type => unsupportedEffectTypes.add(type));
+    mechanics.forEach(reason => unsupportedMechanics.add(reason));
   }
 
+  const modeled = supportedGroupCount > 0;
+  const unsupportedGroupCount = skill.conditionGroups.length - supportedGroupCount;
   return {
     modeled,
+    partial: modeled && (unsupportedGroupCount > 0 || unsupportedConditionTokens.size > 0 || unsupportedMechanics.size > 0),
+    supportedGroupCount,
+    unsupportedGroupCount,
     unsupportedConditionTokens: [...unsupportedConditionTokens].sort(),
     unsupportedEffectTypes: [...unsupportedEffectTypes].sort((left, right) => left - right),
+    unsupportedMechanics: [...unsupportedMechanics].sort(),
   };
+}
+
+/** Preconditions latch if met on any earlier simulation tick, independently
+ * of the group's eventual activation condition. */
+export function updateGlobalSkillPreconditions(skill: GlobalSkill, context: GlobalSkillContext, met: Set<number>) {
+  skill.conditionGroups.forEach((group, index) => {
+    if (!met.has(index) && supportsConditionExpression(group.precondition)
+      && evaluateExpression(group.precondition, context)) met.add(index);
+  });
+}
+
+/** The explicit detail condition denotes a second effect of the same learned
+ * skill, rather than mutually-exclusive alternative strength conditions. */
+export function isFollowupGroup(group: GlobalSkillConditionGroup) {
+  return [group.condition, group.precondition].some(expression => expression?.includes("is_activate_other_skill_detail==1"));
 }
 
 export function resolveGlobalSkillActivation(
   skill: GlobalSkill,
   context: GlobalSkillContext,
+  options: { preconditionsMet?: ReadonlySet<number>; eligibleGroupIndexes?: ReadonlySet<number> } = {},
 ): ResolvedGlobalSkill | null {
-  for (const group of skill.conditionGroups) {
-    const effects = resolveEffects(group);
-
+  for (const [groupIndex, group] of skill.conditionGroups.entries()) {
+    if (options.eligibleGroupIndexes && !options.eligibleGroupIndexes.has(groupIndex)) continue;
     if (
-      effects === null ||
       !supportsConditionExpression(group.condition) ||
       !supportsConditionExpression(group.precondition) ||
-      !evaluateExpression(group.precondition, context) ||
+      !(options.preconditionsMet ? options.preconditionsMet.has(groupIndex) : evaluateExpression(group.precondition, context)) ||
       !evaluateExpression(group.condition, context)
     ) {
       continue;
     }
 
+    const effects = resolveEffects(skill, group, groupIndex, context);
+    const durationSeconds = resolveSkillDurationSeconds(skill, group, context);
+    if (effects === null || durationSeconds === undefined) continue;
     return {
-      durationSeconds: resolveSkillDurationSeconds(group, context),
+      groupIndex,
+      durationSeconds,
       effects,
       conditionSummary: group.condition ?? group.precondition ?? "always",
     };
@@ -779,15 +924,19 @@ export function resolveForcedGlobalSkillActivation(
   skill: GlobalSkill,
   context: GlobalSkillContext,
 ): ResolvedGlobalSkill | null {
-  for (const group of skill.conditionGroups) {
-    const effects = resolveEffects(group);
+  for (const [groupIndex, group] of skill.conditionGroups.entries()) {
+    if (isFollowupGroup(group)) continue;
+    const effects = resolveEffects(skill, group, groupIndex, context);
 
     if (effects === null || !group.baseTimeMs || group.baseTimeMs <= 0) {
       continue;
     }
 
+    const durationSeconds = resolveSkillDurationSeconds(skill, group, context);
+    if (durationSeconds === undefined) continue;
     return {
-      durationSeconds: resolveSkillDurationSeconds(group, context),
+      groupIndex,
+      durationSeconds,
       effects,
       conditionSummary: "forced activation",
     };
@@ -796,13 +945,13 @@ export function resolveForcedGlobalSkillActivation(
   return null;
 }
 
-function resolveSkillDurationSeconds(group: GlobalSkillConditionGroup, context: GlobalSkillContext) {
+function resolveSkillDurationSeconds(skill: GlobalSkill, group: GlobalSkillConditionGroup, context: GlobalSkillContext) {
   if (!group.baseTimeMs || group.baseTimeMs <= 0) {
     return 0;
   }
 
   const baseSeconds = group.baseTimeMs / 10000;
   const trackDistanceMeters = context.distanceMeters + context.remainDistance;
-  return baseSeconds * (trackDistanceMeters / 1000);
+  return scaleAbilityDuration(baseSeconds * (trackDistanceMeters / 1000), getGroupMechanics(skill, group)?.[1] ?? 0, context);
 }
 /** V3 race-engine snapshot. */

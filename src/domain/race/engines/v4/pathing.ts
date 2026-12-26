@@ -1,4 +1,5 @@
 import type { RuntimeRunner, RunnerNeighbors } from "./engineState";
+import type { RacePhase } from "./types";
 
 const maxLane = 1.2;
 const preferredInnerLane = 0.05;
@@ -13,6 +14,7 @@ export function updateRunnerPathing(
   tickSeconds: number,
   navigationBonus = 0,
   laneChangeResistance = 0,
+  phase?: RacePhase,
 ) {
   const preferredLane = runner.positionKeep.mode === "paceDown" ? 0.18 : preferredBaseLane(runnerCount);
   const currentLane = runner.spatial.lane;
@@ -22,20 +24,26 @@ export function updateRunnerPathing(
   const frontBlocked = runner.traffic.frontRivalCount > 0 || neighbors.blockedFront;
   const hold = runner.spatial.laneAvoidanceHoldSeconds ?? 0;
 
-  // Source blocking/lane rules distinguish sides. An inner-lane rival
-  // never prevents moving outward into a clear lane (or vice versa).
-  // https://umamusu.wiki/Game:Mechanics#Target_Lane
+  // Source blocking/lane rules distinguish sides. A fixed target from a
+  // skill takes precedence over ordinary escape, but cannot cross a side
+  // blocker or move a runner with no HP.
+  const fixedLane = runner.activeEffects.find(effect => effect.fixedLane !== undefined)?.fixedLane;
+  const targetLane = runner.spatial.overtakeTargetLane;
+  const visibleEscape = (phase === "late" || phase === "lastSpurt") &&
+    targetLane !== undefined && Math.abs(targetLane - currentLane) < laneStep;
   if (runner.stamina <= 0) {
     runner.spatial.targetLane = currentLane;
-  } else if (frontBlocked) {
+  } else if (fixedLane !== undefined) {
+    const directionBlocked = fixedLane > currentLane ? !canOuter : fixedLane < currentLane ? !canInner : false;
+    runner.spatial.targetLane = directionBlocked ? currentLane : clamp(fixedLane, 0, maxLane);
+  } else if (frontBlocked || visibleEscape) {
     const exitingOuter = runner.spatial.targetLane > currentLane && canOuter;
     const exitingInner = runner.spatial.targetLane < currentLane && canInner;
     if (!exitingOuter && !exitingInner) {
-      runner.spatial.targetLane = canOuter ? currentLane + laneStep
-        : canInner ? currentLane - laneStep : currentLane;
+      runner.spatial.targetLane = canOuter ? Math.max(currentLane + laneStep, (targetLane ?? currentLane) + laneStep)
+        : canInner ? Math.min(currentLane - laneStep, (targetLane ?? currentLane) - laneStep) : currentLane;
     }
-    // Approximate the documented 1.5s persistence of the overtake mode
-    // rather than instantly steering back into the same blocker.
+    // Approximate the documented 1.5s persistence of overtake mode.
     runner.spatial.laneAvoidanceHoldSeconds = 1.5;
   } else if (isPressured && canOuter) {
     runner.spatial.targetLane = currentLane + laneStep;
@@ -94,9 +102,10 @@ export function getLaneMoveDirection(runner: RuntimeRunner): 0 | 1 | 2 {
 }
 
 export function getLaneType(runner: RuntimeRunner): number {
-  if (runner.spatial.lane < 0.18) return 0;
-  if (runner.spatial.lane < 0.55) return 1;
-  return 2;
+  if (runner.spatial.lane <= 0.2) return 0;
+  if (runner.spatial.lane <= 0.4) return 1;
+  if (runner.spatial.lane <= 0.6) return 2;
+  return 3;
 }
 
 function preferredBaseLane(runnerCount: number) {

@@ -140,3 +140,5 @@ V4 defaults neutralize these longitudinal heuristics while retaining the
 physical cap, directional lane constraints, fractional lane resistance
 and explicit experimental tuning overrides. These are mechanistic
 corrections, not a fit to a preferred win percentage.
+
+V4 also corrects the late-speed distance aptitude table (S/A/B/C/D/E/F/G = 1.05/1/.9/.8/.6/.4/.2/.1 applied to the Speed contribution) and style aptitude for race-mechanic Wit, not skill-activation Wit, using the [Global stat reference](https://uma.guide/guides/stats). Fixed-lane and source-target effects still use coarse ticks; exact same-frame ordering is not reproduced.

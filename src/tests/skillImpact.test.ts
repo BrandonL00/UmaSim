@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { catalog } from "../data/catalog";
 import { globalSkillOptions, unmodeledSourceSkillOptions } from "../data/skills";
-import { defaultRaceEngine } from "../domain/race/engineRegistry";
+import { defaultRaceEngine, getRaceEngine } from "../domain/race/engineRegistry";
 import type { RaceSetup } from "../domain/race/engines/v1/types";
 import { analyzeSkillImpact, getImpactSkillInventory, removeActiveSkill } from "../domain/race/skillImpact";
 import { resolveActiveSkillIds } from "../domain/skills/selection";
@@ -87,7 +87,7 @@ describe("skill impact", () => {
 
   it("exposes unmodeled source skills omitted from engine debug output", () => {
     const input = { ...setup, runners: [{ ...runner, skillIds: [...runner.skillIds, "gt-210012", "unknown-id"] }, setup.runners[1]!] };
-    const batch = engine.simulateRaceBatch(input, testCatalog, 4);
+    const batch = getRaceEngine("v3").simulateRaceBatch(input, testCatalog, 4);
     const report = getImpactSkillInventory(batch, testCatalog, runner.id);
     expect(report.excluded).toContainEqual({ skillId: "gt-210012", skillName: "Ignited Spirit SPD" });
     expect(report.excluded).toContainEqual({ skillId: "unknown-id", skillName: "unknown-id" });

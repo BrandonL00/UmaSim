@@ -7,6 +7,7 @@ export type RushState = {
   count: number;
   elapsedSeconds: number;
   nextEndCheckSeconds: number;
+  maxDurationSeconds?: number;
 };
 
 const moodFactor: Record<Mood, number> = {
@@ -22,8 +23,8 @@ const strategyAptitudeFactor: Record<AptitudeRank, number> = {
   F: 0.2,
   E: 0.4,
   D: 0.6,
-  C: 0.8,
-  B: 0.9,
+  C: 0.75,
+  B: 0.85,
   A: 1,
   S: 1.1,
 };
@@ -58,6 +59,7 @@ export function createRushState(
     count: 0,
     elapsedSeconds: 0,
     nextEndCheckSeconds: 3,
+    maxDurationSeconds: 12,
   };
 }
 
@@ -75,6 +77,11 @@ export function activateRushAtDistance(state: RushState, distanceMeters: number)
   };
 }
 
+/** Frenzied skills extend the hard cutoff, not a guaranteed extra rush. */
+export function extendRushDuration(state: RushState, seconds: number): RushState {
+  return state.active ? { ...state, maxDurationSeconds: (state.maxDurationSeconds ?? 12) + Math.max(0, seconds) } : state;
+}
+
 export function advanceRushState(state: RushState, tickSeconds: number, random: (checkSeconds: number) => number): RushState {
   if (!state.active) {
     return state;
@@ -84,12 +91,12 @@ export function advanceRushState(state: RushState, tickSeconds: number, random: 
   let nextEndCheckSeconds = state.nextEndCheckSeconds;
   let active = true;
 
-  while (active && elapsedSeconds + 0.0001 >= nextEndCheckSeconds && nextEndCheckSeconds < 12) {
+  while (active && elapsedSeconds + 0.0001 >= nextEndCheckSeconds && nextEndCheckSeconds < (state.maxDurationSeconds ?? 12)) {
     active = random(nextEndCheckSeconds) >= 0.6;
     nextEndCheckSeconds += 3;
   }
 
-  if (elapsedSeconds + 0.0001 >= 12) {
+  if (elapsedSeconds + 0.0001 >= (state.maxDurationSeconds ?? 12)) {
     active = false;
   }
 

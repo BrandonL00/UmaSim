@@ -2,7 +2,7 @@ import { Clock, Download, Flag, Medal, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { characterTemplates } from "../../../data/characters";
-import { globalSkills } from "../../../data/skills";
+import { globalSkills, createGlobalSkillEngineMap } from "../../../data/skills";
 import {
   accuracyLedger,
   accuracyStatusLabels,
@@ -18,10 +18,13 @@ import type { RaceRunLog } from "../../../domain/race-config/runHistory";
 import type { RaceResult, RaceSetup } from "../../../domain/race/engines/v2/types";
 import { buildGlobalSkillCoverageReport, type EquippedCoverage } from "../../../validation/globalSkillCoverage";
 import type { RunnerBuild } from "../../../domain/uma/types";
+import { createV4GlobalSkillEngineMap } from "../../../domain/race/engines/v4/skillMetadata";
+import { defaultRaceEngine } from "../../../domain/race/engineRegistry";
 import { SkillImpactPanel } from "./SkillImpactPanel";
 
 const accuracyStatusCounts = countAccuracyStatuses();
 const globalSkillCoverage = buildGlobalSkillCoverageReport(globalSkills);
+const sourceOnlySkillCount = defaultRaceEngine.id === "v4" ? createV4GlobalSkillEngineMap().size - createGlobalSkillEngineMap().size : 0;
 const debugLogsAvailable = import.meta.env.DEV;
 
 export type BatchView = "overview" | "runs" | "skills" | "impact";
@@ -114,7 +117,7 @@ export function AnalysisPanel({
           <div><span>Partial</span><strong>{globalSkillCoverage.allVariants.partiallyModeledSkillCount}</strong></div>
           <div><span>Unsupported</span><strong>{globalSkillCoverage.allVariants.unsupportedSkillCount}</strong></div>
         </div>
-        <p>Implementation coverage is not proof of game accuracy.</p>
+        <p>Implementation coverage is not proof of game accuracy.{sourceOnlySkillCount ? ` Plus ${sourceOnlySkillCount} source-only spirit skills when explicitly entered.` : ""}</p>
         {globalSkillCoverage.allVariants.unsupportedSkills.length > 0 || globalSkillCoverage.allVariants.partialSkills.length > 0 ? (
           <details className="unique-coverage-list">
             <summary>Remaining skill gaps ({globalSkillCoverage.allVariants.unsupportedSkillCount + globalSkillCoverage.allVariants.partiallyModeledSkillCount})</summary>

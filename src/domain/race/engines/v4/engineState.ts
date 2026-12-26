@@ -12,10 +12,12 @@ import { createSpurtPlan, type SpurtPlan } from "./spurtPlan";
 import {
   canModelGlobalSkill,
   resolveGlobalSkillActivation,
+  type AdditionalSkillBonus,
   type GlobalSkillContext,
   type SkillRandomState,
 } from "./globalSkillModel";
 import type { TrafficSnapshot } from "./traffic";
+import { getCourseSkillGeometry, requiresWitCheck } from "./skillMetadata";
 import type {
   GroundCondition,
   RacePhase,
@@ -35,6 +37,12 @@ export type ActiveEffect = {
   naturalDeceleration: boolean;
   acceleration: number;
   navigation: number;
+  visibility?: number;
+  fixedLane?: number;
+  startedAt?: number;
+  additionalBonuses?: Array<AdditionalSkillBonus & { applied: number }>;
+  orderGainDurationSeconds?: number;
+  durationExtensionCount?: number;
   stats: Partial<StatBlock>;
 };
 
@@ -62,14 +70,17 @@ export type RunnerSpatialState = {
   overtakeCount: number;
   overtakesMiddle: number;
   overtakesLateRace: number;
+  overtakesLateCorners: number;
   overtakesAfterFinalCorner: number;
   hasEnteredFinalCorner: boolean;
   hasEnteredLastStraight: boolean;
   overtakeTargetSeconds: number;
+  overtakeTargetLane?: number;
   asOvertakeTargetSeconds: number;
   orderRateIn20Continue: boolean;
   orderRateIn50Continue: boolean;
   orderRateIn80Continue: boolean;
+  orderRateOut20Continue: boolean;
   orderRateOut40Continue: boolean;
   orderRateOut50Continue: boolean;
   orderRateOut70Continue: boolean;
@@ -78,6 +89,8 @@ export type RunnerSpatialState = {
 
 export type RunnerTriggerState = {
   triggeredSkillIds: Set<string>;
+  activatedGroupIndexes: Record<string, Set<number>>;
+  metPreconditions: Record<string, Set<number>>;
   /** Permanent stat skills already merged during runtime initialization. */
   preAppliedStatSkillIds: Set<string>;
   randomProfiles: Record<string, SkillRandomState>;
@@ -114,6 +127,10 @@ export type RuntimeRunner = {
   /** Deterministic per-race grid order, independent of the roster array order. */
   startOrder?: number;
   adjustedStats: StatBlock;
+  baseStatBlock: StatBlock;
+  teamBaseStatSums: StatBlock;
+  isRunaway: boolean;
+  passiveVisibility: number;
   resolvedSkillIds: string[];
   distanceMeters: number;
   speed: number;
@@ -181,6 +198,9 @@ export function createRaceRuntimeState(
 ): RaceRuntimeState {
   const selectionSkills = [...catalogSkills, ...globalSkillOptions, ...unmodeledSourceSkillOptions];
   const startingGrid = buildStartingGrid(setup);
+  const resolvedSkillsByRunner = new Map(setup.runners.map(runner => [
+    runner.id, resolveActiveSkillIds([runner.uniqueSkillId, ...runner.skillIds], selectionSkills),
+  ]));
   const runners = setup.runners.map((runner) =>
     createRuntimeRunner(
       setup,
@@ -188,11 +208,20 @@ export function createRaceRuntimeState(
       runner,
       startingGrid.get(runner.id)!,
       selectionSkills,
+      resolvedSkillsByRunner,
       globalSkillById,
       tuning,
     ),
   );
 
+  for (const runner of runners) {
+    runner.teamBaseStatSums = runners.filter(member => member === runner ||
+      (runner.build.teamId !== undefined && member.build.teamId === runner.build.teamId),
+    ).reduce((sum, member) => ({
+      speed:sum.speed+member.baseStatBlock.speed, stamina:sum.stamina+member.baseStatBlock.stamina,
+      power:sum.power+member.baseStatBlock.power, guts:sum.guts+member.baseStatBlock.guts, wit:sum.wit+member.baseStatBlock.wit,
+    }), {speed:0,stamina:0,power:0,guts:0,wit:0});
+  }
   return {
     track,
     weather: setup.weather,
@@ -230,13 +259,14 @@ function createRuntimeRunner(
   runner: RaceRunner,
   gridSlot: StartingGridSlot,
   selectionSkills: SelectableSkill[],
+  resolvedSkillsByRunner: Map<string, string[]>,
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
   tuning: RaceTuningProfile,
 ): RuntimeRunner {
   const build = { ...runner, gateBlock: runner.gateBlock ?? gridSlot.gateBlock };
   const baseStatBlock = baseStats(build.stats, build.mood);
   const adjustedStats = adjustStats(build.stats, build.mood, setup.groundCondition, track.surface);
-  const resolvedSkillIds = resolveActiveSkillIds([build.uniqueSkillId, ...build.skillIds], selectionSkills);
+  const resolvedSkillIds = resolvedSkillsByRunner.get(build.id)!;
   const skillActivationRolls = buildSkillActivationRolls(
     resolvedSkillIds,
     baseStatBlock.wit,
@@ -245,12 +275,18 @@ function createRuntimeRunner(
     setup.seed,
     build.id,
   );
+  const randomProfiles = buildSkillRandomProfiles(resolvedSkillIds, globalSkillById, track, setup.seed, build.id);
+  const runningStyleCountSame = setup.runners.filter(member => member.strategy === build.strategy).length;
   const initialSkillContext: GlobalSkillContext = {
     second: 0,
     elapsedMs: 0,
     previousDistanceMeters: 0,
     distanceMeters: 0,
     activatedSkillCount: 0,
+    baseSpeed: baseStatBlock.speed,
+    basePower: baseStatBlock.power,
+    grade: setup.grade,
+    isDirtGrade: track.venueId === undefined ? undefined : [10101, 10103, 10104, 10105].includes(track.venueId),
     phase: "early",
     order: 1,
     runnerCount: setup.runners.length,
@@ -259,6 +295,8 @@ function createRuntimeRunner(
     remainDistance: track.distanceMeters,
     hpPercent: 100,
     strategy: build.strategy,
+    runningStyleCountSame,
+    runningStyleCountSameRate: 100 * runningStyleCountSame / Math.max(setup.runners.length, 1),
     weather: setup.weather,
     season: setup.season ?? "spring",
     popularityRank: build.popularityRank,
@@ -271,7 +309,7 @@ function createRuntimeRunner(
     isFinalCornerLaterHalf: false,
     rotation: track.direction ?? "straight",
     trackId: track.venueId,
-    laneType: gridSlot.lane < 0.18 ? 0 : gridSlot.lane < 0.55 ? 1 : 2,
+    laneType: gridSlot.lane <= 0.2 ? 0 : gridSlot.lane <= 0.4 ? 1 : gridSlot.lane <= 0.6 ? 2 : 3,
     isMoveLane: 0,
     changeOrder: 0,
     isOvertake: false,
@@ -285,20 +323,30 @@ function createRuntimeRunner(
     blockedFrontSeconds: 0,
     blockedSideSeconds: 0,
   };
+  // Pre-race effects must evaluate the same keyed roll and field-dependent
+  // gate as their first in-race activation. Otherwise absent/missed passives
+  // silently change HP and movement before a trace reports any activation.
+  const initialContextForSkill = (skillId: string): GlobalSkillContext => ({
+    ...initialSkillContext,
+    skillRandomState: randomProfiles[skillId],
+    sameSkillHorseCount: [...resolvedSkillsByRunner.values()].filter(ids => ids.includes(skillId)).length,
+  });
   const passiveSkillState = applyPassiveGlobalSkillStats(
     resolvedSkillIds,
     adjustedStats,
     globalSkillById,
-    initialSkillContext,
+    initialContextForSkill,
+    skillActivationRolls,
   );
   const passiveStats = passiveSkillState.stats;
+  const isRunaway = passiveSkillState.runaway && build.strategy === "front";
   const passiveWitBonus = passiveStats.wit - adjustedStats.wit;
   const rushProbability = calculateRushProbability(
       build.stats.wit,
       build.mood,
       build.aptitudes.strategy[build.strategy],
       passiveWitBonus,
-    ) + resolveRushProbabilityModifier(resolvedSkillIds, globalSkillById, initialSkillContext, skillActivationRolls);
+    ) + resolveRushProbabilityModifier(resolvedSkillIds, globalSkillById, initialContextForSkill, skillActivationRolls);
   const rush = createRushState(
     Math.min(Math.max(rushProbability, 0), 1),
     track.distanceMeters,
@@ -308,18 +356,21 @@ function createRuntimeRunner(
   const startDelayEffects = resolveStartDelayEffects(
     resolvedSkillIds,
     globalSkillById,
-    initialSkillContext,
+    initialContextForSkill,
     skillActivationRolls,
   );
   const startDelaySeconds = (startDelayEffects.fixedSeconds ?? rawStartDelaySeconds) * startDelayEffects.multiplier;
-  const randomProfiles = buildSkillRandomProfiles(resolvedSkillIds, globalSkillById, track, setup.seed, build.id);
   const startingSpeed = 3; // Fixed initial speed; not an independent random event.
-  const maxStamina = staminaBudget(passiveStats.stamina, build.strategy, track.distanceMeters, tuning);
+  const maxStamina = staminaBudget(passiveStats.stamina, build.strategy, track.distanceMeters, tuning, isRunaway);
 
   return {
     build,
     startOrder: gridSlot.order,
     adjustedStats: passiveStats,
+    baseStatBlock,
+    teamBaseStatSums:baseStatBlock,
+    isRunaway,
+    passiveVisibility: passiveSkillState.visibility,
     resolvedSkillIds,
     distanceMeters: 0,
     speed: startingSpeed,
@@ -361,6 +412,7 @@ function createRuntimeRunner(
       overtakeCount: 0,
       overtakesMiddle: 0,
       overtakesLateRace: 0,
+      overtakesLateCorners: 0,
       overtakesAfterFinalCorner: 0,
       hasEnteredFinalCorner: false,
       hasEnteredLastStraight: false,
@@ -369,6 +421,7 @@ function createRuntimeRunner(
       orderRateIn20Continue: true,
       orderRateIn50Continue: true,
       orderRateIn80Continue: true,
+      orderRateOut20Continue: true,
       orderRateOut40Continue: true,
       orderRateOut50Continue: true,
       orderRateOut70Continue: true,
@@ -376,6 +429,8 @@ function createRuntimeRunner(
     },
     triggers: {
       triggeredSkillIds: new Set<string>(),
+      activatedGroupIndexes: {},
+      metPreconditions: {},
       preAppliedStatSkillIds: passiveSkillState.skillIds,
       randomProfiles,
       skillActivationRolls,
@@ -414,7 +469,7 @@ function buildSkillActivationRolls(
     const fixtureSkill = fixtureSkillById.get(skillId) as (SelectableSkill & { tags?: string[] }) | undefined;
     const globalSkill = globalSkillById.get(skillId);
     const isPassive = fixtureSkill?.tags?.includes("green")
-      || (globalSkill !== undefined && globalSkill.conditionGroups.every((group) => group.baseTimeMs === -1));
+      || (globalSkill !== undefined && !requiresWitCheck(globalSkill));
 
     return isPassive ? [] : [[skillId, rollSeededSkillActivation(baseWit, seed, runnerId, skillId)] as const];
   }));
@@ -479,30 +534,34 @@ function buildSkillRandomProfile(
     );
   }
 
+  const geometry = getCourseSkillGeometry(track);
+  const straights = geometry?.straights.map(s => ({ ...s, kind: "straight" as const }))
+    ?? track.segments.filter(segment => segment.kind === "straight");
+  const corners = geometry?.corners.map(s => ({ ...s, kind: "corner" as const }))
+    ?? track.segments.filter(segment => segment.kind === "corner");
   if (containsToken(expressions, "straight_random")) {
-    profile.straightRandom = sampleSegmentTarget(track.segments.filter((segment) => segment.kind === "straight"), random);
+    profile.straightRandom = sampleSegmentTarget(straights, random);
   }
   if (containsToken(expressions, "all_corner_random")) {
-    profile.allCornerRandom = sampleSegmentTarget(track.segments.filter((segment) => segment.kind === "corner"), random);
+    // GameTora documents four independently selected corner points; keep all
+    // for cooldown repeats and use first eligible crossing chronologically.
+    profile.allCornerRandomTargets = Array.from({ length: 4 }, () => sampleSegmentTarget(corners, random))
+      .filter((target): target is NonNullable<typeof target> => target !== undefined)
+      .sort((a,b)=>a.targetMeters-b.targetMeters);
+    profile.allCornerRandom = profile.allCornerRandomTargets[0];
   }
-  if (containsToken(expressions, "corner_random")) {
+  if (containsToken(expressions, "corner_random") && geometry) {
     const allowedIndices = extractTokenValues(expressions, "corner_random");
     profile.cornerRandom = sampleIndexedSegmentTarget(
-      track.segments
-        .map((segment, index) => ({ segment, index: index + 1 }))
-        .filter(({ segment }) => segment.kind === "corner")
-        .filter(({ index }) => allowedIndices.length === 0 || allowedIndices.includes(index)),
+      geometry.corners.map(corner => ({ segment: { ...corner, kind: "corner" as const }, index: corner.number }))
+        .filter(({ index }) => allowedIndices.length === 0 || allowedIndices.includes(index))
+        .filter((entry, index, all) => !all.slice(index + 1).some(e => e.index === entry.index)),
       random,
     );
   }
   if (containsToken(expressions, "last_straight_random")) {
-    const lastStraight =
-      track.segments.filter((segment) => segment.tags?.includes("finalStraight")) ??
-      [];
-    profile.lastStraightRandom = sampleSegmentTarget(
-      lastStraight.length ? lastStraight : track.segments.filter((segment) => segment.kind === "straight").slice(-1),
-      random,
-    );
+    const lastStraight = geometry ? straights.slice(-1) : track.segments.filter(segment => segment.tags?.includes("finalStraight"));
+    profile.lastStraightRandom = sampleSegmentTarget(lastStraight.length ? lastStraight : straights.slice(-1), random);
   }
   if (containsToken(expressions, "is_finalcorner_random")) {
     profile.finalCornerRandom = sampleSegmentTarget(
@@ -527,12 +586,12 @@ function buildSkillRandomProfile(
 }
 
 function containsToken(expressions: string[], token: string) {
-  return expressions.some((expression) => expression.includes(token));
+  return expressions.some(expression => expression.split(/[&@]/).some(part => part.trim().startsWith(token + "==")));
 }
 
 function extractTokenValues(expressions: string[], token: string) {
   const values = new Set<number>();
-  const pattern = new RegExp(`${token}==(-?\\d+(?:\\.\\d+)?)`, "g");
+  const pattern = new RegExp(`(?:^|[&@])${token}==(-?\\d+(?:\\.\\d+)?)`, "g");
 
   for (const expression of expressions) {
     for (const match of expression.matchAll(pattern)) {
@@ -568,13 +627,13 @@ function samplePhaseDistanceRate(
 function getPhaseBounds(phaseValue: number) {
   switch (phaseValue) {
     case 0:
-      return { start: 0, end: 33 };
+      return { start: 0, end: 100 * 4 / 24 };
     case 1:
-      return { start: 33, end: 67 };
+      return { start: 100 * 4 / 24, end: 100 * 16 / 24 };
     case 2:
-      return { start: 67, end: 82 };
+      return { start: 100 * 16 / 24, end: 100 * 20 / 24 };
     case 3:
-      return { start: 82, end: 100 };
+      return { start: 100 * 20 / 24, end: 100 };
     default:
       return null;
   }
@@ -750,30 +809,33 @@ function applyPassiveGlobalSkillStats(
   skillIds: string[],
   adjustedStats: StatBlock,
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
-  context: GlobalSkillContext,
+  contextForSkill: (skillId: string) => GlobalSkillContext,
+  skillActivationRolls: Record<string, SkillActivationRoll>,
 ) {
   return skillIds.reduce((state, skillId) => {
     const skill = globalSkillById.get(skillId);
 
-    if (!skill || !canModelGlobalSkill(skill)) {
+    if (!skill || !canModelGlobalSkill(skill) || skillActivationRolls[skillId]?.passed === false) {
       return state;
     }
 
-    const activation = resolveGlobalSkillActivation(skill, context);
+    const activation = resolveGlobalSkillActivation(skill, contextForSkill(skillId));
 
     if (!activation || activation.durationSeconds > 0) {
       return state;
     }
 
-    if (!hasStatModifier(activation.effects.stats)) {
+    if (!hasStatModifier(activation.effects.stats) && !activation.effects.visibility && !activation.effects.runaway) {
       return state;
     }
 
     return {
       stats: mergeStats(state.stats, activation.effects.stats),
       skillIds: new Set([...state.skillIds, skillId]),
+      visibility: state.visibility + activation.effects.visibility,
+      runaway: state.runaway || activation.effects.runaway,
     };
-  }, { stats: adjustedStats, skillIds: new Set<string>() });
+  }, { stats: adjustedStats, skillIds: new Set<string>(), visibility: 0, runaway: false });
 }
 
 function hasStatModifier(stats: Partial<StatBlock>) {
@@ -783,14 +845,14 @@ function hasStatModifier(stats: Partial<StatBlock>) {
 function resolveStartDelayEffects(
   skillIds: string[],
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
-  context: GlobalSkillContext,
+  contextForSkill: (skillId: string) => GlobalSkillContext,
   skillActivationRolls: Record<string, SkillActivationRoll>,
 ) {
   return skillIds.reduce((result, skillId) => {
     const skill = globalSkillById.get(skillId);
     if (!skill || !canModelGlobalSkill(skill) || skillActivationRolls[skillId]?.passed === false) return result;
 
-    const activation = resolveGlobalSkillActivation(skill, context);
+    const activation = resolveGlobalSkillActivation(skill, contextForSkill(skillId));
     if (!activation) return result;
     return {
       multiplier: result.multiplier * activation.effects.startDelayMultiplier,
@@ -802,13 +864,13 @@ function resolveStartDelayEffects(
 function resolveRushProbabilityModifier(
   skillIds: string[],
   globalSkillById: Map<string, (typeof globalSkills)[number]>,
-  context: GlobalSkillContext,
+  contextForSkill: (skillId: string) => GlobalSkillContext,
   skillActivationRolls: Record<string, SkillActivationRoll>,
 ) {
   return skillIds.reduce((modifier, skillId) => {
     const skill = globalSkillById.get(skillId);
     if (!skill || !canModelGlobalSkill(skill) || skillActivationRolls[skillId]?.passed === false) return modifier;
-    return modifier + (resolveGlobalSkillActivation(skill, context)?.effects.rushProbabilityModifier ?? 0);
+    return modifier + (resolveGlobalSkillActivation(skill, contextForSkill(skillId))?.effects.rushProbabilityModifier ?? 0);
   }, 0);
 }
 

@@ -42,12 +42,13 @@ describe("screenshot import", () => {
     for (const key of screenshotAptitudes) draft.aptitudes[key] = "A";
     draft.skills = "Focus\nBurning Spirit SPD\nRadiant Star\nEarth's Blessing";
     const raw = screenshotDraftJson(draft);
-    expect(JSON.parse(raw).skills).toEqual(["Focus"]);
-    expect(JSON.parse(raw).unmappedSkillNames).toEqual(["Burning Spirit SPD","Radiant Star","Earth's Blessing"]);
+    expect(JSON.parse(raw).skills).toEqual(["Focus","Burning Spirit SPD"]);
+    expect(JSON.parse(raw).unmappedSkillNames).toEqual(["Radiant Star","Earth's Blessing"]);
     const result = parseHarvestedUmaJsonWithReport(raw);
-    expect(result.runners[0].unmappedSkillNames).toEqual(["Burning Spirit SPD","Radiant Star","Earth's Blessing"]);
+    expect(result.runners[0].unmappedSkillNames).toEqual(["Radiant Star","Earth's Blessing"]);
     expect(result.runners[0].skillIds).not.toContain("gt-202091");
-    expect(result.warnings).toContainEqual(expect.objectContaining({skillName:"Burning Spirit SPD",nameRetained:true,retained:false}));
+    expect(result.runners[0].skillIds).toContain("gt-210011");
+    expect(result.warnings).toContainEqual(expect.objectContaining({skillName:"Burning Spirit SPD",retained:true}));
   });
   it("saves every uniquely identified catalog outfit directly, without re-asking", () => {
     const draft = parseScreenshotText("Speed 1000\nStamina 800\nPower 900\nGuts 500\nWit 700");

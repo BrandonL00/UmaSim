@@ -2,6 +2,7 @@ import { createGlobalSkillEngineMap, globalSkillOptions, inheritedUniqueSkillOpt
 import { resolveActiveSkillIds, type SelectableSkill } from "../skills/selection";
 import { defaultRaceEngine, type BatchCatalog, type RaceEngine } from "./engineRegistry";
 import type { RaceBatchResult } from "./engines/v1/simulateRaceBatch";
+import { createV4GlobalSkillEngineMap } from "./engines/v4/skillMetadata";
 import { pairedWinInterval, winEvidence } from "./pairedUncertainty";
 import type { RaceSetup } from "./engines/v1/types";
 
@@ -15,6 +16,7 @@ export type SkillImpactRow = {
   winIntervalPp: [number, number];
   winEvidence: ReturnType<typeof winEvidence>;
   partial: boolean;
+  sourceOnly: boolean;
   secondsSaved: number;
   placesGained: number;
   winsGained: number;
@@ -109,7 +111,7 @@ export async function analyzeSkillImpact(
   const total = skills.length * sampleCount;
   const selectionSkills = [...catalog.skills, ...globalSkillOptions, ...unmodeledSourceSkillOptions];
   const rows: SkillImpactRow[] = [];
-  const globalSkills = createGlobalSkillEngineMap();
+  const globalSkills = engine.id === "v4" ? createV4GlobalSkillEngineMap() : createGlobalSkillEngineMap();
   const baselineWins = baseline.filter(({ placement }) => placement.place === 1).length;
   const baselineWinRate = baselineWins / sampleCount * 100;
   let completed = 0;
@@ -160,6 +162,7 @@ export async function analyzeSkillImpact(
       winIntervalPp,
       winEvidence: winEvidence(winIntervalPp),
       partial: Boolean(modeling && (("partial" in modeling && modeling.partial === true) || modeling.unsupportedConditionTokens.length || modeling.unsupportedEffectTypes.length)),
+      sourceOnly: Boolean(globalSkill && !globalSkill.availability.globalReleased),
       secondsSaved: timeSaved / sampleCount,
       placesGained: placesGained / sampleCount,
       winsGained,

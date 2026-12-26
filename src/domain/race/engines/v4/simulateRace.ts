@@ -1,6 +1,6 @@
 import type { Skill, SkillAlternative } from "../../../skills/types";
 import type { StatBlock } from "../../../uma/types";
-import { createGlobalSkillEngineMap, globalSkills, type GlobalSkill } from "../../../../data/skills";
+import { globalSkills, type GlobalSkill } from "../../../../data/skills";
 import {
   acceleration,
   advanceLongitudinalSpeed,
@@ -8,6 +8,7 @@ import {
   deceleration,
   minimumSpeed,
   sectionRandomSpeedBonus,
+  raceMechanicWit,
   startDashSpeedCap,
   staminaCostPerSecond,
   targetSpeed,
@@ -28,6 +29,8 @@ import {
   getGlobalSkillModelingReport,
   resolveForcedGlobalSkillActivation,
   resolveGlobalSkillActivation,
+  isFollowupGroup,
+  updateGlobalSkillPreconditions,
   type GlobalSkillContext,
   type RandomSegmentTarget,
   type SkillRandomState,
@@ -49,7 +52,11 @@ import { defaultRaceTuning, resolveRaceTuning, type RaceTuningOverrides } from "
 import { duelAccelerationBonus, duelTargetSpeedBonus, updateDuelState } from "./dueling";
 import { buildTrafficSnapshot, resolveTrafficMovementPenalty } from "./traffic";
 import { areRaceOpponents } from "./teams";
-import { resolveOwnedUniqueSkill } from "./uniqueSkillModel";
+import { getUniqueLevelEffectMultiplier, resolveOwnedUniqueSkill } from "./uniqueSkillModel";
+import { getCourseSkillGeometry, createV4GlobalSkillEngineMap } from "./skillMetadata";
+import { horseLaneWidth, isVisibleAhead } from "./vision";
+import { applyTargetedEffect, healedOnFrame, selectTargetedEffectRecipients } from "./targetedEffects";
+import { updateAdditionalSkillEffects } from "./skillBonusRuntime";
 import type {
   RaceCatalog,
   RacePhase,
@@ -76,6 +83,7 @@ export type SimulateRaceOptions = {
 
 export const simulationTickSeconds = 0.5;
 const maxRaceSeconds = 260;
+const v4GlobalSkillById = createV4GlobalSkillEngineMap();
 
 export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: SimulateRaceOptions = {}): RaceResult {
   const track = catalog.tracks.find((candidate) => candidate.id === setup.trackId);
@@ -101,7 +109,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   const tuning = resolveRaceTuning(options.tuning);
   const warnings: SimulationWarning[] = [];
   const skillById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
-  const globalSkillById = createGlobalSkillEngineMap();
+  const globalSkillById = v4GlobalSkillById;
   const skillEvents: SkillEvent[] = [];
   const timeline = [];
   const runtime = createRaceRuntimeState(setup, track, catalog.skills, globalSkillById, tuning);
@@ -110,6 +118,11 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
   const pacemakerState = createPacemakerState<RuntimeRunner>();
 
   for (const runner of runners) {
+    if (setup.grade === undefined && runner.resolvedSkillIds.some(skillId =>
+      globalSkillById.get(skillId)?.conditionGroups.some(group => [group.condition, group.precondition].some(expression => /(^|[&@])grade[<>=!]/.test(expression ?? ""))),
+    )) {
+      warnings.push({ code: "missing_race_grade", message: `${runner.build.name} has a grade-dependent skill branch, but race grade is unknown. That branch cannot activate.` });
+    }
     if (runner.build.gateBlock === undefined && runner.resolvedSkillIds.some((skillId) => {
       const skill = globalSkillById.get(skillId);
       return skill?.conditionGroups.some((group) =>
@@ -175,7 +188,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
       const segment = getCurrentSegment(track, runner.distanceMeters);
       const previousDistanceMeters = runner.spatial.lastEvaluatedDistanceMeters;
       const { order, neighbors, traffic } = tickInput;
-      const hasOvertakeTarget = updateOvertakeTargetState(runner, standings, tickSeconds);
+      const hasOvertakeTarget = updateOvertakeTargetState(runner, standings, tickSeconds, second);
       const justEnteredLastStraight = Boolean(
         segment?.tags?.includes("finalStraight") && !runner.spatial.hasEnteredLastStraight,
       );
@@ -200,6 +213,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         }
       }
       runner.activeEffects = runner.activeEffects.filter((effect) => effect.expiresAt > second);
+      updateAdditionalSkillEffects(runner, changeOrder, round(second - tickSeconds), second, tuning);
       evaluateSkills({
         runner,
         setup,
@@ -244,11 +258,12 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         ),
       );
       const base = baseSpeed(track.distanceMeters);
+      const mechanicWit = raceMechanicWit(runner.baseStatBlock.wit, dynamicStats.wit, runner.build.aptitudes.strategy[runner.build.strategy]);
       const sectionIndex = Math.min(23, Math.floor(runner.distanceMeters / track.distanceMeters * 24));
       if (runner.sectionRandom.index !== sectionIndex) {
         runner.sectionRandom = {
           index: sectionIndex,
-          targetSpeedBonus: phase === "lastSpurt" ? 0 : sectionRandomSpeedBonus(base, dynamicStats.wit, () => keyedRandom(setup.seed, runner.build.id, "section-speed", sectionIndex)),
+          targetSpeedBonus: phase === "lastSpurt" ? 0 : sectionRandomSpeedBonus(base, mechanicWit, () => keyedRandom(setup.seed, runner.build.id, "section-speed", sectionIndex)),
         };
       }
       const positionKeepMultiplier = updatePositionKeep({
@@ -258,7 +273,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         phase,
         courseDistance: track.distanceMeters,
         second,
-        wit: dynamicStats.wit,
+        wit: mechanicWit,
         hasVelocityEffect: runner.activeEffects.some((effect) => effect.speed > 0 || effect.currentSpeed > 0),
         random: createKeyedRandom(setup.seed, runner.build.id, "position-keep", Math.round(second * 1e6)),
       });
@@ -273,6 +288,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         runner.build.aptitudes.distance[track.distanceCategory],
         0,
         tuning,
+        runner.isRunaway,
       ) + runner.sectionRandom.targetSpeedBonus;
 
       if ((phase === "late" || phase === "lastSpurt")
@@ -286,6 +302,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
           runner.build.aptitudes.distance[track.distanceCategory],
           0,
           tuning,
+          runner.isRunaway,
         );
         const maxSpurtSpeed = targetSpeed(
           base,
@@ -296,6 +313,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
           runner.build.aptitudes.distance[track.distanceCategory],
           0,
           tuning,
+          runner.isRunaway,
         );
         runner.spurtPlan = chooseSpurtPlan({
           currentDistanceMeters: runner.distanceMeters,
@@ -314,7 +332,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
             track.surface,
             tuning,
           ) / Math.max(speed, 0.001),
-          wit: dynamicStats.wit,
+          wit: mechanicWit,
           random: nextSpurtRandom(runner.build.id),
         });
       }
@@ -340,6 +358,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         runner.build.strategy,
         accelerationBonus,
         tuning,
+        runner.isRunaway,
       ) - trafficPenalty.accelerationPenalty
         + (runner.duel.active ? duelAccelerationBonus(dynamicStats.guts) : 0);
 
@@ -423,6 +442,7 @@ export function simulateRace(setup: RaceSetup, catalog: SimCatalog, options: Sim
         movementTickSeconds,
         navigationBonus,
         laneChangeResistance,
+        phase,
       );
 
       if (runner.distanceMeters >= track.distanceMeters) {
@@ -575,6 +595,7 @@ function describeUnsupportedGlobalSkill(report: ReturnType<typeof getGlobalSkill
     report.unsupportedEffectTypes.length
       ? `Unsupported effect type: ${report.unsupportedEffectTypes.join(", ")}.`
       : null,
+    report.unsupportedMechanics?.length ? `Unsupported mechanic: ${report.unsupportedMechanics.join(", ")}.` : null,
   ].filter(Boolean);
 
   return reasons.join(" ") || "No supported condition-and-effect alternative is available in the current engine.";
@@ -619,7 +640,9 @@ function describeSkillRandomState(state: SkillRandomState | undefined, track: Tr
   addRateTargets(targets, "after distance", state.distanceRateAfterRandomTargets, track);
   addSegmentTarget(targets, "straight random", state.straightRandom, track);
   addSegmentTarget(targets, "corner random", state.cornerRandom, track);
-  addSegmentTarget(targets, "any corner random", state.allCornerRandom, track);
+  if (state.allCornerRandomTargets?.length) {
+    state.allCornerRandomTargets.forEach((target, index) => addSegmentTarget(targets, `any corner random #${index+1}`, target, track));
+  } else addSegmentTarget(targets, "any corner random", state.allCornerRandom, track);
   addSegmentTarget(targets, "last straight random", state.lastStraightRandom, track);
   addSegmentTarget(targets, "final corner random", state.finalCornerRandom, track);
   addSegmentTarget(targets, "uphill random", state.upSlopeRandom, track);
@@ -713,7 +736,8 @@ function evaluateSkills(args: {
       - Number(requiresSameTickSkillActivation(globalSkillById.get(right))));
 
   for (const skillId of orderedSkillIds) {
-    if (runner.triggers.triggeredSkillIds.has(skillId)) {
+    const alreadyTriggered = runner.triggers.triggeredSkillIds.has(skillId);
+    if (alreadyTriggered && !globalSkillById.get(skillId)?.conditionGroups.some(group => isFollowupGroup(group) || (group.cooldownMs ?? 0) > 0)) {
       continue;
     }
 
@@ -772,12 +796,44 @@ function evaluateSkills(args: {
       continue;
     }
 
+    const geometry = getCourseSkillGeometry(track);
+    const corner = geometry?.corners.find(c => runner.distanceMeters >= c.startMeters && runner.distanceMeters < c.endMeters);
+    const straight = geometry?.straights.find(c => runner.distanceMeters >= c.startMeters && runner.distanceMeters < c.endMeters);
+    const lastCorner = geometry?.corners.at(-1);
+    const isLastSpurtMode = runner.spurtPlan.calculated && runner.spurtPlan.canSpurt !== false && runner.distanceMeters >= runner.spurtPlan.startDistanceMeters && runner.stamina > 0;
+    const previousFrame = round(second - (setup.tickSeconds ?? simulationTickSeconds));
+    // Evaluate opponent recovery triggers on the preceding complete frame,
+    // rather than depending on which rider happened to be visited first.
+    const otherCharacterAdvantageSkillTypes = new Set<number>();
+    if (standings.some(({ runner: other }) => areRaceOpponents(runner.build, other.build) && healedOnFrame(other, previousFrame))) {
+      otherCharacterAdvantageSkillTypes.add(9);
+    }
     const context: GlobalSkillContext = {
       second,
+      baseSpeed: runner.baseStatBlock.speed,
+      basePower: runner.baseStatBlock.power,
+      currentHp: runner.stamina,
+      teamStatSums: runner.teamBaseStatSums,
+      activatedPassiveSkillCount: runner.triggers.activationHistory.filter(event =>
+        globalSkillById.get(event.skillId)?.conditionGroups.every(group => group.baseTimeMs === -1),
+      ).length,
+      overtakesLateCorners: runner.spatial.overtakesLateCorners,
+      uniqueLevelMultiplier: skillId === runner.build.uniqueSkillId ? getUniqueLevelEffectMultiplier(runner.build.uniqueSkillLevel) : 1,
+      randomValueRoll: (valueSkillId, groupIndex, effectIndex) => keyedRandom(setup.seed, runner.build.id,
+        "skill-value", valueSkillId, groupIndex, effectIndex,
+        runner.triggers.activationHistory.filter(event => event.skillId === `gt-${valueSkillId}`).length),
+      grade: setup.grade,
+      isDirtGrade: track.venueId === undefined ? undefined : [10101, 10103, 10104, 10105].includes(track.venueId),
+      cornerNumber: corner?.number,
+      straightFrontType: straight?.frontType,
+      isLastSpurtMode,
+      lastSpurtType: phase === "late" || phase === "lastSpurt" ? (runner.spurtPlan.fullSpeed ? 2 : runner.spurtPlan.canSpurt ? 1 : 0) : undefined,
+      isActivateOtherSkillDetail: alreadyTriggered,
+      otherCharacterAdvantageSkillTypes,
       elapsedMs: second * 1000,
       previousDistanceMeters,
       distanceMeters: runner.distanceMeters,
-      activatedSkillCount: runner.triggers.triggeredSkillIds.size,
+      activatedSkillCount: runner.triggers.activationHistory.length,
       activatedSkillCountStart: runner.triggers.activationHistory.filter(
         (activation) => activation.phase === "early",
       ).length,
@@ -820,7 +876,9 @@ function evaluateSkills(args: {
       surface: track.surface,
       distanceCategory: track.distanceCategory,
       isBasisDistance: track.distanceMeters % 400 === 0,
-      isFinalCornerLaterHalf: isRunnerInFinalCornerLaterHalf(segment, runner.distanceMeters),
+      isFinalCornerLaterHalf: lastCorner
+        ? Boolean(corner === lastCorner && runner.distanceMeters >= (lastCorner.startMeters + lastCorner.endMeters) / 2)
+        : isRunnerInFinalCornerLaterHalf(segment, runner.distanceMeters),
       hasEnteredFinalCorner: runner.spatial.hasEnteredFinalCorner,
       isBadStart: runner.isBadStart,
       isLastStraight: justEnteredLastStraight,
@@ -850,6 +908,7 @@ function evaluateSkills(args: {
       orderRateIn20Continue: runner.spatial.orderRateIn20Continue,
       orderRateIn50Continue: runner.spatial.orderRateIn50Continue,
       orderRateIn80Continue: runner.spatial.orderRateIn80Continue,
+      orderRateOut20Continue: runner.spatial.orderRateOut20Continue,
       orderRateOut40Continue: runner.spatial.orderRateOut40Continue,
       orderRateOut50Continue: runner.spatial.orderRateOut50Continue,
       orderRateOut70Continue: runner.spatial.orderRateOut70Continue,
@@ -865,12 +924,26 @@ function evaluateSkills(args: {
       blockedSideSeconds: runner.spatial.blockedSideSeconds,
       skillRandomState: runner.triggers.randomProfiles[skillId],
     };
-    const activation = resolveGlobalSkillActivation(globalSkill, context);
+    const met = runner.triggers.metPreconditions[skillId] ??= new Set<number>();
+    const triggered = runner.triggers.activatedGroupIndexes[skillId] ??= new Set<number>();
+    updateGlobalSkillPreconditions(globalSkill, context, met);
+    const lastActivation = runner.triggers.activationHistory.filter(event => event.skillId === skillId).at(-1);
+    const eligible = new Set(globalSkill.conditionGroups.flatMap((group, index) => {
+      if (isFollowupGroup(group)) return alreadyTriggered && !triggered.has(index) ? [index] : [];
+      if (!alreadyTriggered) return [index];
+      const cooldownSeconds = (group.cooldownMs ?? 0) / 10000 * track.distanceMeters / 1000;
+      return cooldownSeconds > 0 && lastActivation && second - lastActivation.second + 1e-6 >= cooldownSeconds ? [index] : [];
+    }));
+    const activation = resolveGlobalSkillActivation(globalSkill, context, {
+      preconditionsMet: met,
+      eligibleGroupIndexes: eligible,
+    });
 
     if (!activation) {
       continue;
     }
 
+    triggered.add(activation.groupIndex);
     runner.triggers.triggeredSkillIds.add(skillId);
     runner.triggers.activationHistory.push({
       skillId,
@@ -884,8 +957,8 @@ function evaluateSkills(args: {
       skillId,
       second,
       activation,
-      selectPressureTarget(runner, standings),
-      selectOpponentEffectTargets(runner, standings, activation.conditionSummary),
+      standings,
+      previousFrame,
       runner.triggers.preAppliedStatSkillIds.has(skillId),
       tuning,
     );
@@ -900,6 +973,7 @@ function evaluateSkills(args: {
     forceRareSkillActivations({
       runner,
       sourceSkillId: skillId,
+      previousFrame,
       seed: setup.seed,
       count: activation.effects.forcedRareSkillCount,
       context,
@@ -917,6 +991,7 @@ function evaluateSkills(args: {
 function forceRareSkillActivations(args: {
   runner: RuntimeRunner;
   sourceSkillId: string;
+  previousFrame: number;
   count: number;
   context: GlobalSkillContext;
   second: number;
@@ -931,6 +1006,7 @@ function forceRareSkillActivations(args: {
   const {
     runner,
     sourceSkillId,
+    previousFrame,
     count,
     context,
     second,
@@ -965,6 +1041,7 @@ function forceRareSkillActivations(args: {
 
   for (const candidate of candidates.slice(0, count)) {
     const activation = candidate.activation!;
+    (runner.triggers.activatedGroupIndexes[candidate.skillId] ??= new Set<number>()).add(activation.groupIndex);
     runner.triggers.triggeredSkillIds.add(candidate.skillId);
     runner.triggers.activationHistory.push({
       skillId: candidate.skillId,
@@ -978,8 +1055,8 @@ function forceRareSkillActivations(args: {
       candidate.skillId,
       second,
       activation,
-      selectPressureTarget(runner, standings),
-      [],
+      standings,
+      previousFrame,
       false,
       tuning,
     );
@@ -1084,7 +1161,10 @@ function updateOvertakeHistory(
   if (overtakes === 0) return;
 
   if (phase === "middle") runner.spatial.overtakesMiddle += overtakes;
-  if (phase === "late" || phase === "lastSpurt") runner.spatial.overtakesLateRace += overtakes;
+  if (phase === "late" || phase === "lastSpurt") {
+    runner.spatial.overtakesLateRace += overtakes;
+    if (segment?.kind === "corner") runner.spatial.overtakesLateCorners += overtakes;
+  }
   if (runner.spatial.hasEnteredFinalCorner) runner.spatial.overtakesAfterFinalCorner += overtakes;
 }
 
@@ -1111,10 +1191,14 @@ function updateOvertakeTargetState(
   runner: RuntimeRunner,
   standings: Array<{ runner: RuntimeRunner; order: number }>,
   tickSeconds: number,
+  second: number,
 ) {
   const others = standings.map((standing) => standing.runner).filter((candidate) => candidate !== runner);
-  const hasTarget = others.some((candidate) => canCatchRunner(runner, candidate));
-  const isTarget = others.some((candidate) => canCatchRunner(candidate, runner));
+  const targets = others.filter(candidate => canCatchRunner(runner,candidate,second))
+    .sort((a,b)=>a.distanceMeters-b.distanceMeters || a.build.id.localeCompare(b.build.id));
+  const hasTarget = targets.length > 0;
+  runner.spatial.overtakeTargetLane = targets[0]?.spatial.lane;
+  const isTarget = others.some((candidate) => canCatchRunner(candidate, runner, second));
 
   runner.spatial.overtakeTargetSeconds = hasTarget
     ? runner.spatial.overtakeTargetSeconds + tickSeconds
@@ -1126,10 +1210,17 @@ function updateOvertakeTargetState(
   return hasTarget;
 }
 
-function canCatchRunner(chaser: RuntimeRunner, target: RuntimeRunner) {
+function canCatchRunner(chaser: RuntimeRunner, target: RuntimeRunner, second: number) {
   const gap = target.distanceMeters - chaser.distanceMeters;
+  if (target.finishTime !== undefined || gap <= 0) return false;
+  // Closest direct blocker is still an overtake target even if the cone
+  // temporarily misses it. Other targets must be visible and catchable.
+  const laneGap = Math.abs(chaser.spatial.lane - target.spatial.lane);
+  if (gap < 2 && laneGap <= (1 - 0.6 * gap / 2) * 0.75 * horseLaneWidth) return true;
   const closingSpeed = chaser.speed - target.speed;
-  return gap > 0 && gap <= 20 && closingSpeed > 0 && gap / closingSpeed <= 15;
+  return gap >= 1 && isVisibleAhead(chaser, target, second)
+    && (target.targetSpeed < chaser.targetSpeed || (target.spatial.blockedFront && target.speed < chaser.targetSpeed))
+    && closingSpeed > 0 && gap / closingSpeed <= 15;
 }
 
 function isRunnerSurrounded(
@@ -1139,15 +1230,15 @@ function isRunnerSurrounded(
   const others = standings.map((standing) => standing.runner).filter((candidate) => candidate !== runner);
   const front = others.some((candidate) => {
     const gap = candidate.distanceMeters - runner.distanceMeters;
-    return gap > 0 && gap <= 3 && Math.abs(candidate.spatial.lane - runner.spatial.lane) < 1.5;
+    return gap > 0 && gap <= 3 && Math.abs(candidate.spatial.lane - runner.spatial.lane) < 1.5 * horseLaneWidth;
   });
   const behind = others.some((candidate) => {
     const gap = runner.distanceMeters - candidate.distanceMeters;
-    return gap > 0 && gap <= 3 && Math.abs(candidate.spatial.lane - runner.spatial.lane) < 1.5;
+    return gap > 0 && gap <= 3 && Math.abs(candidate.spatial.lane - runner.spatial.lane) < 1.5 * horseLaneWidth;
   });
   const side = others.some((candidate) => {
     const laneGap = Math.abs(candidate.spatial.lane - runner.spatial.lane);
-    return Math.abs(candidate.distanceMeters - runner.distanceMeters) < 1.5 && laneGap > 0 && laneGap < 3;
+    return Math.abs(candidate.distanceMeters - runner.distanceMeters) < 1.5 && laneGap > 0 && laneGap < 3 * horseLaneWidth;
   });
 
   return front && behind && side;
@@ -1197,13 +1288,14 @@ function updateContinuousOrderRateHistory(
 ) {
   if (second < 5) return;
 
-  const orderRate = (order / Math.max(runnerCount, 1)) * 100;
-  runner.spatial.orderRateIn20Continue &&= orderRate <= 20;
-  runner.spatial.orderRateIn50Continue &&= orderRate <= 50;
-  runner.spatial.orderRateIn80Continue &&= orderRate <= 80;
-  runner.spatial.orderRateOut40Continue &&= orderRate > 40;
-  runner.spatial.orderRateOut50Continue &&= orderRate > 50;
-  runner.spatial.orderRateOut70Continue &&= orderRate > 70;
+  const threshold = (rate: number) => Math.round(Math.max(runnerCount, 1) * rate / 100);
+  runner.spatial.orderRateIn20Continue &&= order <= threshold(20);
+  runner.spatial.orderRateIn50Continue &&= order <= threshold(50);
+  runner.spatial.orderRateIn80Continue &&= order <= threshold(80);
+  runner.spatial.orderRateOut20Continue &&= order >= threshold(20);
+  runner.spatial.orderRateOut40Continue &&= order >= threshold(40);
+  runner.spatial.orderRateOut50Continue &&= order >= threshold(50);
+  runner.spatial.orderRateOut70Continue &&= order >= threshold(70);
 }
 
 function applyAlternativeEffects(
@@ -1251,8 +1343,8 @@ function applyResolvedEffects(
   skillId: string,
   second: number,
   activation: ReturnType<typeof resolveGlobalSkillActivation>,
-  pressureTarget?: RuntimeRunner,
-  opponentTargets: RuntimeRunner[] = [],
+  standings: Array<{ runner: RuntimeRunner; order: number }>,
+  previousFrameSecond: number,
   skipPreAppliedStats = false,
   tuning: import("./tuning").RaceTuningProfile = defaultRaceTuning,
 ) {
@@ -1260,20 +1352,17 @@ function applyResolvedEffects(
     return;
   }
 
-  runner.stamina = Math.min(
+  runner.stamina = Math.max(0, Math.min(
     runner.maxStamina,
     runner.stamina + runner.maxStamina * activation.effects.staminaRecoveryRatio,
-  );
+  ));
   if (activation.effects.staminaRecoveryRatio > 0 && runner.spurtPlan.calculated) {
     runner.spurtPlan.needsRecalculation = true;
   }
 
-  if (activation.effects.opponentStaminaDrainRatio > 0) {
-    for (const target of opponentTargets) {
-      target.stamina = Math.max(
-        0,
-        target.stamina - target.maxStamina * activation.effects.opponentStaminaDrainRatio,
-      );
+  for (const effect of activation.effects.targeted) {
+    for (const target of selectTargetedEffectRecipients(runner, standings, effect, second, previousFrameSecond)) {
+      applyTargetedEffect(target, runner.build.id, skillId, effect, second, activation.durationSeconds, tuning);
     }
   }
 
@@ -1284,21 +1373,6 @@ function applyResolvedEffects(
     return;
   }
 
-  if (activation.effects.pressure && pressureTarget) {
-    pressureTarget.rival.pressuredByIds = [...pressureTarget.rival.pressuredByIds, runner.build.id];
-    runner.rival.pressureTargetId = pressureTarget.build.id;
-    pressureTarget.activeEffects.push({
-      skillId: `${skillId}::pressure`,
-      expiresAt: second + activation.durationSeconds,
-      speed: -activation.effects.pressure * tuning.skills.speedEffect,
-      currentSpeed: 0,
-      naturalDeceleration: false,
-      acceleration: 0,
-      navigation: 0,
-      stats: {},
-    });
-  }
-
   runner.activeEffects.push({
     skillId,
     expiresAt: second + activation.durationSeconds,
@@ -1307,40 +1381,14 @@ function applyResolvedEffects(
     naturalDeceleration: activation.effects.naturalDecelerationCurrentSpeed !== 0,
     acceleration: activation.effects.acceleration * tuning.skills.accelerationEffect,
     navigation: activation.effects.navigation,
+    visibility: activation.effects.visibility,
+    fixedLane: activation.effects.fixedLane,
+    startedAt: round(second),
+    additionalBonuses: activation.effects.additionalBonuses.map(bonus => ({...bonus, applied: 0})),
+    orderGainDurationSeconds: activation.effects.orderGainDurationSeconds,
+    durationExtensionCount: 0,
     stats: activation.effects.stats,
   });
-}
-
-function selectPressureTarget(
-  runner: RuntimeRunner,
-  standings: Array<{ runner: RuntimeRunner; order: number }>,
-) {
-  const opponentStandings = standings.filter((standing) =>
-    areRaceOpponents(runner.build, standing.runner.build));
-  const traffic = buildTrafficSnapshot(opponentStandings, runner);
-  const directAhead = traffic.frontRivals[0]?.runner;
-  if (directAhead) {
-    return directAhead;
-  }
-  return traffic.sideRivals[0]?.runner;
-}
-
-function selectOpponentEffectTargets(
-  runner: RuntimeRunner,
-  standings: Array<{ runner: RuntimeRunner; order: number }>,
-  conditionSummary: string,
-) {
-  const opponents = standings
-    .map((standing) => standing.runner)
-    .filter((candidate) => candidate.rush.active && areRaceOpponents(runner.build, candidate.build));
-
-  if (conditionSummary.includes("temptation_opponent_count_behind")) {
-    return opponents.filter((candidate) => candidate.distanceMeters < runner.distanceMeters);
-  }
-  if (conditionSummary.includes("temptation_opponent_count_infront")) {
-    return opponents.filter((candidate) => candidate.distanceMeters > runner.distanceMeters);
-  }
-  return [];
 }
 
 function describeEffects(effects: SkillAlternative["effects"]) {
@@ -1354,6 +1402,10 @@ function describeEffects(effects: SkillAlternative["effects"]) {
 }
 
 function describeResolvedEffects(effects: {
+  visibility: number;
+  runaway: boolean;
+  fixedLane?: number;
+  targeted: import("./globalSkillModel").TargetedEffect[];
   speed: number;
   currentSpeed: number;
   naturalDecelerationCurrentSpeed: number;
@@ -1370,6 +1422,13 @@ function describeResolvedEffects(effects: {
 }) {
   const parts: string[] = [];
 
+  if (effects.visibility) parts.push(`${effects.visibility > 0 ? "+" : ""}${effects.visibility}m vision`);
+  if (effects.runaway) parts.push("Runaway pacing");
+  if (effects.fixedLane !== undefined) parts.push(`fixed lane target ${effects.fixedLane}`);
+  for (const effect of effects.targeted) {
+    const label = { 8: "vision", 9: "HP ratio", 13: "rush duration (s)", 21: "current speed", 31: "acceleration" }[effect.type] ?? "effect";
+    parts.push(`${effect.amount > 0 ? "+" : ""}${effect.amount.toFixed(2)} opponent ${label}`);
+  }
   if (effects.speed) parts.push(`${effects.speed > 0 ? "+" : ""}${effects.speed.toFixed(2)} speed`);
   if (effects.currentSpeed) {
     parts.push(`${effects.currentSpeed > 0 ? "+" : ""}${effects.currentSpeed.toFixed(2)} current speed`);

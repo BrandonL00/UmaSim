@@ -67,12 +67,13 @@ export type MissingBuildNameRequest = {
   suggestedName: string;
 };
 
-/** A source skill that was deliberately left out of the imported build. */
+/** Skill import provenance or an unresolved name. */
 export type UmaImportWarning = {
   candidateIndex: number;
   skillName: string;
   reason: string;
   retained: boolean;
+  sourceOnly?: boolean;
   /** Unknown names retained for reference, never assigned a simulated skill ID. */
   nameRetained?: boolean;
 };
@@ -282,6 +283,7 @@ function adaptHarvestedRunner(
           skillName: knownUnmodeledSkill.name,
           reason: knownUnmodeledSkill.unmodeledReason,
           retained: true,
+          sourceOnly: true,
         });
       }
       return [skillId];

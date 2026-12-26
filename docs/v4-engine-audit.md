@@ -81,8 +81,10 @@ skill ID, giving 956 distinct effective IDs including 120 inherited variants.
 V3: 893 complete interpreter implementations, 12 partial, 51 unsupported.
 Complete interpreter coverage means the imported groups and effects have code
 paths, not that the simulated mechanisms are verified against the game.
-The source-only scenario skills whose training context is missing are listed
-separately when equipped.
+V4 now interprets all 956 imported IDs (no parser-level partial or unsupported
+records). Ten additional shared source-only Burning/Ignited Spirit variants
+are modeled when explicitly equipped, but are not counted as Global-released
+and use a provenance warning. Unknown names remain unmodeled.
 
 Supplemental V4 metadata is derived from the exact pinned GameTora raw skill
 and track URLs, separate from legacy normalized catalogs. The transactional
@@ -96,3 +98,34 @@ reports validation against 1,838 in-game replays; the corpus and reported
 accuracy have not been independently reproduced here. Its
 [mechanics comparison notes](https://github.com/kachi-dev/uma-race-simulator/blob/master/docs/race_mech_diffs.md)
 are a useful research lead, not proof that UmaSim matches those results.
+
+## Final integrated comparison
+
+Independent QA reran the same three fixed synthetic fields with the combined
+movement, skill-coverage, aptitude, RNG and passive-stat changes (300 paired
+races, 600 actual simulations). Results:
+
+| Field | Wins with / without | Delta | Mean raw seconds saved | Conservative 95% paired range | Misses with changed race |
+|---|---:|---:|---:|---:|---:|
+| A | 77 / 75 | +2 pp | +0.0198 | -8.04 to +11.80 pp | 0/10 |
+| B | 81 / 82 | -1 pp | +0.0390 | -12.26 to +10.37 pp | 0/9 |
+| C | 83 / 79 | +4 pp | +0.0325 | -9.25 to +16.87 pp | 0/7 |
+
+All three estimates are statistically inconclusive for win rate; all three
+show positive average time savings. The negative field B point estimate is
+not evidence of a harmful skill. The combined descriptive difference is
++1.67 pp (241/300 vs 236/300 wins) and ~0.0304 raw seconds saved; the sample is
+a fixed synthetic mixture, not a representative Global lobby distribution.
+**No nonactivated Front Runner Corners pair changed placements or finish times
+(0/26), compared with V3's 22/22.** This establishes correction of the specific
+RNG leakage in these controlled scenarios, not general game parity.
+The complete V4 benchmark took approximately 152 s for 600 nine-runner
+simulations in Node on the test computer; real mobile latency will vary.
+
+An additional QA pass found that some sourced WIT-gated pre-race stat skills
+were previously pre-applied even if their activation roll failed, and that
+random-lot passive stamina effects could be applied too late to initialize HP.
+V4 now constructs per-skill random profiles and activation checks before
+pre-applying stat effects. The test suite verifies failed activation produces
+identical race trajectories, and successful stat effects are applied exactly
+once before initial HP.

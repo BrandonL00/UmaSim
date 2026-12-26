@@ -41,16 +41,23 @@ export function baseStats(stats: StatBlock, mood: Mood): StatBlock {
 }
 
 const aptitudeSpeedModifier: Record<AptitudeRank, number> = {
-  G: 0.7,
-  F: 0.75,
-  E: 0.8,
-  D: 0.85,
-  C: 0.9,
-  B: 0.95,
+  G: 0.1,
+  F: 0.2,
+  E: 0.4,
+  D: 0.6,
+  C: 0.8,
+  B: 0.9,
   A: 1,
   S: 1.05,
 };
 
+// Distance and style aptitude coefficients: https://uma.guide/guides/stats
+const styleWitModifier: Record<AptitudeRank,number> = {G:0.1,F:0.2,E:0.4,D:0.6,C:0.75,B:0.85,A:1,S:1.1};
+/** Style affects race-mechanics Wit, not the pre-race skill activation roll.
+ * Skill-provided bonuses apply after the aptitude-adjusted base. */
+export function raceMechanicWit(baseWit: number, dynamicWit: number, aptitude: AptitudeRank) {
+  return clampStat(baseWit * styleWitModifier[aptitude] + (dynamicWit-baseWit));
+}
 const groundAptitudeAccelerationModifier: Record<AptitudeRank, number> = {
   G: 0.1,
   F: 0.3,
@@ -112,13 +119,15 @@ export function targetSpeed(
   distanceAptitude: AptitudeRank,
   speedBonus: number,
   tuning: RaceTuningProfile,
+  runaway = false,
 ): number {
   const statBonus = Math.sqrt(500 * speedStat) * 0.002 * aptitudeSpeedModifier[distanceAptitude] * tuning.stat.speedContribution;
   // The max last-spurt formula is built from the final-leg (phase 2) base
   // target, not from a separate last-spurt strategy coefficient.
   const baseTargetPhase = phase === "lastSpurt" ? "late" : phase;
+  const runawayCoefficients = { early: 1.063, middle: 0.962, late: 0.95 } as const;
   const phaseBase = base
-    * strategyCoefficients[baseTargetPhase][strategy]
+    * (runaway && strategy === "front" ? runawayCoefficients[baseTargetPhase] : strategyCoefficients[baseTargetPhase][strategy])
     * tuning.positioning.strategyPhaseMultiplier[baseTargetPhase][strategy];
 
   // Speed's ordinary stat contribution begins only in the late race. The
@@ -139,10 +148,11 @@ export function acceleration(
   strategy: Strategy,
   accelerationBonus: number,
   tuning: RaceTuningProfile,
+  runaway = false,
 ): number {
   const base = isUphill ? 0.0004 : 0.0006;
   return base * Math.sqrt(500 * powerStat)
-    * accelerationStrategyCoefficients[phase][strategy]
+    * (runaway && strategy === "front" ? ({ early: 1.17, middle: 0.94, late: 0.956, lastSpurt: 0.956 })[phase] : accelerationStrategyCoefficients[phase][strategy])
     * groundAptitudeAccelerationModifier[surfaceAptitude]
     * distanceAptitudeAccelerationModifier[distanceAptitude]
     * tuning.stat.powerAccelerationContribution
@@ -174,8 +184,9 @@ export function staminaBudget(
   strategy: Strategy,
   courseDistance: number,
   tuning: RaceTuningProfile,
+  runaway = false,
 ): number {
-  return (0.8 * strategyStaminaCoefficients[strategy] * stamina + courseDistance) * tuning.stat.staminaBudget;
+  return (0.8 * (runaway && strategy === "front" ? 0.86 : strategyStaminaCoefficients[strategy]) * stamina + courseDistance) * tuning.stat.staminaBudget;
 }
 
 export function staminaCostPerSecond(

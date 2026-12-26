@@ -70,6 +70,36 @@ try {
     if (differs) changed.push({ target, raw });
   }
 
+  // V4 uses supplemental numerical fields stripped by the legacy importers.
+  // Generate from the staged snapshots and their pinned raw URLs, not the
+  // checkout's previous data. A failure must prevent *all* writes.
+  const mechanicsFile = "v4MechanicsMetadata.json";
+  execFileSync(process.execPath, [path.join(here, "generate-v4-mechanics-metadata.mjs")], {
+    cwd: tmp, timeout: 120_000, stdio: "inherit",
+  });
+  const mechanicsTarget = path.join(root, dataDir, mechanicsFile);
+  const mechanicsRaw = await readFile(path.join(tmp, dataDir, mechanicsFile), "utf8");
+  const mechanics = JSON.parse(mechanicsRaw);
+  const stagedSkills = JSON.parse(await readFile(path.join(tmp, dataDir, "gametoraGlobalSkills.json"), "utf8"));
+  const stagedTracks = JSON.parse(await readFile(path.join(tmp, dataDir, "gametoraGlobalTracks.json"), "utf8"));
+  const distinctIds = new Set(stagedSkills.skills.flatMap(skill => [skill.id, ...(skill.geneVersion ? [skill.geneVersion.id] : [])]));
+  if (mechanics.source?.skillsHash !== stagedSkills.source.manifestHash ||
+      mechanics.source?.tracksHash !== stagedTracks.source.trackHash ||
+      mechanics.source?.skillsUrl !== stagedSkills.source.skillsUrl ||
+      mechanics.source?.tracksUrl !== stagedTracks.source.tracksUrl ||
+      Object.keys(mechanics.skills ?? {}).length !== distinctIds.size ||
+      [...distinctIds].some(id => !(id in mechanics.skills)) ||
+      stagedTracks.tracks.some(track => !(track.sourceCourseId in (mechanics.courses ?? {}))) ||
+      !Array.isArray(mechanics.sourceOnly) ||
+      new Set(mechanics.sourceOnly.map(skill=>skill.id)).size !== mechanics.sourceOnly.length ||
+      ["210011","210012","210021","210022","210031","210032","210041","210042","210051","210052"].some(id => !distinctIds.has(id) && !mechanics.sourceOnly.some(skill=>skill.id===id))) {
+    throw new Error("V4 metadata does not match staged skill/track snapshots.");
+  }
+  const mechanicsCurrent = JSON.parse(await readFile(mechanicsTarget, "utf8"));
+  const mechanicsDiffers = JSON.stringify(mechanicsCurrent) !== JSON.stringify(mechanics);
+  console.log(`${mechanicsFile}: ${mechanicsDiffers ? "changed" : "unchanged"} (${distinctIds.size} skill IDs)`);
+  if (mechanicsDiffers) changed.push({ target: mechanicsTarget, raw: mechanicsRaw });
+
   if (check) {
     // Exit 1 means data changed; exit 2 means the check couldn't complete.
     if (changed.length) process.exitCode = 1;
