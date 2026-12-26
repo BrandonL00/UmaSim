@@ -585,3 +585,27 @@ and an `expected` object: `character`, the exact internal catalog `variant`,
 mile, medium, long, front, pace, late, end), `uniqueSkillLevel`, and `skills`
 (the visible non-owner names, including exact circle ranks). Use separate
 manual UI smoke tests to check review, append, save and reload.
+
+### Skill impact
+
+After running a race batch, open **Impact** in the analysis tabs. Choose an
+entrant, a modeled skill (or all modeled skills), and the number of races
+per skill. For each skill the tool reuses the first N baseline races, removes
+only that active skill from the selected entrant, and simulates the same
+stored field, conditions, tick interval and exact seeds. It does not regenerate
+opponents or edit saved Umas. Removing an upgraded skill disables the active
+rank without re-enabling its lower-rank prerequisite. Owner uniques can be
+ablated too; unmodeled and unmapped skills are excluded, not assigned zero value.
+
+The ranking is by simulated win-rate improvement (percentage points from
+without to with the skill), then average time saved. Positive time saved
+and places gained also favor retaining the skill. The row includes baseline
+activation rate and the paired wins gained/lost. One win changes a 25-run
+estimate by 4 percentage points. Test larger batches and different fields
+before making a judgment about a close ranking. Exact seeds improve
+reproducibility, but removing a skill can alter later random draws; they do
+not guarantee identical random streams. The engine and synthetic opponents
+remain approximate, so these numbers describe this simulation, not actual
+game win probabilities. Export the report for its exact setup, seed list,
+engine/data provenance and metrics. Changing tabs, selecting a different batch,
+or cancelling stops unfinished analysis; partial results are discarded.

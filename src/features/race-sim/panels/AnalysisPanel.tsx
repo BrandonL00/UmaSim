@@ -18,12 +18,13 @@ import type { RaceRunLog } from "../../../domain/race-config/runHistory";
 import type { RaceResult, RaceSetup } from "../../../domain/race/engines/v2/types";
 import { buildGlobalSkillCoverageReport } from "../../../validation/globalSkillCoverage";
 import type { RunnerBuild } from "../../../domain/uma/types";
+import { SkillImpactPanel } from "./SkillImpactPanel";
 
 const accuracyStatusCounts = countAccuracyStatuses();
 const globalSkillCoverage = buildGlobalSkillCoverageReport(globalSkills);
 const debugLogsAvailable = import.meta.env.DEV;
 
-export type BatchView = "overview" | "runs" | "skills";
+export type BatchView = "overview" | "runs" | "skills" | "impact";
 
 export type SimulationCoverage = {
   equippedCount: number;
@@ -151,6 +152,7 @@ export function AnalysisPanel({
       {batchActive ? (
         <BatchAnalysis
           activeReplayRunIndex={activeReplayRunIndex}
+          busy={isSimulating}
           inspectedRunner={inspectedBatchRunner}
           onBackToBatch={onBackToBatch}
           onExport={onExportBatch}
@@ -377,6 +379,7 @@ function DebugLogDirectory({ onLoadSetup }: { onLoadSetup: (setup: RaceSetup) =>
 }
 
 type BatchAnalysisProps = {
+  busy: boolean;
   activeReplayRunIndex: number | null;
   inspectedRunner: RaceBatchResult["runners"][number] | null;
   onBackToBatch: () => void;
@@ -389,6 +392,7 @@ type BatchAnalysisProps = {
 };
 
 function BatchAnalysis({
+  busy,
   result,
   inspectedRunner,
   onInspect,
@@ -408,7 +412,7 @@ function BatchAnalysis({
         <Download size={14} /> Save batch
       </button>
       <div className="batch-tabs" role="tablist" aria-label="Batch analysis views">
-        {(["overview", "runs", "skills"] as const).map((tab) => (
+        {(["overview", "runs", "skills", "impact"] as const).map((tab) => (
           <button
             aria-selected={view === tab}
             className={view === tab ? "is-selected" : ""}
@@ -430,6 +434,7 @@ function BatchAnalysis({
       {view === "overview" ? <BatchOverview result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} onOpenReplay={onOpenReplay} /> : null}
       {view === "runs" ? <BatchRuns result={result} onOpenReplay={onOpenReplay} /> : null}
       {view === "skills" ? <BatchSkills result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} /> : null}
+      {view === "impact" ? <SkillImpactPanel batch={result} busy={busy} /> : null}
     </div>
   );
 }
