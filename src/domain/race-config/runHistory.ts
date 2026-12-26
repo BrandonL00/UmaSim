@@ -1,4 +1,6 @@
-import type { RaceResult, RaceSetup, Track } from "../race/engines/v2/types";
+import type { RaceResult, RaceSetup as LegacyRaceSetup, Track } from "../race/engines/v2/types";
+
+type RaceSetup = LegacyRaceSetup & { grade?: number };
 
 export type RaceRunProvenance = {
   engineVersion: string;

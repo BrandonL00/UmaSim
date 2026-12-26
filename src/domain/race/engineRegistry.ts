@@ -48,6 +48,21 @@ import {
   replayBatchRun as replayV3BatchRun,
   createRaceBatchLogDocument as createV3RaceBatchLogDocument,
 } from "./engines/v3/simulateRaceBatch";
+import {
+  simulateRace as simulateV4Race,
+  simulationTickSeconds as v4TickSeconds,
+} from "./engines/v4/simulateRace";
+import { calculateSkillActivationChance as calculateV4SkillActivationChance } from "./engines/v4/skillActivation";
+import {
+  canModelGlobalSkill as canModelV4GlobalSkill,
+  getGlobalSkillModelingReport as getV4GlobalSkillModelingReport,
+} from "./engines/v4/globalSkillModel";
+import {
+  simulateRaceBatch as simulateV4Batch,
+  simulateRaceBatchWithProgress as simulateV4BatchWithProgress,
+  replayBatchRun as replayV4BatchRun,
+  createRaceBatchLogDocument as createV4RaceBatchLogDocument,
+} from "./engines/v4/simulateRaceBatch";
 import { configuredRaceEngineId, type RaceEngineId } from "../../config/raceEngine";
 
 export type { RaceEngineId } from "../../config/raceEngine";
@@ -101,6 +116,18 @@ const engines: Record<RaceEngineId, RaceEngine> = {
     calculateSkillActivationChance: calculateV3SkillActivationChance,
     canModelGlobalSkill: canModelV3GlobalSkill,
     getGlobalSkillModelingReport: getV3GlobalSkillModelingReport,
+  },
+  v4: {
+    id: "v4",
+    simulationTickSeconds: v4TickSeconds,
+    simulateRace: simulateV4Race,
+    simulateRaceBatch: simulateV4Batch,
+    simulateRaceBatchWithProgress: simulateV4BatchWithProgress,
+    replayBatchRun: replayV4BatchRun,
+    createRaceBatchLogDocument: createV4RaceBatchLogDocument,
+    calculateSkillActivationChance: calculateV4SkillActivationChance,
+    canModelGlobalSkill: canModelV4GlobalSkill,
+    getGlobalSkillModelingReport: getV4GlobalSkillModelingReport,
   },
 };
 

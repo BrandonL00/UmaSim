@@ -131,6 +131,7 @@ export function RaceDetailsPanel({
             <Timer size={14} /> Activation times use {formatTickSeconds(result.tickSeconds)} ticks.
           </p>
 
+          {simulationCoverage.partialSkills.length ? <details className="coverage-warning"><summary>Partial skills ({simulationCoverage.partialSkills.length})</summary><p>{simulationCoverage.partialSkills.join(", ")}</p></details> : null}
           {simulationCoverage.ignoredSkills.length ? (
             <details className="coverage-warning">
               <summary>{simulationCoverage.ignoredSkills.length} skills not simulated</summary>

@@ -103,6 +103,13 @@ describe("race run history", () => {
     expect(log.provenance).toMatchObject({ engineVersion: "0.1.0", server: "global" });
   });
 
+  it("retains optional race grade without changing old setup snapshots", () => {
+    const rated = createRaceRunLog({...setup,grade:100}, track, result);
+    const old = createRaceRunLog(setup, track, result);
+    expect(JSON.parse(JSON.stringify(rated)).setup.grade).toBe(100);
+    expect(old.setup.grade).toBeUndefined();
+  });
+
   it("keeps newest logs first and respects the limit", () => {
     const first = createRaceRunLog(setup, track, result);
     const second = createRaceRunLog({ ...setup, seed: "next-seed" }, track, { ...result, seed: "next-seed" });

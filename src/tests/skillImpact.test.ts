@@ -3,7 +3,7 @@ import { catalog } from "../data/catalog";
 import { globalSkillOptions, unmodeledSourceSkillOptions } from "../data/skills";
 import { defaultRaceEngine } from "../domain/race/engineRegistry";
 import type { RaceSetup } from "../domain/race/engines/v1/types";
-import { analyzeSkillImpact, removeActiveSkill } from "../domain/race/skillImpact";
+import { analyzeSkillImpact, getImpactSkillInventory, removeActiveSkill } from "../domain/race/skillImpact";
 import { resolveActiveSkillIds } from "../domain/skills/selection";
 import type { Skill } from "../domain/skills/types";
 
@@ -83,6 +83,15 @@ describe("skill impact", () => {
     expect(result.excluded).toContainEqual({skillId: "unsupported", skillName: "Unsupported"});
     expect(simulate).toHaveBeenCalledTimes(4);
     await expect(analyzeSkillImpact(batch, testCatalog, runner.id, 4, {skillId: "unsupported"})).rejects.toThrow("No modeled skills");
+  });
+
+  it("exposes unmodeled source skills omitted from engine debug output", () => {
+    const input = { ...setup, runners: [{ ...runner, skillIds: [...runner.skillIds, "gt-210012", "unknown-id"] }, setup.runners[1]!] };
+    const batch = engine.simulateRaceBatch(input, testCatalog, 4);
+    const report = getImpactSkillInventory(batch, testCatalog, runner.id);
+    expect(report.excluded).toContainEqual({ skillId: "gt-210012", skillName: "Ignited Spirit SPD" });
+    expect(report.excluded).toContainEqual({ skillId: "unknown-id", skillName: "unknown-id" });
+    expect(report.modeled.map(skill => skill.skillId).sort()).toEqual(["qa-gold","qa-unique"]);
   });
 
   it("rejects invalid samples and cancels without producing a partial report", async () => {

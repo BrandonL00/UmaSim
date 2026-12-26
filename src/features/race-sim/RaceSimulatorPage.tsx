@@ -18,6 +18,7 @@ import {
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
+import { buildEquippedCoverage, classifySkillCoverage } from "../../validation/globalSkillCoverage";
 import { catalog } from "../../data/catalog";
 import { generateOpponents, type OpponentStrength } from "../../data/generatedOpponents";
 import { addPersonalRunners, isTemporaryOpponentId, trimRoster } from "../../domain/uma/roster";
@@ -56,7 +57,7 @@ import {
   saveRaceRunHistory,
   type RaceRunLog,
 } from "../../domain/race-config/runHistory";
-import type { GroundCondition, RaceResult, RaceSeason, RaceSetup, RaceTeam, Weather } from "../../domain/race/engines/v2/types";
+import type { GroundCondition, RaceResult, RaceSeason, RaceSetup as LegacyRaceSetup, RaceTeam, Weather } from "../../domain/race/engines/v2/types";
 import { formatChampionsMeetingPresetName, type ChampionsMeetingPreset, type RacePreset } from "../../domain/race-config/presets";
 import { getPrerequisiteLockOwners, selectSkillWithPrerequisites } from "../../domain/skills/selection";
 import {
@@ -97,6 +98,8 @@ const {
   canModelGlobalSkill,
 } = defaultRaceEngine;
 
+type RaceSetup = LegacyRaceSetup & { grade?: number };
+
 const aptitudeRanks: AptitudeRank[] = ["G", "F", "E", "D", "C", "B", "A", "S"];
 const distanceCategories: DistanceCategory[] = ["sprint", "mile", "medium", "long"];
 const statKeys: StatKey[] = ["speed", "stamina", "power", "guts", "wit"];
@@ -119,6 +122,7 @@ const modelableGlobalSkillIds = new Set(
     .filter(([, skill]) => canModelGlobalSkill(skill))
     .map(([skillId]) => skillId),
 );
+const globalSkillCoverageStatus = new Map([...globalSkillEngineMap.entries()].map(([id, skill]) => [id, classifySkillCoverage(defaultRaceEngine.getGlobalSkillModelingReport(skill))]));
 const globalUniqueSkillIds = new Set(
   globalSkills.filter((skill) => skill.rarity === "unique").map((skill) => `gt-${skill.id}`),
 );
@@ -127,6 +131,7 @@ const builderSkillOptions = globalSkillOptions
   .map((skill) => ({
     ...skill,
     modeled: modelableGlobalSkillIds.has(skill.id),
+    coverage: globalSkillCoverageStatus.get(skill.id) ?? "unsupported",
   }));
 
 const defaultCustomRunner: RunnerBuild = {
@@ -171,6 +176,7 @@ type SelectedSetupPreset =
   | { kind: "championsMeeting"; preset: ChampionsMeetingPreset };
 
 export function RaceSimulatorPage() {
+  const [raceGrade, setRaceGrade] = useState<number | undefined>();
   const [trackId, setTrackId] = useState(catalog.tracks[0].id);
   const [targetRunnerCount, setTargetRunnerCount] = useState(() => getRaceLaneCapacity(catalog.tracks[0]));
   const [groundCondition, setGroundCondition] = useState<GroundCondition>("firm");
@@ -276,6 +282,7 @@ export function RaceSimulatorPage() {
       teamMode,
       raceTeams,
       runnerTeamIds,
+      raceGrade,
     ),
     [
       trackId,
@@ -290,6 +297,7 @@ export function RaceSimulatorPage() {
       teamMode,
       raceTeams,
       runnerTeamIds,
+      raceGrade,
     ],
   );
 
@@ -366,24 +374,7 @@ export function RaceSimulatorPage() {
         };
       });
   }, [inspectedRaceRunner, result.skillEvents, result.timeline, timelineEnd, track.distanceMeters]);
-  const simulationCoverage = useMemo(() => {
-    const modeledIds = new Set([
-      ...catalog.skills.map((skill) => skill.id),
-      ...globalSkillOptions.filter((skill) => modelableGlobalSkillIds.has(skill.id)).map((skill) => skill.id),
-    ]);
-    const equipped = selectedRunners.flatMap((runner) => [
-      runner.uniqueSkillId,
-      ...runner.skillIds,
-    ]);
-    const uniqueEquipped = [...new Set(equipped)];
-    const ignoredIds = uniqueEquipped.filter((skillId) => !modeledIds.has(skillId));
-
-    return {
-      equippedCount: uniqueEquipped.length,
-      modeledCount: uniqueEquipped.length - ignoredIds.length,
-      ignoredSkills: ignoredIds.map((skillId) => allSkillById.get(skillId)?.name ?? skillId),
-    };
-  }, [allSkillById, selectedRunners]);
+  const simulationCoverage = useMemo(() => buildEquippedCoverage(batchResult?.setup.runners ?? selectedRunners, catalog.skills), [batchResult, selectedRunners]);
 
   useEffect(() => {
     void loadPersistentUmaLibrary()
@@ -423,7 +414,7 @@ export function RaceSimulatorPage() {
     setRunnerTeamIds(keepTeams);
     return createSetup(trackId, groundCondition, weather, season, seed, tickSeconds,
       [...generated, ...allRunners], [...selectedRunnerIds, ...generatedIds],
-      keepOverrides(runnerOverrides), teamMode, raceTeams, keepTeams(runnerTeamIds));
+      keepOverrides(runnerOverrides), teamMode, raceTeams, keepTeams(runnerTeamIds), raceGrade);
   }
 
   async function runAnalysis() {
@@ -526,6 +517,7 @@ export function RaceSimulatorPage() {
   }
 
   function applyRacePreset(preset: RacePreset) {
+    setRaceGrade(preset.grade ?? undefined);
     changeTrack(preset.trackId);
     if (preset.season !== season) clearGeneratedOpponents();
     setSeason(preset.season);
@@ -536,6 +528,7 @@ export function RaceSimulatorPage() {
   function applyChampionsMeetingPreset(preset: ChampionsMeetingPreset) {
     if (!preset.trackId || !preset.season || !preset.weather || !preset.groundCondition) return;
 
+    setRaceGrade(100); // GameTora grade condition: Champions Meeting / Team Trials / URA Finals.
     changeTrack(preset.trackId);
     // Champions Meetings are nine-runner rooms, unlike the course lane limit.
     const cmCapacity = Math.min(9, getRaceLaneCapacity(catalog.tracks.find(candidate => candidate.id === preset.trackId) ?? track));
@@ -550,6 +543,7 @@ export function RaceSimulatorPage() {
   }
 
   function resetSample() {
+    setRaceGrade(undefined);
     const nextSeed = createRandomSeed();
 
     const defaultTrack = catalog.tracks[0];
@@ -595,6 +589,7 @@ export function RaceSimulatorPage() {
   }
 
   function loadRunLog(log: RaceRunLog) {
+    setRaceGrade(log.setup.grade);
     setTrackId(log.setup.trackId);
     setGroundCondition(log.setup.groundCondition);
     setWeather(log.setup.weather);
@@ -636,6 +631,7 @@ export function RaceSimulatorPage() {
   }
 
   function loadDebugSetup(loggedSetup: RaceSetup) {
+    setRaceGrade(loggedSetup.grade);
     setTrackId(loggedSetup.trackId);
     setGroundCondition(loggedSetup.groundCondition);
     setWeather(loggedSetup.weather);
@@ -1039,12 +1035,14 @@ export function RaceSimulatorPage() {
           onRunReplay={runReplay}
           onSeedChange={setSeed}
           onSeasonChange={(value) => {
+            setRaceGrade(undefined);
             setSelectedSetupPreset(null);
             if (value !== season) clearGeneratedOpponents();
             setSeason(value);
           }}
           onTickSecondsChange={setTickSeconds}
           onTrackChange={(value) => {
+            setRaceGrade(undefined);
             setSelectedSetupPreset(null);
             changeTrack(value);
           }}
@@ -1214,9 +1212,7 @@ export function RaceSimulatorPage() {
               <small>
                 {selectedUniqueGlobalSkill?.tags.join(", ") ?? "unique"}
                 {selectedUniqueGlobalSkill
-                  ? canModelGlobalSkill(selectedUniqueGlobalSkill)
-                    ? " · simulated"
-                    : " · data only"
+                  ? ` · ${classifySkillCoverage(defaultRaceEngine.getGlobalSkillModelingReport(selectedUniqueGlobalSkill))}`
                   : ""}
               </small>
               {selectedCharacter.inheritedUniqueSkillName ? (
@@ -1438,7 +1434,7 @@ export function RaceSimulatorPage() {
                             ? "other character unique"
                           : isPrerequisiteLocked
                             ? `required by ${lockOwnerNames.join(", ")}`
-                          : `${skill.modeled ? "modeled" : "data"} - ${skill.tags.join(", ")}`}
+                          : `${skill.coverage} - ${skill.tags.join(", ")}`}
                       </small>
                     </label>
                   );
@@ -2113,6 +2109,7 @@ function createSetup(
   teamMode: "individual" | "teams" = "individual",
   raceTeams: RaceTeam[] = [],
   runnerTeamIds: Record<string, string> = {},
+  grade?: number,
 ): RaceSetup {
   return {
     seed,
@@ -2121,6 +2118,7 @@ function createSetup(
     groundCondition,
     weather,
     season,
+    ...(grade === undefined ? {} : { grade }),
     teams: teamMode === "teams" ? raceTeams : undefined,
     runners: selectedRunnerIds
       .map((runnerId) => runners.find((runner) => runner.id === runnerId))

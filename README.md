@@ -285,11 +285,11 @@ existing engine, so historical replays remain reproducible. Git tags/releases
 can map those engine IDs to published app builds, but they are not required for
 the engine or data provenance itself.
 
-The current default is `v3`. Browser testing can select a version with
+The current default is `v4`. Browser testing can select a version with
 `?engine=v1`; local replay/CLI runs can set `VITE_RACE_ENGINE=v1`. V2 applies the documented in-race post-1200 stat
 conversion before mood for all five displayed build stats. V3 additionally isolates
 the phase-aware target-speed, acceleration, Start Dash, and deceleration audit;
-`v1` and `v2` remain frozen.
+`v1`, `v2` and `v3` remain frozen. V4 isolates random draws by runner and semantic event, with separate skill trigger profiles, so a skill that cannot activate no longer moves unrelated random draws. See [the V4 audit](docs/v4-engine-audit.md) for the implementation evidence and its limits.
 
 To check for Global catalog changes or refresh the bundled data:
 
@@ -309,11 +309,11 @@ part of this command.
 
 The December 21, 2026 snapshot contains 120 Global character cards, 836 Global
 skills, and Global Champions Meetings through CM23 (Pisces Cup). The existing
-historical course geometry and v3 engine are unchanged. A catalog refresh is
-not a game-mechanics update. For example, the owner and inherited versions of
-Sunny Breeze are included in the catalog but v3 cannot apply their continued
-placement condition. Changes to skill logic, stat rules, or track rules need
-their own evidence and regression tests before claiming engine parity.
+historical course geometry remains the source snapshot. A catalog refresh is
+not a game-mechanics update. V3, for example, cannot apply the continued
+placement condition of Sunny Breeze. V4 adds supplemental numeric skill and course
+metadata separately, so the earlier engine implementations still use their original
+inputs. Changes to mechanics require evidence and regression tests before claiming parity.
 
 Before implementing high-confidence race results, we need to answer:
 
@@ -595,16 +595,20 @@ only that active skill from the selected entrant, and simulates the same
 stored field, conditions, tick interval and exact seeds. It does not regenerate
 opponents or edit saved Umas. Removing an upgraded skill disables the active
 rank without re-enabling its lower-rank prerequisite. Owner uniques can be
-ablated too; unmodeled and unmapped skills are excluded, not assigned zero value.
+ablated too; unmodeled and unmapped skills are excluded, not assigned zero value; partially implemented skills are labeled.
 
 The ranking is by simulated win-rate improvement (percentage points from
 without to with the skill), then average time saved. Positive time saved
 and places gained also favor retaining the skill. The row includes baseline
 activation rate and the paired wins gained/lost. One win changes a 25-run
-estimate by 4 percentage points. Test larger batches and different fields
-before making a judgment about a close ranking. Exact seeds improve
-reproducibility, but removing a skill can alter later random draws; they do
-not guarantee identical random streams. The engine and synthetic opponents
+estimate by 4 percentage points. The conservative 95% paired interval is
+computed from wins gained/lost, and a range including zero is marked uncertain.
+It measures finite-pair sampling uncertainty for that fixed field only; not
+real-game accuracy or simultaneous confidence across all rankings. With V4,
+randomness is keyed by semantic events rather than a shared stream; earlier
+engines can shift unrelated random draws. Even with V4, changed race state
+can alter which events or skills occur. Test larger batches and different fields
+before drawing conclusions. The engine and synthetic opponents
 remain approximate, so these numbers describe this simulation, not actual
 game win probabilities. Export the report for its exact setup, seed list,
 engine/data provenance and metrics. Changing tabs, selecting a different batch,

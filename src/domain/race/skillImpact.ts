@@ -1,7 +1,8 @@
-import { globalSkillOptions, unmodeledSourceSkillOptions } from "../../data/skills";
+import { createGlobalSkillEngineMap, globalSkillOptions, inheritedUniqueSkillOptions, unmodeledSourceSkillOptions } from "../../data/skills";
 import { resolveActiveSkillIds, type SelectableSkill } from "../skills/selection";
 import { defaultRaceEngine, type BatchCatalog, type RaceEngine } from "./engineRegistry";
 import type { RaceBatchResult } from "./engines/v1/simulateRaceBatch";
+import { pairedWinInterval, winEvidence } from "./pairedUncertainty";
 import type { RaceSetup } from "./engines/v1/types";
 
 export type SkillImpactRow = {
@@ -11,6 +12,9 @@ export type SkillImpactRow = {
   winRateWith: number;
   winRateWithout: number;
   winImpactPp: number;
+  winIntervalPp: [number, number];
+  winEvidence: ReturnType<typeof winEvidence>;
+  partial: boolean;
   secondsSaved: number;
   placesGained: number;
   winsGained: number;
@@ -59,6 +63,21 @@ export function removeActiveSkill(
   return { ...setup, runners: setup.runners.map(candidate => candidate.id === runnerId ? variant : candidate) };
 }
 
+export function getImpactSkillInventory(batch: RaceBatchResult, catalog: BatchCatalog, runnerId: string) {
+  const runner = batch.setup.runners.find(candidate => candidate.id === runnerId);
+  const summary = batch.runners.find(candidate => candidate.runnerId === runnerId);
+  const active = (summary?.skills ?? []).filter((skill, index, all) => all.findIndex(candidate => candidate.skillId === skill.skillId) === index);
+  const excluded = active.filter(skill => !skill.modeled).map(({ skillId, skillName }) => ({ skillId, skillName }));
+  if (runner) {
+    const names = new Map([...globalSkillOptions, ...inheritedUniqueSkillOptions, ...unmodeledSourceSkillOptions].map(skill => [skill.id, skill.name]));
+    const equipped = new Set(resolveActiveSkillIds([runner.uniqueSkillId, ...runner.skillIds], [...catalog.skills, ...globalSkillOptions, ...unmodeledSourceSkillOptions]).filter(Boolean));
+    for (const id of equipped) {
+      if (!active.some(skill => skill.skillId === id)) excluded.push({ skillId: id, skillName: names.get(id) ?? id });
+    }
+  }
+  return { modeled: active.filter(skill => skill.modeled), excluded, unmapped: runner?.unmappedSkillNames ?? [] };
+}
+
 export async function analyzeSkillImpact(
   batch: RaceBatchResult,
   catalog: BatchCatalog,
@@ -84,12 +103,13 @@ export async function analyzeSkillImpact(
     if (!placement) throw new Error("The baseline is missing an entrant result.");
     return { run, placement };
   });
-  const active = summary.skills.filter((skill, index, all) => all.findIndex(candidate => candidate.skillId === skill.skillId) === index);
-  const skills = active.filter(skill => skill.modeled && (!options.skillId || skill.skillId === options.skillId));
+  const inventory = getImpactSkillInventory(batch, catalog, runnerId);
+  const skills = inventory.modeled.filter(skill => !options.skillId || skill.skillId === options.skillId);
   if (!skills.length) throw new Error("No modeled skills to measure.");
   const total = skills.length * sampleCount;
   const selectionSkills = [...catalog.skills, ...globalSkillOptions, ...unmodeledSourceSkillOptions];
   const rows: SkillImpactRow[] = [];
+  const globalSkills = createGlobalSkillEngineMap();
   const baselineWins = baseline.filter(({ placement }) => placement.place === 1).length;
   const baselineWinRate = baselineWins / sampleCount * 100;
   let completed = 0;
@@ -127,6 +147,9 @@ export async function analyzeSkillImpact(
         lastYield = performance.now();
       }
     }
+    const winIntervalPp = pairedWinInterval(winsGained, winsLost, sampleCount);
+    const globalSkill = globalSkills.get(skill.skillId);
+    const modeling = globalSkill ? engine.getGlobalSkillModelingReport(globalSkill) : null;
     rows.push({
       skillId: skill.skillId,
       skillName: skill.skillName,
@@ -134,6 +157,9 @@ export async function analyzeSkillImpact(
       winRateWith: baselineWinRate,
       winRateWithout: withoutWins / sampleCount * 100,
       winImpactPp: (winsGained - winsLost) / sampleCount * 100,
+      winIntervalPp,
+      winEvidence: winEvidence(winIntervalPp),
+      partial: Boolean(modeling && (("partial" in modeling && modeling.partial === true) || modeling.unsupportedConditionTokens.length || modeling.unsupportedEffectTypes.length)),
       secondsSaved: timeSaved / sampleCount,
       placesGained: placesGained / sampleCount,
       winsGained,
@@ -150,7 +176,7 @@ export async function analyzeSkillImpact(
     engineId: engine.id,
     baselineWinRate,
     rows,
-    excluded: active.filter(skill => !skill.modeled).map(({ skillId, skillName }) => ({ skillId, skillName })),
-    unmapped: runner.unmappedSkillNames ?? [],
+    excluded: inventory.excluded,
+    unmapped: inventory.unmapped,
   };
 }

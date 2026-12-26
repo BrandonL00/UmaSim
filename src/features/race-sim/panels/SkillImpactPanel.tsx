@@ -4,7 +4,7 @@ import { catalog } from "../../../data/catalog";
 import { isGeneratedOpponent } from "../../../data/generatedOpponents";
 import { simulationProvenance } from "../../../data/simulationProvenance";
 import type { RaceBatchResult } from "../../../domain/race/engines/v1/simulateRaceBatch";
-import { analyzeSkillImpact, type SkillImpactProgress, type SkillImpactResult } from "../../../domain/race/skillImpact";
+import { analyzeSkillImpact, getImpactSkillInventory, type SkillImpactProgress, type SkillImpactResult } from "../../../domain/race/skillImpact";
 import "./skillImpact.css";
 
 const allSkills = "all";
@@ -18,7 +18,7 @@ const signed = (value: number, digits: number) => {
 export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy: boolean }) {
   const [runnerId, setRunnerId] = useState(() => defaultRunner(batch));
   const [skillId, setSkillId] = useState(allSkills);
-  const [sampleCount, setSampleCount] = useState(Math.min(25, batch.runCount));
+  const [sampleCount, setSampleCount] = useState(Math.min(100, batch.runCount));
   const [progress, setProgress] = useState<SkillImpactProgress | null>(null);
   const [report, setReport] = useState<SkillImpactResult | null>(null);
   const [message, setMessage] = useState("");
@@ -27,7 +27,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
   useEffect(() => {
     setRunnerId(defaultRunner(batch));
     setSkillId(allSkills);
-    setSampleCount(Math.min(25, batch.runCount));
+    setSampleCount(Math.min(100, batch.runCount));
     setProgress(null);
     setReport(null);
     setMessage("");
@@ -38,10 +38,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
   }, [busy]);
 
   const runner = batch.runners.find(candidate => candidate.runnerId === runnerId);
-  const build = batch.setup.runners.find(candidate => candidate.id === runnerId);
-  const modeled = (runner?.skills ?? []).filter(skill => skill.modeled);
-  const excluded = (runner?.skills ?? []).filter(skill => !skill.modeled);
-  const unmapped = build?.unmappedSkillNames ?? [];
+  const { modeled, excluded, unmapped } = getImpactSkillInventory(batch, catalog, runnerId);
   const sampleOptions = [...new Set([25, 100, 500, batch.runCount].filter(count => count <= batch.runCount))].sort((a, b) => a - b);
   const skillCount = skillId === allSkills ? modeled.length : Number(modeled.some(skill => skill.skillId === skillId));
   const running = progress !== null;
@@ -113,7 +110,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
         {progress ? <button type="button" className="ghost-button" onClick={() => controller.current?.abort()}>Cancel</button> : null}
         {!running && report ? <button type="button" className="ghost-button" onClick={exportReport}><Download size={15}/> Export</button> : null}
       </div>
-      <small>{skillCount * sampleCount} additional races · baseline reused</small>
+      <small>{skillCount * sampleCount} additional races · baseline reused{sampleCount < 100 ? " · quick estimate" : ""}</small>
       {batch.setup.runners.length < 2 ? <p className="skill-impact-note">Add opponents for meaningful win-rate comparisons.</p> : null}
       {excluded.length || unmapped.length ? <details className="skill-impact-exclusions">
         <summary>{excluded.length + unmapped.length} unmodeled skills excluded</summary>
@@ -135,9 +132,10 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
           {report.rows.map(row => (
             <article className="skill-impact-row" key={row.skillId}>
               <div className="skill-impact-row-head">
-                <strong>{row.skillName}</strong>
-                <b className={row.winImpactPp > 0 ? "impact-positive" : row.winImpactPp < 0 ? "impact-negative" : ""}>{signed(row.winImpactPp, 1)} pp</b>
+                <strong>{row.skillName}{row.partial ? <small className="impact-partial"> (partial)</small> : null}</strong>
+                <b className={row.winEvidence === "benefit" ? "impact-positive" : row.winEvidence === "harm" ? "impact-negative" : ""}>{signed(row.winImpactPp, 1)} pp</b>
               </div>
+              <div className="skill-impact-evidence"><span>{row.winEvidence === "uncertain" ? "Uncertain" : row.winEvidence === "benefit" ? "Simulated benefit" : "Simulated harm"}</span><small>95% range: {signed(row.winIntervalPp[0], 1)} to {signed(row.winIntervalPp[1], 1)} pp</small></div>
               <div className="skill-impact-metrics">
                 <span>Without <b>{row.winRateWithout.toFixed(1)}%</b></span>
                 <span>Time saved <b>{signed(row.secondsSaved, 2)}s</b></span>
@@ -152,7 +150,7 @@ export function SkillImpactPanel({ batch, busy }: { batch: RaceBatchResult; busy
       <details className="skill-impact-exclusions">
         <summary>How to read results</summary>
         <p>Positive values favor keeping the skill. pp = percentage points of simulated win rate. Removing an upgraded skill does not restore its lower rank.</p>
-        <p>Small samples are noisy. The same seeds keep the comparison repeatable, but removing skills may change subsequent random draws. Results depend on the field, build and approximate engine; they are not real-game odds. Rerun a larger batch or another field to check stability.</p>
+        <p>The conservative 95% range reflects paired seed sampling only, not game accuracy. If it crosses zero, evidence is inconclusive. Each interval is for one skill, not the entire ranking. V4 isolates random draws by event; older engines can change unrelated rolls when removing skills. Different race states still change which events happen. Partial skills only measure implemented behavior. Rerun larger batches and different fields to check stability.</p>
       </details>
     </section>
   );

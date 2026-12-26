@@ -16,7 +16,7 @@ import type {
 } from "../../../domain/race/engines/v2/simulateRaceBatch";
 import type { RaceRunLog } from "../../../domain/race-config/runHistory";
 import type { RaceResult, RaceSetup } from "../../../domain/race/engines/v2/types";
-import { buildGlobalSkillCoverageReport } from "../../../validation/globalSkillCoverage";
+import { buildGlobalSkillCoverageReport, type EquippedCoverage } from "../../../validation/globalSkillCoverage";
 import type { RunnerBuild } from "../../../domain/uma/types";
 import { SkillImpactPanel } from "./SkillImpactPanel";
 
@@ -26,11 +26,7 @@ const debugLogsAvailable = import.meta.env.DEV;
 
 export type BatchView = "overview" | "runs" | "skills" | "impact";
 
-export type SimulationCoverage = {
-  equippedCount: number;
-  ignoredSkills: string[];
-  modeledCount: number;
-};
+export type SimulationCoverage = EquippedCoverage;
 
 export type AnalysisPanelProps = {
   activeReplayRunIndex: number | null;
@@ -97,9 +93,15 @@ export function AnalysisPanel({
 
       <div className="simulation-coverage">
         <strong>{simulationCoverage.modeledCount}/{simulationCoverage.equippedCount}</strong>
-        <span>equipped skills modeled</span>
+        <span>active skills implemented{simulationCoverage.partialCount ? ` · ${simulationCoverage.partialCount} partial` : ""}</span>
       </div>
 
+      {simulationCoverage.ignoredSkills.length || simulationCoverage.partialSkills.length ? (
+        <details className="accuracy-ledger"><summary>Equipped skill limitations</summary>
+          {simulationCoverage.ignoredSkills.length ? <p>Unmodeled: {simulationCoverage.ignoredSkills.join(", ")}</p> : null}
+          {simulationCoverage.partialSkills.length ? <p>Partial: {simulationCoverage.partialSkills.join(", ")}</p> : null}
+        </details>
+      ) : null}
       <details className="accuracy-ledger">
         <summary>
           Model accuracy: {accuracyStatusCounts.verified} verified, {accuracyStatusCounts.approximation} approximate
@@ -108,34 +110,20 @@ export function AnalysisPanel({
           Review model limitations before theorycrafting.
         </p>
         <div className="catalog-coverage-summary">
-          <div>
-            <span>Imported skills</span>
-            <strong>{globalSkillCoverage.modeledSkillCount}/{globalSkillCoverage.skillCount}</strong>
-          </div>
-          <div>
-            <span>Owner uniques</span>
-            <strong>{globalSkillCoverage.uniqueSkills.owner.modeledSkillCount}/{globalSkillCoverage.uniqueSkills.owner.skillCount}</strong>
-          </div>
-          <div>
-            <span>Inherited uniques</span>
-            <strong>{globalSkillCoverage.uniqueSkills.inherited.modeledSkillCount}/{globalSkillCoverage.uniqueSkills.inherited.skillCount}</strong>
-          </div>
+          <div><span>Global + inherited</span><strong>{globalSkillCoverage.allVariants.fullyModeledSkillCount}/{globalSkillCoverage.allVariants.skillCount}</strong></div>
+          <div><span>Partial</span><strong>{globalSkillCoverage.allVariants.partiallyModeledSkillCount}</strong></div>
+          <div><span>Unsupported</span><strong>{globalSkillCoverage.allVariants.unsupportedSkillCount}</strong></div>
         </div>
-        {globalSkillCoverage.uniqueSkills.owner.unsupportedSkillCount > 0 ? (
+        <p>Implementation coverage is not proof of game accuracy.</p>
+        {globalSkillCoverage.allVariants.unsupportedSkills.length > 0 || globalSkillCoverage.allVariants.partialSkills.length > 0 ? (
           <details className="unique-coverage-list">
-            <summary>{globalSkillCoverage.uniqueSkills.owner.unsupportedSkillCount} owner uniques not simulated</summary>
+            <summary>Remaining skill gaps ({globalSkillCoverage.allVariants.unsupportedSkillCount + globalSkillCoverage.allVariants.partiallyModeledSkillCount})</summary>
             <div>
-              {globalSkillCoverage.uniqueSkills.owner.unsupportedSkills.map((skill) => (
-                <p key={skill.id}>
-                  <strong>{skill.name}</strong>
-                  <span>{formatCoverageBlockers(skill.report)}</span>
-                </p>
-              ))}
+              {globalSkillCoverage.allVariants.unsupportedSkills.map(skill => <p key={skill.id}><strong>{skill.name} ({skill.id})</strong><span>Unmodeled · {formatCoverageBlockers(skill.report)}</span></p>)}
+              {globalSkillCoverage.allVariants.partialSkills.map(skill => <p key={skill.id}><strong>{skill.name} ({skill.id})</strong><span>Partial · {formatCoverageBlockers(skill.report)}</span></p>)}
             </div>
           </details>
-        ) : (
-          <p className="unique-coverage-complete">All owner and inherited uniques modeled.</p>
-        )}
+        ) : null}
         <div className="accuracy-ledger-list">
           {accuracyLedger.map((entry) => (
             <div className={`accuracy-ledger-row is-${entry.status}`} key={entry.id}>
