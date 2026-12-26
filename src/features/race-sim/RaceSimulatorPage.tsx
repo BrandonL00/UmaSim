@@ -19,7 +19,9 @@ import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { catalog } from "../../data/catalog";
-import { characterDataMeta, characterTemplates, type CharacterTemplate } from "../../data/characters";
+import { generateOpponents, type OpponentStrength } from "../../data/generatedOpponents";
+import { addPersonalRunners, isTemporaryOpponentId, trimRoster } from "../../domain/uma/roster";
+import { characterDataMeta, characterTemplates } from "../../data/characters";
 import { championsMeetingPresets, racePresets } from "../../data/presets";
 import { formatSnapshotDate, simulationProvenance } from "../../data/simulationProvenance";
 import {
@@ -189,6 +191,8 @@ export function RaceSimulatorPage() {
   const [savedUmas, setSavedUmas] = useState<StoredUma[]>([]);
   const [isUmaLibraryLoaded, setIsUmaLibraryLoaded] = useState(false);
   const [fieldFillers, setFieldFillers] = useState<RunnerBuild[]>([]);
+  const [opponentStrength, setOpponentStrength] = useState<OpponentStrength>("standard");
+  const [autoFillOpponents, setAutoFillOpponents] = useState(true);
   const [loggedRunRunners, setLoggedRunRunners] = useState<RunnerBuild[]>([]);
   const [selectedCharacterId, setSelectedCharacterId] = useState(defaultCharacterTemplate.id);
   const [customDraft, setCustomDraft] = useState<RunnerBuild>(defaultCustomRunner);
@@ -214,38 +218,20 @@ export function RaceSimulatorPage() {
   const [isChampionsMeetingPresetPickerOpen, setIsChampionsMeetingPresetPickerOpen] = useState(false);
   const [selectedSetupPreset, setSelectedSetupPreset] = useState<SelectedSetupPreset | null>(null);
   const [runHistory, setRunHistory] = useState<RaceRunLog[]>(loadRaceRunHistory);
-  const [selectedRunnerIds, setSelectedRunnerIds] = useState(() =>
-    selectDefaultRunnerIds(catalog.runners, catalog.tracks[0]),
-  );
+  const [selectedRunnerIds, setSelectedRunnerIds] = useState<string[]>([]);
   const [runnerOverrides, setRunnerOverrides] = useState<Record<string, RunnerOverride>>({});
   const [teamMode, setTeamMode] = useState<"individual" | "teams">("individual");
   const [raceTeams, setRaceTeams] = useState<RaceTeam[]>(createDefaultRaceTeams);
   const [runnerTeamIds, setRunnerTeamIds] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<RaceResult>(() =>
-    simulateRace(
-      createSetup(
-        trackId,
-        groundCondition,
-        weather,
-        season,
-        seed,
-        tickSeconds,
-        [...loggedRunRunners, ...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
-        selectedRunnerIds,
-        runnerOverrides,
-        teamMode,
-        raceTeams,
-        runnerTeamIds,
-      ),
-      catalog,
-      { debugSkills: true },
-    ),
-  );
+  const [result, setResult] = useState<RaceResult>(() => emptyRaceResult(seed, simulationTickSeconds));
 
-  const allRunners = useMemo(
-    () => [...loggedRunRunners, ...catalog.runners, ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" })), ...fieldFillers],
-    [fieldFillers, loggedRunRunners, savedUmas],
-  );
+  const allRunners = useMemo(() => {
+    // Replayed entrants remain snapshots and generated entrants take precedence
+    // over older snapshots with the same deterministic ID.
+    const seen = new Set<string>();
+    return [...fieldFillers.filter(runner => selectedRunnerIds.includes(runner.id)), ...loggedRunRunners.filter(runner => selectedRunnerIds.includes(runner.id)), ...savedUmas.map((uma): RunnerBuild => ({ ...uma, mood: "normal" }))]
+      .filter(runner => !seen.has(runner.id) && (seen.add(runner.id), true));
+  }, [fieldFillers, loggedRunRunners, savedUmas, selectedRunnerIds]);
   const selectedCharacter =
     characterTemplates.find((character) => character.id === selectedCharacterId) ?? defaultCharacterTemplate;
   const selectedUniqueGlobalSkill = selectedCharacter.uniqueSkillId.startsWith("gt-")
@@ -416,7 +402,32 @@ export function RaceSimulatorPage() {
     saveRaceRunHistory(runHistory);
   }, [runHistory]);
 
+  function generateField(count: number, entrants: RunnerBuild[], generationSeed: string, strength = opponentStrength) {
+    return generateOpponents({ track, count, seed: generationSeed, strength, selectedRunners: entrants, season, weather, groundCondition });
+  }
+
+  function prepareRaceSetup(): RaceSetup {
+    const missing = targetRunnerCount - setup.runners.length;
+    if (!autoFillOpponents || missing <= 0) return setup;
+    const generated = generateField(missing, setup.runners, `${seed}:fill`);
+    const generatedIds = new Set(generated.map(runner => runner.id));
+    // New fills have no old per-entry overrides, even if a deterministic ID
+    // was previously removed from the field.
+    const keepOverrides = (current: Record<string, RunnerOverride>) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !generatedIds.has(id)));
+    const keepTeams = (current: Record<string, string>) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !generatedIds.has(id)));
+    setFieldFillers(current => [...current.filter(runner => selectedRunnerIds.includes(runner.id)), ...generated]);
+    setSelectedRunnerIds(current => [...current, ...generatedIds]);
+    setRunnerOverrides(keepOverrides);
+    setRunnerTeamIds(keepTeams);
+    return createSetup(trackId, groundCondition, weather, season, seed, tickSeconds,
+      [...generated, ...allRunners], [...selectedRunnerIds, ...generatedIds],
+      keepOverrides(runnerOverrides), teamMode, raceTeams, keepTeams(runnerTeamIds));
+  }
+
   async function runAnalysis() {
+    if (!setup.runners.length && !autoFillOpponents) return;
     flushSync(() => {
       setIsSimulating(true);
       setSimulationProgress({ completedRuns: 0, totalRuns: batchRunCount });
@@ -424,8 +435,10 @@ export function RaceSimulatorPage() {
     await yieldToBrowser();
 
     try {
-      logRaceDebug("batch-start", { setup, runCount: batchRunCount, provenance: simulationProvenance });
-      const nextBatch = await simulateRaceBatchWithProgress(setup, catalog, batchRunCount, {
+      const raceSetup = prepareRaceSetup();
+      if (!raceSetup.runners.length) return;
+      logRaceDebug("batch-start", { setup: raceSetup, runCount: batchRunCount, provenance: simulationProvenance });
+      const nextBatch = await simulateRaceBatchWithProgress(raceSetup, catalog, batchRunCount, {
         onProgress: setSimulationProgress,
         onRunComplete: (race, runIndex) => logRaceDebug("batch-run", { runIndex, result: race }),
         debugSkillsEveryRun: raceDebugEnabled,
@@ -446,6 +459,7 @@ export function RaceSimulatorPage() {
   }
 
   async function runReplay() {
+    if (!setup.runners.length && !autoFillOpponents) return;
     flushSync(() => {
       setIsSimulating(true);
       setSimulationProgress(null);
@@ -453,8 +467,10 @@ export function RaceSimulatorPage() {
     await yieldToBrowser();
 
     try {
-      logRaceDebug("replay-start", { setup, provenance: simulationProvenance });
-      const nextResult = simulateRace(setup, catalog, { debugSkills: true });
+      const raceSetup = prepareRaceSetup();
+      if (!raceSetup.runners.length) return;
+      logRaceDebug("replay-start", { setup: raceSetup, provenance: simulationProvenance });
+      const nextResult = simulateRace(raceSetup, catalog, { debugSkills: true });
       logRaceDebug("replay-complete", nextResult);
 
       setRunMode("replay");
@@ -462,7 +478,7 @@ export function RaceSimulatorPage() {
       setBatchReplayRunIndex(null);
       setResult(nextResult);
       setRunHistory((current) =>
-        appendRaceRunLog(current, createRaceRunLog(setup, track, nextResult, simulationProvenance)),
+        appendRaceRunLog(current, createRaceRunLog(raceSetup, track, nextResult, simulationProvenance)),
       );
       setHasRunSimulation(true);
     } finally {
@@ -474,30 +490,44 @@ export function RaceSimulatorPage() {
     const nextTrack = catalog.tracks.find((candidate) => candidate.id === nextTrackId) ?? catalog.tracks[0];
 
     setTrackId(nextTrack.id);
-    setSelectedRunnerIds((current) => current.slice(0, getRaceLaneCapacity(nextTrack)));
+    if (nextTrack.id !== trackId) clearGeneratedOpponents();
+    setSelectedRunnerIds((current) => trimRoster(current, getRaceLaneCapacity(nextTrack)));
     setTargetRunnerCount((current) => Math.min(current, getRaceLaneCapacity(nextTrack)));
   }
 
   function changeTargetRunnerCount(nextCount: number) {
     const target = Math.min(Math.max(Math.round(nextCount) || 1, 1), getRaceLaneCapacity(track));
     setTargetRunnerCount(target);
-    setSelectedRunnerIds((current) => current.slice(0, target));
+    setSelectedRunnerIds((current) => trimRoster(current, target));
+  }
+
+  function clearGeneratedOpponents() {
+    setFieldFillers([]);
+    setSelectedRunnerIds(current => current.filter(id => !isTemporaryOpponentId(id)));
+    setRunnerOverrides(current => Object.fromEntries(Object.entries(current).filter(([id]) => !isTemporaryOpponentId(id))));
+    setRunnerTeamIds(current => Object.fromEntries(Object.entries(current).filter(([id]) => !isTemporaryOpponentId(id))));
+  }
+
+  function changeOpponentStrength(strength: OpponentStrength) {
+    if (strength === opponentStrength) return;
+    setOpponentStrength(strength);
+    clearGeneratedOpponents();
   }
 
   function fillRaceField() {
-    setSelectedRunnerIds((current) => {
-      const needed = targetRunnerCount - current.length;
-      if (needed <= 0) return current;
-
-      const templates = [...characterTemplates].sort(() => Math.random() - 0.5).slice(0, needed);
-      const fillers = templates.map((template, index) => createFieldFiller(template, Date.now() + index));
-      setFieldFillers((existing) => [...existing, ...fillers]);
-      return [...current, ...fillers.map((runner) => runner.id)];
-    });
+    // Reroll the temporary field only; preserve manually entered builds and overrides.
+    const entrants = setup.runners.filter(runner => !isTemporaryOpponentId(runner.id));
+    const needed = targetRunnerCount - entrants.length;
+    if (needed <= 0) return;
+    const generated = generateField(needed, entrants, setup.runners.some(runner => isTemporaryOpponentId(runner.id)) ? createRandomSeed() : `${seed}:fill`);
+    clearGeneratedOpponents();
+    setFieldFillers(generated);
+    setSelectedRunnerIds([...entrants.map(runner => runner.id), ...generated.map(runner => runner.id)]);
   }
 
   function applyRacePreset(preset: RacePreset) {
     changeTrack(preset.trackId);
+    if (preset.season !== season) clearGeneratedOpponents();
     setSeason(preset.season);
     setSelectedSetupPreset({ kind: "race", preset });
     setIsRacePresetPickerOpen(false);
@@ -507,6 +537,11 @@ export function RaceSimulatorPage() {
     if (!preset.trackId || !preset.season || !preset.weather || !preset.groundCondition) return;
 
     changeTrack(preset.trackId);
+    // Champions Meetings are nine-runner rooms, unlike the course lane limit.
+    const cmCapacity = Math.min(9, getRaceLaneCapacity(catalog.tracks.find(candidate => candidate.id === preset.trackId) ?? track));
+    clearGeneratedOpponents();
+    setTargetRunnerCount(cmCapacity);
+    setSelectedRunnerIds(current => trimRoster(current, cmCapacity));
     setSeason(preset.season);
     setWeather(preset.weather);
     setGroundCondition(preset.groundCondition);
@@ -548,29 +583,15 @@ export function RaceSimulatorPage() {
     setImportCardSelections({});
     setImportSkillSelections({});
     setFieldFillers([]);
+    setOpponentStrength("standard");
+    setAutoFillOpponents(true);
     setLoggedRunRunners([]);
-    setSelectedRunnerIds(selectDefaultRunnerIds(catalog.runners, defaultTrack));
+    setSelectedRunnerIds([]);
     setRunnerOverrides({});
     setTeamMode("individual");
     setRaceTeams(createDefaultRaceTeams());
     setRunnerTeamIds({});
-    setResult(
-      simulateRace(
-        createSetup(
-          defaultTrack.id,
-          "firm",
-          "sunny",
-          "spring",
-          nextSeed,
-          simulationTickSeconds,
-          allRunners,
-          selectDefaultRunnerIds(catalog.runners, defaultTrack),
-          {},
-        ),
-        catalog,
-        { debugSkills: true },
-      ),
-    );
+    setResult(emptyRaceResult(nextSeed, simulationTickSeconds));
   }
 
   function loadRunLog(log: RaceRunLog) {
@@ -584,6 +605,8 @@ export function RaceSimulatorPage() {
     // A log is a setup snapshot, not just a list of IDs. Put its runners
     // first so a changed catalog or edited saved Uma cannot silently alter a
     // replayed field.
+    setFieldFillers([]);
+    setAutoFillOpponents(false);
     setLoggedRunRunners(log.setup.runners.map((runner) => ({ ...runner })));
     setSelectedRunnerIds(log.setup.runners.map((runner) => runner.id));
     const loggedTeams = log.setup.teams ?? [];
@@ -620,6 +643,8 @@ export function RaceSimulatorPage() {
     setSeed(loggedSetup.seed);
     setTickSeconds(loggedSetup.tickSeconds ?? simulationTickSeconds);
     setTargetRunnerCount(loggedSetup.runners.length);
+    setFieldFillers([]);
+    setAutoFillOpponents(false);
     setLoggedRunRunners(loggedSetup.runners.map((runner) => ({ ...runner })));
     setSelectedRunnerIds(loggedSetup.runners.map((runner) => runner.id));
     const loggedTeams = loggedSetup.teams ?? [];
@@ -680,7 +705,7 @@ export function RaceSimulatorPage() {
     };
 
     setSavedUmas((current) => mergeUmaLibrary(current, [runner]));
-    setSelectedRunnerIds((current) => addRunnerIdsWithinCapacity(current, [runner.id], targetRunnerCount));
+    setSelectedRunnerIds((current) => addPersonalRunners(current, [runner.id], targetRunnerCount));
     setCustomDraft({
       ...runner,
       mood: "normal",
@@ -755,10 +780,8 @@ export function RaceSimulatorPage() {
   }
 
   function moveRunnerToField(runnerId: string, teamId?: string) {
-    if (!selectedRunnerIds.includes(runnerId) && selectedRunnerIds.length >= targetRunnerCount) {
-      return;
-    }
-    setSelectedRunnerIds((current) => current.includes(runnerId) ? current : [...current, runnerId]);
+    if (!selectedRunnerIds.includes(runnerId) && (isTemporaryOpponentId(runnerId) || (selectedRunnerIds.length >= targetRunnerCount && !selectedRunnerIds.some(isTemporaryOpponentId)))) return;
+    setSelectedRunnerIds((current) => current.includes(runnerId) ? current : addPersonalRunners(current, [runnerId], targetRunnerCount));
     setRunnerTeamIds((current) => {
       const next = { ...current };
       if (teamId) next[runnerId] = teamId;
@@ -768,6 +791,10 @@ export function RaceSimulatorPage() {
   }
 
   function removeRunnerFromField(runnerId: string) {
+    if (isTemporaryOpponentId(runnerId)) {
+      setFieldFillers(current => current.filter(runner => runner.id !== runnerId));
+      setRunnerOverrides(current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== runnerId)));
+    }
     setSelectedRunnerIds((current) => current.filter((id) => id !== runnerId));
     setRunnerTeamIds((current) => {
       const next = { ...current };
@@ -796,7 +823,7 @@ export function RaceSimulatorPage() {
       }
       const importResult = parseHarvestedUmaJsonWithReport(json, { cardSelections, skillSelections, buildNameSelections });
       setSavedUmas((current) => mergeUmaLibrary(current, importResult.runners));
-      setSelectedRunnerIds((current) => addRunnerIdsWithinCapacity(current, importResult.runners.map((runner) => runner.id), targetRunnerCount));
+      setSelectedRunnerIds((current) => addPersonalRunners(current, importResult.runners.map((runner) => runner.id), targetRunnerCount));
       setImportMessage(`Imported ${importResult.runners.length} Uma${importResult.runners.length === 1 ? "" : "s"}.`);
       setImportWarnings(importResult.warnings.map((warning) =>
         `${warning.retained ? "Imported but not simulated" : warning.nameRetained ? "Name saved; not simulated" : "Not added"}: ${warning.skillName}. ${warning.reason}`,
@@ -992,11 +1019,16 @@ export function RaceSimulatorPage() {
       <section className={runMode === "analysis" && batchResult ? "workspace-grid is-analysis" : "workspace-grid"}>
         <SetupPanel
           batchRunCount={batchRunCount}
+          rosterSummary={autoFillOpponents && targetRunnerCount > selectedRunnerIds.length
+            ? `Auto-fill ${targetRunnerCount - selectedRunnerIds.length} open slots · ${opponentStrength === "matched" ? "Matched" : opponentStrength === "strong" ? "Strong" : "Standard"}`
+            : `${selectedRunnerIds.length} race entries`}
+          canRun={selectedRunnerIds.length > 0 || autoFillOpponents}
           groundCondition={groundCondition}
           isSimulating={isSimulating}
           onBatchRunCountChange={setBatchRunCount}
           onGroundConditionChange={(value) => {
             setSelectedSetupPreset(null);
+            if (value !== groundCondition) clearGeneratedOpponents();
             setGroundCondition(value);
           }}
           onOpenChampionsMeetingPresets={() => setIsChampionsMeetingPresetPickerOpen(true)}
@@ -1008,6 +1040,7 @@ export function RaceSimulatorPage() {
           onSeedChange={setSeed}
           onSeasonChange={(value) => {
             setSelectedSetupPreset(null);
+            if (value !== season) clearGeneratedOpponents();
             setSeason(value);
           }}
           onTickSecondsChange={setTickSeconds}
@@ -1017,6 +1050,7 @@ export function RaceSimulatorPage() {
           }}
           onWeatherChange={(value) => {
             setSelectedSetupPreset(null);
+            if (value !== weather) clearGeneratedOpponents();
             setWeather(value);
           }}
           selectedPreset={getSetupPresetDisplay(selectedSetupPreset)}
@@ -1041,6 +1075,12 @@ export function RaceSimulatorPage() {
           onChangeTeam={updateRaceTeam}
           onChangeTeamMode={changeTeamMode}
           onFillRaceField={fillRaceField}
+          onClearGenerated={clearGeneratedOpponents}
+          opponentStrength={opponentStrength}
+          onOpponentStrengthChange={changeOpponentStrength}
+          autoFillOpponents={autoFillOpponents}
+          onAutoFillOpponentsChange={setAutoFillOpponents}
+          savedRunnerIds={savedUmas.map(uma => uma.id)}
           onTargetRunnerCountChange={changeTargetRunnerCount}
           onToggle={() => setIsFieldDrawerOpen((current) => !current)}
           onInspectRunner={setInspectedUmaId}
@@ -2150,48 +2190,8 @@ function createDefaultRaceTeams(): RaceTeam[] {
   ];
 }
 
-function selectDefaultRunnerIds(runners: RunnerBuild[], track: typeof catalog.tracks[number]): string[] {
-  return runners.slice(0, getRaceLaneCapacity(track)).map((runner) => runner.id);
-}
-
-function createFieldFiller(template: CharacterTemplate, nonce: number): RunnerBuild {
-  return {
-    id: `field-filler-${template.cardId}-${nonce}`,
-    name: template.name,
-    cardId: template.cardId,
-    characterId: template.characterId,
-    characterName: template.name,
-    outfitTitle: template.outfitTitle,
-    variant: template.variant,
-    buildName: "Default field build",
-    stats: { speed: 800, stamina: 800, power: 800, guts: 600, wit: 600 },
-    aptitudes: template.aptitudes,
-    strategy: template.defaultStrategy,
-    mood: "normal",
-    uniqueSkillId: template.uniqueSkillId,
-    uniqueSkillLevel: 1,
-    skillIds: template.innateSkillIds.slice(0, 2),
-  };
-}
-
-function addRunnerIdsWithinCapacity(
-  currentRunnerIds: string[],
-  nextRunnerIds: string[],
-  targetRunnerCount: number,
-): string[] {
-  const selected = [...currentRunnerIds];
-  const selectedSet = new Set(selected);
-
-  for (const runnerId of nextRunnerIds) {
-    if (selectedSet.has(runnerId) || selected.length >= targetRunnerCount) {
-      continue;
-    }
-
-    selected.push(runnerId);
-    selectedSet.add(runnerId);
-  }
-
-  return selected;
+function emptyRaceResult(seed: string, tickSeconds: number): RaceResult {
+  return { seed, tickSeconds, placements: [], runners: [], timeline: [], skillEvents: [], warnings: [] };
 }
 
 function normalizeStats(stats: RunnerBuild["stats"]): RunnerBuild["stats"] {

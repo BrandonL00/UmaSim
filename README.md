@@ -473,6 +473,33 @@ The UI should feel like a dense but friendly strategy tool: fast selectors, read
 - [Uma Musume: Pretty Derby overview](https://en.wikipedia.org/wiki/Umamusume%3A_Pretty_Derby)
 - [PC Gamer build guide](https://www.pcgamer.com/games/sim/umamusume-build-strategy/)
 
+### Race opponents
+
+The roster starts empty. **My Umas** and the Uma Library show only saved
+builds; generated opponents are temporary race entrants, collapsed by default
+under **Generated opponents**. Adding a saved or newly imported Uma to a
+full race replaces a generated opponent first, never another personal entrant.
+Choose the field size in Roster (CM presets start at nine entrants).
+
+By default, open slots are filled when running a race. Turn off **Auto-fill
+open slots on run** to run only the entered builds. **Fill opponents** previews
+a complete field, **Reroll opponents** replaces the generated portion, and
+**Clear opponents** removes it. Course, conditions and strength changes clear
+the generated portion so the next fill is appropriate to the new setup.
+
+- **Standard:** fixed, course-aware competitive estimates, independent of the
+  user's build stats.
+- **Strong:** higher-end synthetic builds, intended as a stress test.
+- **Matched:** optional estimates based on the entered personal builds' stats,
+  not on simulated wins. With no personal builds, falls back to Standard.
+
+A batch uses one materialized field for every race. Use the same field and
+simulation seed to compare builds; reroll to test a different set of opponents.
+Race logs store the actual entrants, so loading a saved run does not regenerate
+them. The generator is heuristic, not a prediction of the real matchmaking
+population or a proof of optimal builds. See [opponent calibration](docs/generated-opponents.md)
+for assumptions and limitations.
+
 ### Screenshot import
 
 Open **Roster → Add Uma → Screenshot** (or use **Add Uma** in the Uma

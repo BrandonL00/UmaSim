@@ -11,6 +11,9 @@ import {
 } from "lucide-react";
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { characterTemplates } from "../../../data/characters";
+import type { OpponentStrength } from "../../../data/generatedOpponents";
+import { isTemporaryOpponentId } from "../../../domain/uma/roster";
+import "./opponentRoster.css";
 import type { Placement, RaceTeam } from "../../../domain/race/engines/v2/types";
 import type { Mood, RunnerBuild, StatKey, Strategy } from "../../../domain/uma/types";
 
@@ -33,6 +36,12 @@ export type UmaListPanelProps = {
   onChangeTeam: (teamId: string, updates: Partial<Pick<RaceTeam, "name" | "color">>) => void;
   onChangeTeamMode: (mode: "individual" | "teams") => void;
   onFillRaceField: () => void;
+  onClearGenerated: () => void;
+  opponentStrength: OpponentStrength;
+  onOpponentStrengthChange: (strength: OpponentStrength) => void;
+  autoFillOpponents: boolean;
+  onAutoFillOpponentsChange: (enabled: boolean) => void;
+  savedRunnerIds: string[];
   onTargetRunnerCountChange: (count: number) => void;
   onToggle: () => void;
   onInspectRunner: (runnerId: string) => void;
@@ -60,6 +69,12 @@ export function UmaListPanel({
   onChangeTeam,
   onChangeTeamMode,
   onFillRaceField,
+  onClearGenerated,
+  opponentStrength,
+  onOpponentStrengthChange,
+  autoFillOpponents,
+  onAutoFillOpponentsChange,
+  savedRunnerIds,
   onTargetRunnerCountChange,
   onToggle,
   onInspectRunner,
@@ -86,7 +101,10 @@ export function UmaListPanel({
   const selectedRunners = selectedRunnerIds
     .map((id) => runners.find((runner) => runner.id === id))
     .filter((runner): runner is RunnerBuild => runner !== undefined);
-  const availableRunners = runners.filter((runner) => !selectedSet.has(runner.id));
+  const savedIds = new Set(savedRunnerIds);
+  const availableRunners = runners.filter(runner => savedIds.has(runner.id) && !selectedSet.has(runner.id));
+  const generatedCount = selectedRunners.filter(runner => isTemporaryOpponentId(runner.id)).length;
+  const personalCount = selectedRunners.length - generatedCount;
   const unassignedRunners = selectedRunners.filter((runner) => {
     const teamId = runnerTeamIds[runner.id];
     return !teamId || !knownTeamIds.has(teamId);
@@ -135,7 +153,7 @@ export function UmaListPanel({
           <img alt="" src={template?.thumbImg ?? ""} />
           <span>
             <strong>{runner.characterName}</strong>
-            <small>{runner.buildName}</small>
+            <small>{isTemporaryOpponentId(runner.id) ? "Generated opponent" : runner.buildName}</small>
           </span>
         </button>
         {selected ? (
@@ -227,6 +245,7 @@ export function UmaListPanel({
             onClick={() => selected
               ? onRemoveRunnerFromField(runner.id)
               : onMoveRunnerToField(runner.id, mobileTeamChoices[runner.id] || undefined)}
+            disabled={!selected && personalCount >= targetRunnerCount}
             type="button"
           >
             {selected ? <Trash2 size={15} /> : <Plus size={15} />}
@@ -237,6 +256,18 @@ export function UmaListPanel({
       </article>
     );
   };
+
+  function renderEntries(entries: RunnerBuild[]) {
+    const personal = entries.filter(runner => !isTemporaryOpponentId(runner.id));
+    const generated = entries.filter(runner => isTemporaryOpponentId(runner.id));
+    return <>
+      {personal.map(runner => renderRunner(runner, true))}
+      {generated.length ? <details className="generated-entries">
+        <summary>Generated opponents <span>{generated.length}</span></summary>
+        <div className="field-runner-list">{generated.map(runner => renderRunner(runner, true))}</div>
+      </details> : null}
+    </>;
+  }
 
   return (
     <aside className="panel runner-panel field-drawer is-open">
@@ -254,23 +285,37 @@ export function UmaListPanel({
         <button className="ghost-button" onClick={onOpenBuilder} type="button"><Plus size={16} /> Add Uma</button>
       </div>
 
-      <div className="field-roster-controls">
-        <label>
-          <span>Runners</span>
-          <input
-            aria-label="Declared runner count"
-            max={maxRunnerCount}
-            min={1}
-            onChange={(event) => onTargetRunnerCountChange(Number(event.target.value))}
-            type="number"
-            value={targetRunnerCount}
-          />
-          <small>Max {maxRunnerCount}</small>
+      <section className="opponent-controls" aria-label="Opponent settings">
+        <div className="opponent-settings-grid">
+          <label>
+            <span>Runners</span>
+            <input aria-label="Declared runner count" max={maxRunnerCount} min={1}
+              onChange={event => onTargetRunnerCountChange(Number(event.target.value))}
+              type="number" value={targetRunnerCount} />
+          </label>
+          <label>
+            <span>Opponent strength</span>
+            <select value={opponentStrength} onChange={event => onOpponentStrengthChange(event.target.value as OpponentStrength)}>
+              <option value="standard">Standard</option>
+              <option value="strong">Strong</option>
+              <option value="matched">Matched to my Umas</option>
+            </select>
+          </label>
+        </div>
+        <label className="opponent-autofill">
+          <input type="checkbox" checked={autoFillOpponents} onChange={event => onAutoFillOpponentsChange(event.target.checked)} />
+          <span>Auto-fill open slots on run</span>
         </label>
-        <button className="ghost-button" disabled={selectedRunnerIds.length >= targetRunnerCount} onClick={onFillRaceField} type="button">
-          <Dices size={16} /> Fill roster
-        </button>
-      </div>
+        <small className="opponent-note">
+          {opponentStrength === "standard" ? "Course-aware synthetic builds." : opponentStrength === "strong" ? "Higher-end synthetic builds for a tougher field." : "Uses entered build stats, not win-rate balancing. Standard if none entered."}
+        </small>
+        <div className="opponent-actions">
+          <button className="ghost-button" disabled={personalCount >= targetRunnerCount} onClick={onFillRaceField} type="button">
+            <Dices size={16} /> {generatedCount ? "Reroll opponents" : "Fill opponents"}
+          </button>
+          {generatedCount > 0 ? <button className="ghost-button" onClick={onClearGenerated} type="button">Clear opponents</button> : null}
+        </div>
+      </section>
 
       <section className="team-mode-card">
         <div className="team-mode-toggle" role="group" aria-label="Race team mode">
@@ -290,12 +335,12 @@ export function UmaListPanel({
           onDrop={dropIntoAvailable}
         >
           <div className="runner-lane-heading">
-            <strong>Builds</strong>
+            <strong>My Umas</strong>
             <span>{availableRunners.length}</span>
           </div>
           <div className="field-runner-list">
             {availableRunners.length ? availableRunners.map((runner) => renderRunner(runner, false)) : (
-              <p className="runner-lane-empty">All builds entered.</p>
+              <p className="runner-lane-empty">{savedRunnerIds.length ? "All saved Umas entered." : "Add an Uma to start your library."}</p>
             )}
           </div>
         </section>
@@ -312,7 +357,7 @@ export function UmaListPanel({
                 <span>{selectedRunners.length}</span>
               </div>
               <div className="field-runner-list">
-                {selectedRunners.map((runner) => renderRunner(runner, true))}
+                {selectedRunners.length ? renderEntries(selectedRunners) : <p className="runner-lane-empty">No entries yet.</p>}
               </div>
             </section>
           ) : (
@@ -351,7 +396,7 @@ export function UmaListPanel({
                       </button>
                     </div>
                     <div className="field-runner-list">
-                      {teamRunners.length ? teamRunners.map((runner) => renderRunner(runner, true)) : (
+                      {teamRunners.length ? renderEntries(teamRunners) : (
                         <p className="runner-lane-empty">Drop runners here</p>
                       )}
                     </div>
@@ -368,7 +413,7 @@ export function UmaListPanel({
                     <strong>Independent</strong>
                     <span>{unassignedRunners.length}</span>
                   </div>
-                  <div className="field-runner-list">{unassignedRunners.map((runner) => renderRunner(runner, true))}</div>
+                  <div className="field-runner-list">{renderEntries(unassignedRunners)}</div>
                 </section>
               ) : null}
             </>

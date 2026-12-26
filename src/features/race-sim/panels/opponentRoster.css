@@ -1,0 +1,60 @@
+.opponent-controls {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 3%);
+}
+.opponent-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(66px, .42fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.opponent-settings-grid label { display: grid; gap: 4px; min-width: 0; }
+.opponent-settings-grid label > span {
+  color: #b9c8c0;
+  font-size: 11px;
+  font-weight: 800;
+}
+.opponent-settings-grid input,
+.opponent-settings-grid select { min-width: 0; width: 100%; min-height: 42px; }
+.opponent-autofill { display: flex; align-items: center; gap: 9px; color: #d8ebe3; font-size: 13px; min-height: 44px; }
+.opponent-autofill input { width: 19px; height: 19px; flex: 0 0 auto; accent-color: #55b89c; }
+.opponent-note { color: #a2b2a9; font-size: 11px; overflow-wrap: anywhere; }
+.opponent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.opponent-actions button { min-width: 0; min-height: 44px; flex: 1 1 130px; justify-content: center; white-space: normal; }
+.generated-entries {
+  min-width: 0;
+  border: 1px solid rgb(255 255 255 / 11%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 3%);
+}
+.generated-entries > summary {
+  min-height: 44px;
+  padding: 12px;
+  cursor: pointer;
+  color: #d5e6dd;
+  font-size: 13px;
+  font-weight: 750;
+}
+.generated-entries > summary span { color: #9fb3ab; margin-left: 6px; }
+.generated-entries > .field-runner-list { padding: 0 8px 8px; }
+.analysis-controls .opponent-run-note {
+  grid-column: 1 / -1;
+  color: #a2b2a9;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* An empty personal-build lane shouldn't force a long scroll past it. */
+@media (max-width: 900px) {
+  .available-runner-lane:not(:has(.field-runner-card)) { min-height: 0; }
+  .available-runner-lane .runner-lane-empty { margin: 4px 0 0; }
+}
+@media (max-width: 640px) {
+  /* Cover the drawer's top padding when the heading sticks during a scroll. */
+  .field-drawer .panel-heading { box-shadow: 0 -14px 0 #141d1c; }
+}

@@ -18,6 +18,8 @@ const seasons: RaceSeason[] = ["spring", "summer", "fall", "winter", "cherryBlos
 
 export type SetupPanelProps = {
   batchRunCount: BatchRunCount;
+  rosterSummary: string;
+  canRun: boolean;
   groundCondition: GroundCondition;
   isSimulating: boolean;
   onBatchRunCountChange: (count: BatchRunCount) => void;
@@ -51,6 +53,8 @@ export type SetupPanelProps = {
 
 export function SetupPanel({
   batchRunCount,
+  rosterSummary,
+  canRun,
   groundCondition,
   isSimulating,
   onBatchRunCountChange,
@@ -181,10 +185,11 @@ export function SetupPanel({
           </select>
           <small className="field-note">Finer ticks take longer.</small>
         </label>
-        <button className="primary-button analysis-run-button" disabled={isSimulating} onClick={() => void onRunAnalysis()} type="button">
+        <button className="primary-button analysis-run-button" disabled={isSimulating || !canRun} onClick={() => void onRunAnalysis()} type="button">
           {isSimulating ? <LoaderCircle className="simulation-spinner" size={16} /> : <BarChart3 size={16} />}
           {isSimulating ? "Running…" : `Run ${batchRunCount} races`}
         </button>
+        <small className="opponent-run-note" aria-live="polite">{canRun ? rosterSummary : "Add an Uma or enable auto-fill in Roster."}</small>
       </div>
 
       <div className="compact-grid three">
@@ -239,7 +244,7 @@ export function SetupPanel({
             </button>
           </div>
         </label>
-        <button className="ghost-button replay-seed-button" disabled={isSimulating} onClick={() => void onRunReplay()} type="button">
+        <button className="ghost-button replay-seed-button" disabled={isSimulating || !canRun} onClick={() => void onRunReplay()} type="button">
           {isSimulating ? <LoaderCircle className="simulation-spinner" size={16} /> : <Play size={16} />}
           {isSimulating ? "Replaying…" : "Replay seed"}
         </button>
