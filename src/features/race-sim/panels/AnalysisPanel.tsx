@@ -21,13 +21,14 @@ import type { RunnerBuild } from "../../../domain/uma/types";
 import { createV4GlobalSkillEngineMap } from "../../../domain/race/engines/v4/skillMetadata";
 import { defaultRaceEngine } from "../../../domain/race/engineRegistry";
 import { SkillImpactPanel } from "./SkillImpactPanel";
+import { BuildPlannerPanel } from "./BuildPlannerPanel";
 
 const accuracyStatusCounts = countAccuracyStatuses();
 const globalSkillCoverage = buildGlobalSkillCoverageReport(globalSkills);
 const sourceOnlySkillCount = defaultRaceEngine.id === "v4" ? createV4GlobalSkillEngineMap().size - createGlobalSkillEngineMap().size : 0;
 const debugLogsAvailable = import.meta.env.DEV;
 
-export type BatchView = "overview" | "runs" | "skills" | "impact";
+export type BatchView = "overview" | "runs" | "skills" | "impact" | "planner";
 
 export type SimulationCoverage = EquippedCoverage;
 
@@ -193,10 +194,12 @@ export function AnalysisPanel({
           <Flag aria-hidden="true" size={30} strokeWidth={1.7} />
           <div>
             <strong>Ready to race</strong>
-            <p>Replay a seed for a detailed trace, or run a batch for aggregate results.</p>
+            <p>Run a batch for analysis and Build Planner, or replay a seed for a detailed trace.</p>
           </div>
         </div>
       )}
+
+      {!batchActive && hasRunSimulation ? <p className="batch-analysis-intro">Run a batch to open Build Planner with a fixed race field.</p> : null}
 
       <RunHistory
         logs={runHistory}
@@ -404,10 +407,11 @@ function BatchAnalysis({
         <Download size={14} /> Save batch
       </button>
       <div className="batch-tabs" role="tablist" aria-label="Batch analysis views">
-        {(["overview", "runs", "skills", "impact"] as const).map((tab) => (
+        {(["overview", "runs", "skills", "impact", "planner"] as const).map((tab) => (
           <button
             aria-selected={view === tab}
-            className={view === tab ? "is-selected" : ""}
+            aria-label={tab === "planner" ? "Build Planner" : undefined}
+            className={(view === tab ? "is-selected" : "") + (tab === "planner" ? " planner-tab" : "")}
             key={tab}
             onClick={() => onViewChange(tab)}
             role="tab"
@@ -427,6 +431,7 @@ function BatchAnalysis({
       {view === "runs" ? <BatchRuns result={result} onOpenReplay={onOpenReplay} /> : null}
       {view === "skills" ? <BatchSkills result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} /> : null}
       {view === "impact" ? <SkillImpactPanel batch={result} busy={busy} /> : null}
+      {view === "planner" ? <BuildPlannerPanel batch={result} busy={busy} /> : null}
     </div>
   );
 }
