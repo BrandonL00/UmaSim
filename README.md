@@ -444,6 +444,8 @@ Accuracy needs measurement. We should build a validation suite with benchmark sc
 
 The output should let us compare activation timing, activation rate, finish ordering, stamina trends, and speed profiles.
 
+For independent game observations, use [observed-race validation](docs/observed-race-validation.md). The separate observed-data CLI reports stochastic placement, timing, and activation discrepancies; synthetic regression tests are not game-parity evidence.
+
 ### Near-Term Implementation Order
 
 The first serious accuracy pass should happen in this order:

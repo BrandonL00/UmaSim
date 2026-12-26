@@ -23,7 +23,8 @@
 		"test:validation:mechanics": "vitest run src/tests/validationMechanics.test.ts",
 		"test:validation:benchmarks": "vitest run src/tests/validationBenchmarks.test.ts",
 		"test:validation:source": "vitest run src/tests/validationSourceCases.test.ts",
-		"preview": "vite preview"
+		"preview": "vite preview",
+		"validate:observed": "node scripts/validate-observed-races.mjs"
 	},
 	"dependencies": {
 		"@tesseract.js-data/eng": "1.0.0",
