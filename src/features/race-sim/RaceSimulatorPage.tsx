@@ -1213,6 +1213,7 @@ export function RaceSimulatorPage() {
           runHistory={runHistory}
           runMode={runMode}
           selectedRunners={selectedRunners}
+          savedUmas={savedUmas}
           simulationCoverage={simulationCoverage}
         />
       </section>

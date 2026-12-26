@@ -1,0 +1,24 @@
+.team-analysis { min-width: 0; display: grid; gap: 10px; padding: 10px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 8px; }
+.team-analysis header h3 { font-size: 16px; color: #f4f8f1; margin: 0 0 3px; }
+.team-analysis p, .team-analysis small, .team-analysis summary { color: #a9beb5; font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+.team-analysis-summaries, .team-analysis-controls { display: grid; gap: 7px; min-width: 0; }
+.team-analysis-card { display: grid; gap: 6px; min-width: 0; padding: 8px; background: rgb(0 0 0 / 14%); border: 1px solid rgb(255 255 255 / 8%); border-radius: 6px; }
+.team-analysis-title, .team-analysis-member { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13px; color: #e8eee5; min-width: 0; }
+.team-analysis-title strong, .team-analysis-member span { overflow-wrap: anywhere; min-width: 0; flex: 1 1 100px; }
+.team-analysis-title b { color: #b8e5d8; white-space: nowrap; }
+.team-analysis-member b { font-size: 12px; }
+.team-analysis-member { padding: 5px 0; border-top: 1px solid rgb(255 255 255 / 7%); }
+.team-analysis-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; min-width: 0; color: #a9beb5; font-size: 11px; }
+.team-analysis-metrics b { color: #f0f5ef; display: block; overflow-wrap: anywhere; font-size: 13px; }
+.team-analysis-controls label { display: grid; min-width: 0; gap: 3px; font-size: 12px; color: #b8c7bd; font-weight: 700; }
+.team-analysis-controls select { min-width: 0; width: 100%; min-height: 44px; border: 1px solid rgb(255 255 255 / 16%); background: #20322d; color: #f4f8f1; border-radius: 6px; padding: 6px 8px; font-size: 16px; text-overflow: ellipsis; }
+.team-analysis-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-analysis-actions button { min-height: 44px; }
+.team-analysis-progress { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: #b8c7bd; }
+.team-analysis-progress progress { min-width: 0; width: 100%; accent-color: #51c9a6; }
+.team-analysis summary { cursor: pointer; min-height: 36px; align-content: center; color: #b8c7bd; }
+.team-analysis details p { margin-block: 5px; }
+.team-analysis-title .team-positive { color: #80e5ba; }
+.team-analysis-title .team-negative { color: #f5b2b2; }
+.batch-tabs:has([data-team-tab]) { flex-wrap: wrap; }
+.batch-tabs:has([data-team-tab]) button { flex: 1 1 72px; }

@@ -495,6 +495,9 @@ the generated portion so the next fill is appropriate to the new setup.
 - **Matched:** uses personal builds' individual stats and skill counts, then
   calibrates temporary opponents against separate pilot races. With no suitable
   personal builds, falls back to Standard. Matching does not force equal odds.
+- **CM profile:** builds and debuffers informed by the selected cup. CM22 uses
+  published community room-match aggregates; other courses use labeled guide
+  estimates. See [CM opponent profiles](docs/cm-opponent-profiles.md).
 
 A batch uses one materialized field for every race. Use the same field and
 simulation seed to compare builds; reroll to test a different set of opponents.
@@ -616,3 +619,42 @@ remain approximate, so these numbers describe this simulation, not actual
 game win probabilities. Export the report for its exact setup, seed list,
 engine/data provenance and metrics. Changing tabs, selecting a different batch,
 or cancelling stops unfinished analysis; partial results are discarded.
+
+
+### Build Planner
+
+Run a batch, then choose **Planner**. It reuses the exact materialized field
+instead of generating easier or harder opponents for each proposed build.
+
+- **Stats:** choose a personal Uma, total displayed stat budget and objective.
+  Optionally lock stats, set caps and preserve minimum stamina. Search a
+  bounded set of allocations, then independently check one finalist.
+- **Skills:** select skills and inherited uniques you can actually obtain, set
+  the adjustable base skill-point budget, and optionally lock existing skills.
+  Prerequisites are counted once and superseded ranks do not stack. Existing
+  evolved, source-only or unpriced skills are kept fixed; account for their
+  costs separately. No training/deck/inheritance acquisition is inferred.
+
+Both searches compare the same opponents and paired seeds, separate search
+seeds from independent evaluation seeds, show uncertainty and support cancel
+and export. A failed holdout is reported as no improvement. Nothing is
+automatically saved to your Uma Library. See [stat optimization](docs/stat-optimizer.md)
+and [skill budget optimization](docs/skill-budget-optimizer.md).
+
+### Team analysis
+
+Assign explicit teams in Roster, run a batch and open **Teams**. The team
+summary counts first-place wins and joint podium outcomes. Compare an alternate
+saved Uma in one teammate's slot using the same field and exact baseline
+seeds. Other entrants and entry metadata remain fixed, and the alternate
+retains its own stats and skills. See [team analysis](docs/team-analysis.md).
+
+### Observed race validation
+
+The [observed race validation report](docs/observed-race-validation.md)
+distinguishes external captures, historical measured mechanic rates and
+synthetic tests. Use the pinned public-capture audit and strict observed-race
+CLI to evaluate a model revision, rather than judging exact outcomes from
+different random seeds. Game-version, missing-input and skill-coverage
+limitations are explicit. Build Planner results are simulator-based estimates,
+not validated tournament win probabilities.

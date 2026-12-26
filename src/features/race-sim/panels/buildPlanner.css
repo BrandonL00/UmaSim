@@ -44,6 +44,9 @@
   .batch-analysis > .batch-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .build-planner-stat-table th, .build-planner-stat-table td { padding-inline: 1px; font-size: 11px; }
 }
+@media (max-width: 480px) {
+  .batch-analysis > .batch-tabs:has([data-team-tab]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .build-planner-modes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
 .build-planner-modes button { min-height: 44px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 6px; background: rgb(255 255 255 / 5%); color: #b8c7bd; font-weight: 750; }
 .build-planner-modes button[aria-pressed="true"] { background: rgb(45 140 120 / 20%); border-color: rgb(45 140 120 / 48%); color: #d6f2e9; }

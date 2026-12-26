@@ -17,18 +17,19 @@ import type {
 import type { RaceRunLog } from "../../../domain/race-config/runHistory";
 import type { RaceResult, RaceSetup } from "../../../domain/race/engines/v2/types";
 import { buildGlobalSkillCoverageReport, type EquippedCoverage } from "../../../validation/globalSkillCoverage";
-import type { RunnerBuild } from "../../../domain/uma/types";
+import type { RunnerBuild, StoredUma } from "../../../domain/uma/types";
 import { createV4GlobalSkillEngineMap } from "../../../domain/race/engines/v4/skillMetadata";
 import { defaultRaceEngine } from "../../../domain/race/engineRegistry";
 import { SkillImpactPanel } from "./SkillImpactPanel";
 import { BuildPlannerPanel } from "./BuildPlannerPanel";
+import { TeamAnalysisPanel } from "./TeamAnalysisPanel";
 
 const accuracyStatusCounts = countAccuracyStatuses();
 const globalSkillCoverage = buildGlobalSkillCoverageReport(globalSkills);
 const sourceOnlySkillCount = defaultRaceEngine.id === "v4" ? createV4GlobalSkillEngineMap().size - createGlobalSkillEngineMap().size : 0;
 const debugLogsAvailable = import.meta.env.DEV;
 
-export type BatchView = "overview" | "runs" | "skills" | "impact" | "planner";
+export type BatchView = "overview" | "runs" | "skills" | "impact" | "planner" | "teams";
 
 export type SimulationCoverage = EquippedCoverage;
 
@@ -54,6 +55,7 @@ export type AnalysisPanelProps = {
   runHistory: RaceRunLog[];
   runMode: "replay" | "analysis";
   selectedRunners: RunnerBuild[];
+  savedUmas: readonly StoredUma[];
   simulationCoverage: SimulationCoverage;
 };
 
@@ -79,6 +81,7 @@ export function AnalysisPanel({
   runHistory,
   runMode,
   selectedRunners,
+  savedUmas,
   simulationCoverage,
 }: AnalysisPanelProps) {
   const batchActive = runMode === "analysis" && batchResult !== null;
@@ -151,6 +154,7 @@ export function AnalysisPanel({
           onInspect={onInspectBatchRunner}
           onOpenReplay={onOpenReplay}
           result={batchResult}
+          savedUmas={savedUmas}
           view={batchView}
           onViewChange={onBatchViewChange}
         />
@@ -383,6 +387,7 @@ type BatchAnalysisProps = {
   onOpenReplay: (runIndex: number) => void;
   onViewChange: (view: BatchView) => void;
   result: RaceBatchResult;
+  savedUmas: readonly StoredUma[];
   view: BatchView;
 };
 
@@ -397,7 +402,11 @@ function BatchAnalysis({
   onOpenReplay,
   onBackToBatch,
   onExport,
+  savedUmas,
 }: BatchAnalysisProps) {
+  const hasTeams = result.setup.runners.some(runner => runner.teamId?.trim());
+  const tabs: BatchView[] = ["overview", "runs", "skills", "impact", "planner"];
+  if (hasTeams) tabs.push("teams");
   return (
     <div className="batch-analysis">
       <p className="batch-analysis-intro">
@@ -407,10 +416,11 @@ function BatchAnalysis({
         <Download size={14} /> Save batch
       </button>
       <div className="batch-tabs" role="tablist" aria-label="Batch analysis views">
-        {(["overview", "runs", "skills", "impact", "planner"] as const).map((tab) => (
+        {tabs.map((tab) => (
           <button
             aria-selected={view === tab}
             aria-label={tab === "planner" ? "Build Planner" : undefined}
+            data-team-tab={tab === "teams" ? "" : undefined}
             className={(view === tab ? "is-selected" : "") + (tab === "planner" ? " planner-tab" : "")}
             key={tab}
             onClick={() => onViewChange(tab)}
@@ -432,6 +442,7 @@ function BatchAnalysis({
       {view === "skills" ? <BatchSkills result={result} inspectedRunner={inspectedRunner} onInspect={onInspect} /> : null}
       {view === "impact" ? <SkillImpactPanel batch={result} busy={busy} /> : null}
       {view === "planner" ? <BuildPlannerPanel batch={result} busy={busy} /> : null}
+      {view === "teams" && hasTeams ? <TeamAnalysisPanel batch={result} busy={busy} savedUmas={savedUmas} /> : null}
     </div>
   );
 }
