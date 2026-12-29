@@ -12,8 +12,8 @@ describe("V4 source-only spirit skills",()=>{
     const map=createV4GlobalSkillEngineMap();
     const official=createGlobalSkillEngineMap();
     const v4=getRaceEngine("v4");
-    expect(official.size).toBe(956);
-    expect(map.size).toBe(966);
+    expect(official.size).toBe(966);
+    expect(map.size).toBe(976);
     for(const option of unmodeledSourceSkillOptions){
       expect(official.has(option.id)).toBe(false);
       const skill=map.get(option.id)!;

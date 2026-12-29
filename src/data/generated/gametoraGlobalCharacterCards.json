@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-21T06:55:57.869Z",
+  "generatedAt": "2026-12-29T01:47:59.963Z",
   "importerVersion": "1",
   "server": "global",
   "source": {
     "provider": "gametora.com",
     "charactersPage": "https://gametora.com/umamusume/characters",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
-    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.30dc5de8.json",
-    "manifestHash": "30dc5de8"
+    "cardsUrl": "https://gametora.com/data/umamusume/character-cards.f0d46734.json",
+    "manifestHash": "f0d46734"
   },
-  "count": 120,
+  "count": 122,
   "characterCount": 76,
   "cards": [
     {
@@ -4327,6 +4327,86 @@
       "evolvedSkills": []
     },
     {
+      "cardId": 107102,
+      "characterId": 1071,
+      "characterName": "Mejiro Ardan",
+      "characterNameJp": "メジロアルダン",
+      "outfitTitle": "[Neige Émeraude]",
+      "variant": "ballroom",
+      "rarity": 3,
+      "releaseGlobal": "2026-12-27",
+      "urlName": "107102-mejiro-ardan",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1071_107102.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1071_107102.png",
+      "aptitudes": [
+        "A",
+        "F",
+        "E",
+        "B",
+        "A",
+        "D",
+        "C",
+        "A",
+        "D",
+        "G"
+      ],
+      "baseStats": [
+        95,
+        95,
+        77,
+        85,
+        98
+      ],
+      "fourStarStats": [
+        105,
+        105,
+        86,
+        94,
+        110
+      ],
+      "fiveStarStats": [
+        116,
+        116,
+        94,
+        103,
+        121
+      ],
+      "statBonuses": [
+        8,
+        8,
+        0,
+        0,
+        14
+      ],
+      "uniqueSkillIds": [
+        110711
+      ],
+      "innateSkillIds": [
+        201902,
+        200032,
+        201102
+      ],
+      "awakeningSkillIds": [
+        200472,
+        200471,
+        201322,
+        201103
+      ],
+      "eventSkillIds": [
+        200582,
+        201532,
+        200722,
+        201142,
+        201112,
+        201702,
+        201212,
+        200732,
+        200462,
+        200352
+      ],
+      "evolvedSkills": []
+    },
+    {
       "cardId": 107401,
       "characterId": 1074,
       "characterName": "Mejiro Bright",
@@ -6265,6 +6345,86 @@
         201052,
         201062,
         200722,
+        201702,
+        201902,
+        202012
+      ],
+      "evolvedSkills": []
+    },
+    {
+      "cardId": 106902,
+      "characterId": 1069,
+      "characterName": "Sakura Chiyono O",
+      "characterNameJp": "サクラチヨノオー",
+      "outfitTitle": "[Fleur Enneigée]",
+      "variant": "ballroom",
+      "rarity": 3,
+      "releaseGlobal": "2026-12-27",
+      "urlName": "106902-sakura-chiyono-o",
+      "imageUrl": "https://gametora.com/images/umamusume/characters/chara_stand_1069_106902.png",
+      "thumbnailUrl": "https://gametora.com/images/umamusume/characters/thumb/chara_stand_1069_106902.png",
+      "aptitudes": [
+        "A",
+        "G",
+        "E",
+        "A",
+        "A",
+        "E",
+        "B",
+        "A",
+        "F",
+        "G"
+      ],
+      "baseStats": [
+        93,
+        83,
+        99,
+        82,
+        93
+      ],
+      "fourStarStats": [
+        103,
+        93,
+        110,
+        91,
+        103
+      ],
+      "fiveStarStats": [
+        114,
+        102,
+        121,
+        100,
+        113
+      ],
+      "statBonuses": [
+        8,
+        0,
+        14,
+        0,
+        8
+      ],
+      "uniqueSkillIds": [
+        110691
+      ],
+      "innateSkillIds": [
+        200362,
+        200682,
+        202092
+      ],
+      "awakeningSkillIds": [
+        200732,
+        200361,
+        201322,
+        202091
+      ],
+      "eventSkillIds": [
+        201532,
+        201052,
+        201062,
+        200722,
+        202412,
+        200582,
+        200572,
         201702,
         201902,
         202012

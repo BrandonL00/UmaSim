@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-21T06:55:58.003Z",
+  "generatedAt": "2026-12-29T01:48:01.794Z",
   "importerVersion": "1",
   "server": "global",
   "source": {
     "provider": "gametora.com",
     "skillsPage": "https://gametora.com/umamusume/skills",
     "manifestUrl": "https://gametora.com/data/manifests/umamusume.json",
-    "skillsUrl": "https://gametora.com/data/umamusume/skills.da07981b.json",
-    "manifestHash": "da07981b"
+    "skillsUrl": "https://gametora.com/data/umamusume/skills.dd846bf0.json",
+    "manifestHash": "dd846bf0"
   },
-  "count": 836,
+  "count": 844,
   "skills": [
     {
       "id": "10071",
@@ -10618,6 +10618,162 @@
       }
     },
     {
+      "id": "110691",
+      "name": "Watch! Me! BLOOM!",
+      "oldEnglishName": "Bloom! Blossom! Sakura!",
+      "japaneseName": "咲け咲け！私！",
+      "description": "If the skill user engaged in a challenge mid-race, her determination to realize her dreams increases acceleration continuously when well-positioned with 650m remaining.",
+      "oldEnglishDescription": "If you were blocked from the side during the Middle Leg, then with 650 m remaining in the race, if you're in a good position, your acceleration will increase",
+      "japaneseDescription": "レース中盤に競り合っていた場合残り650m地点で好位置だと夢を叶えるため加速力を上げ続ける",
+      "rarity": "unique",
+      "rarityValue": 5,
+      "iconId": 20043,
+      "cost": null,
+      "activation": 0,
+      "tags": [
+        "nac"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "remain_distance<=651&remain_distance>=649&order_rate<=40&order_rate>=30",
+          "precondition": "phase==1&blocked_side_continuetime>=2",
+          "baseTimeMs": 50000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 31,
+              "value": 4000
+            }
+          ]
+        }
+      ],
+      "geneVersion": {
+        "id": "910691",
+        "name": "Watch! Me! BLOOM!",
+        "description": "If the skill user engaged in a challenge mid-race, slightly increase acceleration continuously when well-positioned with 650m remaining.",
+        "cost": 200,
+        "rarity": "normal",
+        "iconId": 20041,
+        "conditionGroups": [
+          {
+            "condition": "remain_distance<=651&remain_distance>=649&order_rate<=40&order_rate>=30",
+            "precondition": "phase==1&blocked_side_continuetime>=2",
+            "baseTimeMs": 30000,
+            "cooldownMs": null,
+            "effects": [
+              {
+                "type": 31,
+                "value": 2000
+              }
+            ]
+          }
+        ]
+      },
+      "sourceIds": {
+        "characterIds": [
+          106902
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "110711",
+      "name": "Danser le Présent",
+      "oldEnglishName": "Danser le Présent",
+      "japaneseName": "Danser le présent",
+      "description": "Expend endurance to increase velocity and slightly surge ahead when well-positioned on the final straight late-race with another runner close behind.",
+      "oldEnglishDescription": "During the last straight of the Final Leg, if there are other girls closely behind you while you're in a good position, use extra stamina to increase your speed and get a slight speed boost",
+      "japaneseDescription": "終盤以降の最終直線で好位置にいるとき後ろのウマ娘との差が1バ身以内だと持久力を使って速度が上がりわずかに前に出る",
+      "rarity": "unique",
+      "rarityValue": 5,
+      "iconId": 20013,
+      "cost": null,
+      "activation": 0,
+      "tags": [
+        "l_2",
+        "l_3",
+        "f_s",
+        "str",
+        "nac"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "phase>=2&is_finalcorner==1&corner==0&order_rate>=20&order_rate<=40&bashin_diff_behind<=1",
+          "precondition": null,
+          "baseTimeMs": 50000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 3500
+            },
+            {
+              "type": 22,
+              "value": 1500
+            },
+            {
+              "type": 9,
+              "value": -300
+            }
+          ]
+        }
+      ],
+      "geneVersion": {
+        "id": "910711",
+        "name": "Danser le Présent",
+        "description": "Expend endurance to slightly increase velocity and minimally surge ahead when well-positioned on the final straight late-race with another runner close behind.",
+        "cost": 200,
+        "rarity": "normal",
+        "iconId": 20011,
+        "conditionGroups": [
+          {
+            "condition": "phase>=2&is_finalcorner==1&corner==0&order_rate>=20&order_rate<=40&bashin_diff_behind<=1",
+            "precondition": null,
+            "baseTimeMs": 30000,
+            "cooldownMs": null,
+            "effects": [
+              {
+                "type": 27,
+                "value": 1500
+              },
+              {
+                "type": 22,
+                "value": 350
+              },
+              {
+                "type": 9,
+                "value": -300
+              }
+            ]
+          }
+        ]
+      },
+      "sourceIds": {
+        "characterIds": [
+          107102
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
       "id": "120011",
       "name": "Dreams Donned with Pride!",
       "oldEnglishName": "Dignified Dreamlike Brocade",
@@ -11241,7 +11397,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          103101
+          103101,
+          107102
         ],
         "characterEvoIds": [
           100101,
@@ -15583,6 +15740,7 @@
           100802,
           100902,
           106802,
+          107102,
           104501
         ],
         "scenarioIds": []
@@ -15687,7 +15845,8 @@
         "characterIds": [
           101302,
           101601,
-          105101
+          105101,
+          106902
         ],
         "characterEvoIds": [],
         "scenarioIds": [
@@ -15746,6 +15905,7 @@
           101501,
           101601,
           105101,
+          106902,
           101401
         ],
         "characterEvoIds": [
@@ -16516,7 +16676,8 @@
           102202,
           103401,
           103402,
-          105701
+          105701,
+          107102
         ],
         "scenarioIds": [
           4,
@@ -16574,6 +16735,7 @@
         "characterIds": [
           105801,
           107401,
+          107102,
           105201
         ],
         "characterEvoIds": [],
@@ -16629,6 +16791,7 @@
           101102,
           105801,
           107401,
+          107102,
           102701,
           105201
         ],
@@ -17791,7 +17954,8 @@
           102201,
           100502,
           102202,
-          103802
+          103802,
+          106902
         ],
         "scenarioIds": [
           6
@@ -17927,6 +18091,8 @@
           102202,
           101002,
           105802,
+          106902,
+          107102,
           101401,
           104501
         ],
@@ -19029,7 +19195,8 @@
         "characterIds": [
           100402,
           101001,
-          101002
+          101002,
+          106902
         ],
         "characterEvoIds": [
           100401,
@@ -19516,6 +19683,8 @@
           108701,
           102102,
           102702,
+          106902,
+          107102,
           101101,
           106601
         ],
@@ -19634,6 +19803,7 @@
           100101,
           101201,
           107201,
+          106902,
           103501
         ],
         "characterEvoIds": [
@@ -19647,6 +19817,7 @@
           105101,
           105802,
           100902,
+          107102,
           100901
         ],
         "scenarioIds": [
@@ -22315,6 +22486,7 @@
           108701,
           100802,
           100902,
+          106902,
           100801,
           100901
         ],
@@ -22427,7 +22599,8 @@
         "characterEvoIds": [
           101901,
           106901,
-          101902
+          101902,
+          106902
         ],
         "scenarioIds": []
       },
@@ -22889,6 +23062,7 @@
           102901,
           105802,
           104901,
+          107102,
           102701,
           103201
         ],
@@ -22955,7 +23129,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          103702
+          103702,
+          107102
         ],
         "characterEvoIds": [],
         "scenarioIds": [
@@ -23073,7 +23248,8 @@
           102901,
           104201,
           105802,
-          108301
+          108301,
+          107102
         ],
         "scenarioIds": []
       },
@@ -23471,6 +23647,7 @@
           101402,
           106801,
           106802,
+          107102,
           101401
         ],
         "scenarioIds": [
@@ -24329,6 +24506,7 @@
           100702,
           105002,
           102102,
+          107102,
           100701
         ],
         "scenarioIds": []
@@ -25548,7 +25726,9 @@
           101002,
           102901,
           104701,
-          102702
+          102702,
+          106902,
+          107102
         ],
         "characterEvoIds": [
           101702,
@@ -28048,7 +28228,9 @@
         ],
         "characterEvoIds": [
           106901,
-          107101
+          107101,
+          106902,
+          107102
         ],
         "scenarioIds": []
       },
@@ -28938,7 +29120,9 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          110502
+          110502,
+          109002,
+          111702
         ],
         "characterEvoIds": [
           106401
@@ -29685,6 +29869,8 @@
           103402,
           100802,
           102702,
+          106902,
+          107102,
           100801,
           106201
         ],
@@ -29846,7 +30032,8 @@
           101002,
           104201,
           105802,
-          102102
+          102102,
+          107102
         ],
         "characterEvoIds": [
           100301,
@@ -29861,6 +30048,7 @@
           102901,
           110001,
           100902,
+          106902,
           100901,
           102401
         ],
@@ -30084,7 +30272,8 @@
         ],
         "characterEvoIds": [
           106901,
-          101602
+          101602,
+          106902
         ],
         "scenarioIds": []
       },
@@ -30798,10 +30987,7 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          106902,
-          108302,
-          109601,
-          101703
+          106902
         ],
         "characterEvoIds": [],
         "scenarioIds": []
@@ -30855,7 +31041,8 @@
       "geneVersion": null,
       "sourceIds": {
         "characterIds": [
-          107201
+          107201,
+          106902
         ],
         "characterEvoIds": [
           103401,
@@ -34309,7 +34496,8 @@
           107801
         ],
         "characterEvoIds": [
-          104701
+          104701,
+          106902
         ],
         "scenarioIds": []
       },
@@ -35527,7 +35715,8 @@
           105502,
           107602,
           109402,
-          110802
+          110802,
+          111702
         ],
         "scenarioIds": []
       },
@@ -35649,7 +35838,8 @@
           109001,
           110902,
           113601,
-          114901
+          114901,
+          109002
         ],
         "scenarioIds": []
       },
@@ -35891,7 +36081,8 @@
         ],
         "characterEvoIds": [
           109001,
-          114501
+          114501,
+          109002
         ],
         "scenarioIds": []
       },
@@ -36008,6 +36199,121 @@
       "availability": {
         "globalReleased": true,
         "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202581",
+      "name": "Light-Footed as a Hare",
+      "oldEnglishName": "Ahead of the Game",
+      "japaneseName": "脱兎の先へ",
+      "description": "Recover endurance and moderately increase velocity mid-race. (Long)",
+      "oldEnglishDescription": "Long・At a random point during the Middle Leg, your speed will slightly increase and your stamina will recover",
+      "japaneseDescription": "レース中盤のどこかで持久力を回復し速度が少し上がる＜長距離＞",
+      "rarity": "rare",
+      "rarityValue": 2,
+      "iconId": 20022,
+      "cost": 200,
+      "activation": 1,
+      "tags": [
+        "lng",
+        "l_1"
+      ],
+      "versionIds": [
+        "202582"
+      ],
+      "prerequisiteIds": [
+        "202582"
+      ],
+      "supersedesIds": [
+        "202582"
+      ],
+      "conditionGroups": [
+        {
+          "condition": "distance_type==4&phase_random==1",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 9,
+              "value": 550
+            },
+            {
+              "type": 27,
+              "value": 2500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          102303
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "202582",
+      "name": "Undistracted",
+      "oldEnglishName": "Stay the Course",
+      "japaneseName": "脇目も振らず",
+      "description": "Slightly recover endurance and very slightly increase velocity mid-race. (Long)",
+      "oldEnglishDescription": "Long・At a random point during the Middle Leg, your speed will marginally increase and your stamina will slightly recover",
+      "japaneseDescription": "レース中盤のどこかで持久力をわずかに回復し速度がちょっと上がる＜長距離＞",
+      "rarity": "normal",
+      "rarityValue": 1,
+      "iconId": 20021,
+      "cost": 200,
+      "activation": 1,
+      "tags": [
+        "lng",
+        "l_1"
+      ],
+      "versionIds": [
+        "202581"
+      ],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "distance_type==4&phase_random==1",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 9,
+              "value": 150
+            },
+            {
+              "type": 27,
+              "value": 500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          102303
+        ],
+        "characterEvoIds": [
+          110601,
+          110602
+        ],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
         "hasGlobalSourceOverride": true
       }
     },
@@ -36133,7 +36439,8 @@
           113202,
           113001,
           111602,
-          114901
+          114901,
+          109002
         ],
         "scenarioIds": []
       },
@@ -47305,6 +47612,106 @@
       }
     },
     {
+      "id": "106902111",
+      "name": "Bloom Down the Branch",
+      "oldEnglishName": "Trail of Blooming Sakura",
+      "japaneseName": "桜花爛漫一直線",
+      "description": "Greatly increase velocity on a straight.",
+      "oldEnglishDescription": "At a random point on a random straight, your speed will greatly increase",
+      "japaneseDescription": "いずれかの直線のどこかで速度がすごく上がる",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20016,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "str",
+        "nac"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "straight_random==1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": 300000,
+          "effects": [
+            {
+              "type": 27,
+              "value": 4500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          106902
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "106902211",
+      "name": "I Don't Wanna Lose!",
+      "oldEnglishName": "I Don't Want to Lose!",
+      "japaneseName": "負けたくない！",
+      "description": "Recover endurance and increase velocity when engaging in a challenge midpack mid-race. (Medium)",
+      "oldEnglishDescription": "Medium・If you're in the middle of the pack during the Middle Leg and someone is blocking you from the side, your speed will increase and your stamina will recover",
+      "japaneseDescription": "レース中盤に中団で競り合うと持久力を回復し、速度が上がる＜中距離＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20016,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "med",
+        "l_1"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "distance_type==3&phase==1&order_rate<=80&order_rate>=30&blocked_side_continuetime>=2",
+          "precondition": null,
+          "baseTimeMs": 24000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 3500
+            },
+            {
+              "type": 9,
+              "value": 550
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          106902
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
       "id": "107101111",
       "name": "Eternal Light",
       "oldEnglishName": "Eternal Brilliance",
@@ -47394,6 +47801,111 @@
       "sourceIds": {
         "characterIds": [
           107101
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": true,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "107102111",
+      "name": "Elegant Phosphorescence",
+      "oldEnglishName": "Beautiful Phosphorescence",
+      "japaneseName": "美しき燐光",
+      "description": "Recover endurance and slightly increase velocity upon approaching late-race. (Pace Chaser)",
+      "oldEnglishDescription": "Leader・During the second half of the Middle Leg, your speed will slightly increase and your stamina will recover",
+      "japaneseDescription": "レース終盤が迫ったどこかで持久力を回復し速度がわずかに上がる＜作戦・先行＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20026,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "ldr",
+        "l_1"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "running_style==2&phase_laterhalf_random==1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 9,
+              "value": 550
+            },
+            {
+              "type": 27,
+              "value": 1500
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          107102
+        ],
+        "characterEvoIds": [],
+        "scenarioIds": []
+      },
+      "availability": {
+        "globalReleased": true,
+        "hasGlobalConditionOverride": false,
+        "hasGlobalSourceOverride": true
+      }
+    },
+    {
+      "id": "107102211",
+      "name": "Fleeting Afterglow",
+      "oldEnglishName": "Ephemeral Afterglow",
+      "japaneseName": "淡く儚い残照",
+      "description": "Moderately expend endurance to massively increase velocity on a straight during the last spurt. (Pace, Medium)",
+      "oldEnglishDescription": "Leader・Medium・On the Final Straight during the Final Leg, use a little extra stamina to tremendously increase your speed",
+      "japaneseDescription": "終盤以降の最終直線で持久力を少し使って速度がものすごく上がる＜先行・中距離＞",
+      "rarity": "evolved",
+      "rarityValue": 6,
+      "iconId": 20016,
+      "cost": null,
+      "activation": 1,
+      "tags": [
+        "ldr",
+        "med",
+        "str"
+      ],
+      "versionIds": [],
+      "prerequisiteIds": [],
+      "supersedesIds": [],
+      "conditionGroups": [
+        {
+          "condition": "running_style==2&distance_type==3&corner==0&is_lastspurt==1",
+          "precondition": null,
+          "baseTimeMs": 30000,
+          "cooldownMs": null,
+          "effects": [
+            {
+              "type": 27,
+              "value": 5500
+            },
+            {
+              "type": 9,
+              "value": -200
+            }
+          ]
+        }
+      ],
+      "geneVersion": null,
+      "sourceIds": {
+        "characterIds": [
+          107102
         ],
         "characterEvoIds": [],
         "scenarioIds": []

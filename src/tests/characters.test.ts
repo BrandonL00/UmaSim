@@ -15,6 +15,15 @@ describe("character unique skill resolution", () => {
     expect(vodka?.inheritedUniqueSkillId).toBe("gt-900081");
   });
 
+  it("resolves the two Global ballroom releases and their inherited uniques", () => {
+    expect(characterTemplates.find(c => c.cardId === 106902)).toMatchObject({
+      uniqueSkillId: "gt-110691", uniqueSkillName: "Watch! Me! BLOOM!", inheritedUniqueSkillId: "gt-910691",
+    });
+    expect(characterTemplates.find(c => c.cardId === 107102)).toMatchObject({
+      uniqueSkillId: "gt-110711", uniqueSkillName: "Danser le Présent", inheritedUniqueSkillId: "gt-910711",
+    });
+  });
+
   it("keeps single-unique cards mapped directly to their owner unique", () => {
     const specialWeek = characterTemplates.find((character) => character.cardId === 100101);
 

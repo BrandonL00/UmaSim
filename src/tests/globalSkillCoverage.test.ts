@@ -25,7 +25,7 @@ describe("Global skill coverage report", () => {
     };
     expect(report.uniqueSkills.owner.unsupportedSkills).toEqual([{ id: "100781", ...knownGap }]);
     expect(report.uniqueSkills.inherited.unsupportedSkills).toEqual([{ id: "900781", ...knownGap }]);
-    expect(report.allVariants.skillCount).toBe(956);
+    expect(report.allVariants.skillCount).toBe(966);
     expect(report.allVariants.unsupportedSkillCount).toBe(51);
   });
 

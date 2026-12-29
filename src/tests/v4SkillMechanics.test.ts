@@ -101,7 +101,7 @@ describe("V4 source-backed skill conditions", () => {
     expect(partial).toEqual([]);
     expect(getGlobalSkillModelingReport(skill("100781")).modeled).toBe(true);
     expect(getGlobalSkillModelingReport(skill("201121")).modeled).toBe(true);
-    expect(globalSkills.length).toBe(836);
+    expect(globalSkills.length).toBe(844);
   });
 });
 
