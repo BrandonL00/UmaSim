@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { championsMeetingPresets, presetDataMeta, racePresets } from "../data/presets";
+import { championsMeetingPresets, mergeChampionsMeetingPresets, presetDataMeta, racePresets } from "../data/presets";
 import { formatChampionsMeetingPresetName } from "../domain/race-config/presets";
 import { globalTracks } from "../data/tracks";
 
@@ -47,6 +47,20 @@ describe("race preset catalog", () => {
       weather: "sunny", groundCondition: "firm",
     });
     expect(globalTracks.find(({ id }) => id === preset?.trackId)?.name).toBe("Nakayama 2000m Turf (Inner)");
+  });
+
+  it("applies Global CM24 Aries Cup on the Kyoto outer 3200m course", () => {
+    const preset = championsMeetingPresets.find(({ id }) => id === "gt-cm-global-24");
+    expect(preset).toMatchObject({
+      name: "Aries Cup", trackId: "gt-10811", distanceMeters: 3200,
+      direction: "clockwise", surface: "turf", season: "spring",
+      weather: "sunny", groundCondition: "firm",
+      start: Date.parse("2027-01-07T22:00:00Z") / 1000,
+    });
+    expect(globalTracks.find(({ id }) => id === preset?.trackId)?.name).toBe("Kyoto 3200m Turf (Outer)");
+    expect(championsMeetingPresets.filter(p => p.id === preset?.id)).toHaveLength(1);
+    const imported = {...preset!, end: 1800000000, announcementUrl: undefined};
+    expect(mergeChampionsMeetingPresets([imported], [preset!])).toEqual([imported]);
   });
 
   it("labels Champions Meeting presets by their server timeline and event number", () => {

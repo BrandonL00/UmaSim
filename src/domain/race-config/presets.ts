@@ -19,7 +19,8 @@ export type ChampionsMeetingPreset = {
   server: "global" | "jp";
   resourceId: number;
   start: number;
-  end: number;
+  end: number | null;
+  announcementUrl?: string;
   trackId: string | null;
   trackCandidateIds: string[];
   distanceMeters: number;
